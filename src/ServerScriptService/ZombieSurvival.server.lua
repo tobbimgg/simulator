@@ -417,13 +417,16 @@ local function buildMap()
         part(map,"BaseGround",Vector3.new(520,2,520),Vector3.new(0,-1,0),Color3.fromRGB(76,82,70),Enum.Material.Grass)
         part(map,"Runway",Vector3.new(42,0.25,390),Vector3.new(0,0.15,0),Color3.fromRGB(45,48,48),Enum.Material.Asphalt)
         part(map,"Taxiway",Vector3.new(390,0.25,28),Vector3.new(0,0.17,0),Color3.fromRGB(45,48,48),Enum.Material.Asphalt)
-        for x=-1,1 do
-            for z=-1,1 do
-                if x~=0 or z~=0 then
-                    local wall=part(map,"PerimeterWall",Vector3.new(3,12,150),Vector3.new(x*220,6,z*145),Color3.fromRGB(83,91,79),Enum.Material.Concrete)
-                    wall.Transparency=0.08
-                end
-            end
+        -- Continuous perimeter with a wide vehicle gate on the south side.
+        for _,spec in ipairs({
+            {Vector3.new(3,12,490),Vector3.new(-245,6,0)},
+            {Vector3.new(3,12,490),Vector3.new(245,6,0)},
+            {Vector3.new(490,12,3),Vector3.new(0,6,-245)},
+            {Vector3.new(190,12,3),Vector3.new(-150,6,245)},
+            {Vector3.new(190,12,3),Vector3.new(150,6,245)},
+        }) do
+            local wall=part(map,"PerimeterWall",spec[1],spec[2],Color3.fromRGB(83,91,79),Enum.Material.Concrete)
+            wall.Transparency=0.08
         end
         local barracks=buildRoom(map,"Barracks",Vector3.new(-105,0,-105),66,48,18,Color3.fromRGB(91,105,87))
         part(barracks,"BarracksSign",Vector3.new(22,4,1),Vector3.new(-105,13,-129),Color3.fromRGB(53,70,53),Enum.Material.Metal)
@@ -1063,7 +1066,7 @@ Players.PlayerAdded:Connect(function(player)
 end)
 for _, player in ipairs(Players:GetPlayers()) do setupPlayer(player) end
 Players.PlayerRemoving:Connect(function(player)
-    removeFromRoom(player)
+    if removeFromRoom then removeFromRoom(player) end
     stopDrone(player)
     saveProfile(player)
     remoteLimits[player] = nil
