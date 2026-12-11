@@ -127,3 +127,12 @@ Follow [docs/INSTALL.md](docs/INSTALL.md). Android can edit this repository, but
 - Lobby players are excluded from zombie target selection; deployed players and support bots remain valid targets.
 - This is a staged refactor: map generation, bot AI, wave orchestration and class-skill handlers still remain in the server bootstrap and are future extraction work.
 - Added the new module to the manual Studio installation requirements. Rojo already maps the whole Services folder.
+
+
+## V16 - Swarm Rush progression foundation
+- A Swarm Rush run is capped at five waves, targeting a short 5-10 minute session depending on difficulty and team performance.
+- Weapons found in the field, reserve ammo, heavy weapons and match supplies are run-only. Field pickups no longer unlock weapons or save the temporary equipped weapon to the permanent loadout.
+- Completing the run returns the player to headquarters, restores the pre-run weapon, and awards persistent Yellow Coins, Class XP and Weapon XP.
+- Class XP is tracked per class; Weapon XP is tracked per weapon. The profile stores both progression maps and Blue Coins.
+- The lobby shows currency and current Class/Weapon XP levels, and displays a Swarm Rush result summary.
+- Blue Coins are persisted but not awarded yet because Challenge Mode and special challenge rewards have not been implemented. Class perks, attachment unlocks, cosmetics and individual weapon upgrade trees remain follow-up systems.
