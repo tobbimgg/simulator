@@ -71,3 +71,11 @@ Set maximum players to 6 and test with Test > Start with 2 Players. Test on low-
 - All station purchases are validated by the server and require standing near the actual station.
 - For a Rojo workflow, open `default.project.json` from the repository root and sync the mapped folders to Roblox Studio. Without Rojo, use the four manual instance locations above.
 - Recommended experience settings: Max Players 6; enable StreamingEnabled for the large city map; test with API Services enabled only in a separate test experience; use the Device Emulator for phone aspect ratios and touch controls.
+
+
+## V14 - Main Menu and modular server layout
+The repository now maps these additional Roblox instances:
+- `ServerScriptService/Services`: six ModuleScripts for zombie validation, weapon rules, class rules, bot limits, wave scaling and DataStore persistence.
+- `StarterPlayer/StarterPlayerScripts/LobbyMenu`: vintage military main menu LocalScript.
+- The player first enters the headquarters lobby. Select **Deploy / Chơi → Horde Mode** to enter the active survival session.
+- The Armory, Classes, Upgrades and Missions pages use the existing server remotes. Weapons that are not sold in the shop are labelled as field pickups.
