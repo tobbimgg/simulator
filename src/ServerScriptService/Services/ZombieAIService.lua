@@ -8,9 +8,10 @@ local Workspace = game:GetService("Workspace")
 local ZombieAIService = {}
 
 function ZombieAIService.Start(model, humanoid, root, zombieType, variant, config, botsFolder, getDifficulty)
+    local generation=model:GetAttribute("PoolGeneration") or 0
     task.spawn(function()
         local lastAttack = 0
-        while model.Parent and humanoid.Health > 0 do
+        while model.Parent and humanoid.Health > 0 and model:GetAttribute("PoolGeneration")==generation do
             local nearest, nearestDistance
 
             for _, player in ipairs(Players:GetPlayers()) do
@@ -90,7 +91,7 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                     end
                 end
             end
-            task.wait(config.ZombieThinkInterval or 0.6)
+            task.wait(config.ZombieThinkInterval or 0.8)
         end
     end)
 end
