@@ -115,3 +115,5 @@ Follow [docs/INSTALL.md](docs/INSTALL.md). Android can edit this repository, but
 - Players begin in the lobby. The server excludes lobby players from zombie targeting and only starts waves when at least one player deploys.
 - Added separate server service modules: ZombieService, WeaponService, ClassService, BotService, WaveService and ProfileStoreService.
 - Added a separate LobbyMenu LocalScript and updated Rojo mappings.
+
+> Refactor note: V14 extracts the shared service rules and profile persistence into dedicated ModuleScripts. The server entry point still coordinates map construction and the full zombie AI, bot behavior, wave lifecycle and class-skill event flow; moving those large execution loops is reserved for a follow-up pass so they can be migrated and tested without breaking the existing game.
