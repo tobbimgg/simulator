@@ -1252,7 +1252,7 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
     local weapon = weaponData(player)
     local upgrades=(profiles[player] and profiles[player].weaponUpgrades or {})[state.weapon] or {}
     local attachments=(profiles[player] and profiles[player].equippedAttachments or {})[state.weapon] or {}
-    local rateScale=1-(tonumber(upgrades.Reload) or 0)*0.06
+    local rateScale=1
     for id,on in pairs(attachments) do if on and ProgressionConfig.Attachments[id] then rateScale*=ProgressionConfig.Attachments[id].FireRate or 1 end end
     if now-state.lastShot < weapon.FireRate*rateScale then return end
     if state.ammo <= 0 then
@@ -1316,14 +1316,13 @@ ReloadRemote.OnServerEvent:Connect(function(player)
     if perkSet.QuickHands then reloadScale*=0.90 end
     task.delay(weapon.ReloadSeconds*reloadScale, function()
         if not player.Parent or combatState[player] ~= state then return end
-        local amount = WeaponService.GetReloadAmount(state, weapon)
         local profile=profiles[player]
         local upgrades=profile and profile.weaponUpgrades and profile.weaponUpgrades[state.weapon] or {}
         local attachments=profile and profile.equippedAttachments and profile.equippedAttachments[state.weapon] or {}
         local magazineScale=1+(tonumber(upgrades.Magazine) or 0)*0.12
         if attachments.Magazine then magazineScale*=ProgressionConfig.Attachments.Magazine.Magazine or 1 end
         local capacity=math.floor(weapon.MagazineSize*magazineScale)
-        amount=math.min(amount,capacity-state.ammo)
+        local amount=math.min(state.reserve,math.max(0,capacity-state.ammo))
         state.ammo += amount
         state.reserve -= amount
         state.reloading = false
