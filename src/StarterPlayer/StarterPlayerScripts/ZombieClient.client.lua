@@ -29,6 +29,7 @@ local ammo=label("Ammo","30 / 120",UDim2.fromOffset(145,40),UDim2.new(1,-158,1,-
 local coins=label("Coins","COINS: 0",UDim2.fromOffset(130,32),UDim2.new(0,12,0,12))
 local kills=label("Kills","KILLS: 0",UDim2.fromOffset(110,30),UDim2.new(0,12,0,50))
 local hint=label("Hint","",UDim2.fromOffset(220,30),UDim2.new(0.5,-110,0,88)); hint.BackgroundTransparency=1
+local missionLabel=label("Mission","MISSION: KILL 10 ZOMBIES (0/10)",UDim2.fromOffset(260,32),UDim2.new(0.5,-130,0,122)); missionLabel.BackgroundTransparency=0.25
 local fire=button(gui,"Fire","BẮN",UDim2.fromOffset(88,88),UDim2.new(1,-24,1,-155),Color3.fromRGB(170,55,45))
 local reload=button(gui,"Reload","NẠP",UDim2.fromOffset(72,52),UDim2.new(1,-34,1,-72),Color3.fromRGB(45,90,140))
 local shopToggle=button(gui,"ShopToggle","SHOP",UDim2.fromOffset(86,42),UDim2.new(0,12,1,-58),Color3.fromRGB(145,105,35))
@@ -75,6 +76,11 @@ StateRemote.OnClientEvent:Connect(function(data)
     if data.ammo~=nil then ammo.Text=tostring(data.ammo).." / "..tostring(data.reserve or 0) end
     if data.empty then ammo.Text="HẾT ĐẠN - NẠP" end
     if data.reloading then ammo.Text="ĐANG NẠP..." end
+    if data.notice then hint.Text=data.notice; task.delay(3,function() if hint.Parent then hint.Text="" end end) end
+    if data.mission then
+        local m=data.mission
+        missionLabel.Text=m.completed and ("MISSION COMPLETE! + "..tostring(m.reward or 0).." COINS") or ("MISSION: KILL ZOMBIES ("..tostring(m.progress).."/"..tostring(m.target)..")")
+    end
 end)
 ShopRemote.OnClientEvent:Connect(function(data)
     if not data.profile then return end
