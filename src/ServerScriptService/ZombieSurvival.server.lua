@@ -316,8 +316,10 @@ ShopRemote.OnServerEvent:Connect(function(player, action, itemName)
         local item = WeaponConfig[itemName]
         if profile.unlocked[itemName] then
             if action == "Equip" then
+                if state.reloading then profilePayload(player, "Wait for reload to finish") return end
                 profile.equipped, state.weapon = itemName, itemName
                 state.ammo, state.reserve, state.reloading = item.MagazineSize, item.StartingReserve, false
+                StateRemote:FireClient(player, {ammo=state.ammo, reserve=state.reserve})
                 profilePayload(player, "Equipped " .. item.DisplayName)
             end
             return
@@ -327,6 +329,7 @@ ShopRemote.OnServerEvent:Connect(function(player, action, itemName)
         profile.unlocked[itemName] = true
         profile.equipped, state.weapon = itemName, itemName
         state.ammo, state.reserve, state.reloading = item.MagazineSize, item.StartingReserve, false
+        StateRemote:FireClient(player, {ammo=state.ammo, reserve=state.reserve})
         profilePayload(player, "Purchased " .. item.DisplayName)
         saveProfile(player)
     elseif action == "UpgradeDamage" then
