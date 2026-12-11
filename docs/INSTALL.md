@@ -1,4 +1,4 @@
-# Zombie Survival - V7 setup
+# Zombie Survival - V8 setup
 
 Roblox Studio has no official Android app. Android can edit this repository, but importing, testing and publishing require Roblox Studio on Windows/macOS or a remote computer. Avoid unofficial Studio APKs.
 
@@ -24,6 +24,8 @@ Use only these four current scripts; do not also add older experimental V1 scrip
 - V5: each player gets a kill mission (10 zombies, reward 100 Coins). A Mutated Brute boss appears every 5 waves; defeating it awards 150 Coins to the credited player.
 - V6: tap CLASS to select Assault, Medic, Scout or Engineer. Tap SKILL to use the class ability (45-second cooldown). Desktop: G activates the skill. Class selection is saved.
 - V7: before Wave 1, tap MODE and vote Easy, Normal or Hard. The server uses the plurality vote; difficulty locks when Wave 1 begins. Desktop: M opens the vote panel.
+- V8: tap SETTINGS to choose Low / Medium / High graphics. Medium is the default. Toggle bullet effects, blood effects and shadows separately. Desktop: P opens graphics settings. These are client-side visual preferences; dedicated bullet/blood particle effects are not yet part of this prototype.
+- V8: explore the WeaponArmory building for ammunition. Zombie waves spawn from multiple surrounding sectors; server limits wave population and AI update frequency to reduce load.
 - Approach a crate and press its ProximityPrompt (E on desktop; tap prompt on mobile). Supplies have a per-player 20-second cooldown.
 - Damage upgrades cost 100, 200, 300, 400 and 500 Coins for levels 1-5.
 - Earn 10 Coins per zombie kill.
@@ -37,4 +39,4 @@ Use only these four current scripts; do not also add older experimental V1 scrip
 
 If DataStore is unavailable, Output will show a warning and the session uses default profile data. Avoid enabling Studio API access against a live production experience unless you intend to use its live data.
 
-Set maximum players to 6 and test with Test > Start with 2 Players. Test on low-end phones before publishing; the game has not yet been Studio-tested in this workflow.
+Set maximum players to 6 and test with Test > Start with 2 Players. Test on low-end phones and desktop before publishing. Compare Low/Medium/High with multiple players and inspect the Developer Console. The game has not yet been Studio-tested in this workflow.
