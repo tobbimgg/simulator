@@ -194,18 +194,19 @@ local shotgunBtn=row("Shotgun","SHOTGUN - 350 COINS",124)
 local smgBtn=row("SMG","SMG - 500 COINS",172)
 local upgradeBtn=row("Upgrade","UPGRADE DAMAGE - 100",220)
 local closeBtn=button(shop,"Close","CLOSE",UDim2.new(1,-24,0,30),UDim2.fromOffset(12,266),Color3.fromRGB(95,55,55))
-local classPanel=Instance.new("Frame"); classPanel.Name="ClassPanel"; classPanel.Size=UDim2.fromOffset(270,250)
-classPanel.Position=UDim2.new(0.5,-135,0.5,-125); classPanel.BackgroundColor3=Color3.fromRGB(25,30,34)
+local classPanel=Instance.new("Frame"); classPanel.Name="ClassPanel"; classPanel.Size=UDim2.fromOffset(310,390)
+classPanel.Position=UDim2.new(0.5,-155,0.5,-195); classPanel.BackgroundColor3=Color3.fromRGB(25,30,34)
 classPanel.Visible=false; classPanel.Parent=gui; rounded(classPanel,16)
 local classTitle=Instance.new("TextLabel"); classTitle.Size=UDim2.new(1,-16,0,34); classTitle.Position=UDim2.fromOffset(8,6)
 classTitle.BackgroundTransparency=1; classTitle.Text="CHOOSE SURVIVOR CLASS"; classTitle.TextColor3=Color3.new(1,1,1)
 classTitle.Font=Enum.Font.GothamBlack; classTitle.TextScaled=true; classTitle.Parent=classPanel
-local function classButton(name,text,y) return button(classPanel,name,text,UDim2.new(1,-20,0,38),UDim2.fromOffset(10,y),Color3.fromRGB(55,75,90)) end
-local assaultClass=classButton("AssaultClass","ASSAULT - DAMAGE +10%",46)
-local medicClass=classButton("MedicClass","MEDIC - HEAL 45 HP",88)
-local scoutClass=classButton("ScoutClass","SCOUT - FAST SPRINT",130)
-local engineerClass=classButton("EngineerClass","ENGINEER - AMMO",172)
-local classClose=button(classPanel,"ClassClose","CLOSE",UDim2.new(1,-20,0,30),UDim2.fromOffset(10,214),Color3.fromRGB(95,55,55))
+local classList=Instance.new("ScrollingFrame"); classList.Name="ClassList"; classList.Size=UDim2.new(1,-16,1,-82); classList.Position=UDim2.fromOffset(8,42); classList.BackgroundTransparency=1; classList.BorderSizePixel=0; classList.ScrollBarThickness=6; classList.Parent=classPanel
+local classLayout=Instance.new("UIListLayout"); classLayout.Padding=UDim.new(0,5); classLayout.Parent=classList
+classLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() classList.CanvasSize=UDim2.new(0,0,0,classLayout.AbsoluteContentSize.Y+6) end)
+local classNames={"Gunslinger","Hellraiser","Slasher","Medic","Fixer","Exterminator","Dronemaster","Vanguard","Scout","Engineer","Assault","Commando"}
+local classDescriptions={Gunslinger="GUNSLINGER - QUICK DRAW",Hellraiser="HELLRAISER - EXPLOSIVE CHARGE",Slasher="SLASHER - ADRENALINE",Medic="MEDIC - FIELD HEAL",Fixer="FIXER - FIELD SUPPLY",Exterminator="EXTERMINATOR - FIRESTORM",Dronemaster="DRONEMASTER - DEFENSE DRONE",Vanguard="VANGUARD - SHIELD",Scout="SCOUT - SPRINT",Engineer="ENGINEER - AMMO",Assault="ASSAULT - DAMAGE +10%",Commando="COMMANDO - OVERDRIVE"}
+for _,n in ipairs(classNames) do local b=button(classList,n.."Class",classDescriptions[n],UDim2.new(1,-8,0,36),UDim2.new(),Color3.fromRGB(55,75,90)); b.Activated:Connect(function() ClassRemote:FireServer("Select",n) end) end
+local classClose=button(classPanel,"ClassClose","CLOSE",UDim2.new(1,-20,0,30),UDim2.new(0,10,1,-36),Color3.fromRGB(95,55,55))
 local profile={unlocked={"Rifle"},equipped="Rifle",damageLevel=0,coins=0,class="Assault"}
 local function owns(name) for _,v in ipairs(profile.unlocked or {}) do if v==name then return true end end return false end
 local function refresh()
@@ -219,10 +220,6 @@ local function request(action,item) ShopRemote:FireServer(action,item) end
 local function chooseClass(name) ClassRemote:FireServer("Select",name) end
 classToggle.Activated:Connect(function() classPanel.Visible=not classPanel.Visible end)
 classClose.Activated:Connect(function() classPanel.Visible=false end)
-assaultClass.Activated:Connect(function() chooseClass("Assault") end)
-medicClass.Activated:Connect(function() chooseClass("Medic") end)
-scoutClass.Activated:Connect(function() chooseClass("Scout") end)
-engineerClass.Activated:Connect(function() chooseClass("Engineer") end)
 skillButton.Activated:Connect(function() ClassRemote:FireServer("Skill") end)
 shopToggle.Activated:Connect(function() shop.Visible=not shop.Visible; if shop.Visible then request("Get") end end)
 closeBtn.Activated:Connect(function() shop.Visible=false end)
@@ -244,6 +241,7 @@ UserInputService.InputBegan:Connect(function(input,processed)
 end)
 StateRemote.OnClientEvent:Connect(function(data)
     if data.bandages~=nil then bandageLabel.Text="BANDAGES: "..tostring(data.bandages) end
+    if data.breachingCharges~=nil then hint.Text="BREACHING CHARGES: "..tostring(data.breachingCharges) end
     if data.wave then wave.Text="WAVE "..tostring(data.wave) end
     if data.botCount~=nil then botStatus.Text="YOUR TEAM: "..tostring(data.botCount+1).."/6" end
     if data.difficulty then difficultyToggle.Text=string.upper(data.difficulty) end
