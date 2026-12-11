@@ -30,6 +30,7 @@ local ReloadRemote = getRemote("Reload")
 local StateRemote = getRemote("State")
 local ShopRemote = getRemote("Shop")
 local ClassRemote = getRemote("Class")
+local DifficultyRemote = getRemote("Difficulty")
 
 local zombiesFolder = Workspace:FindFirstChild("Zombies") or Instance.new("Folder")
 zombiesFolder.Name = "Zombies"
@@ -39,6 +40,8 @@ local combatState, profiles = {}, {}
 local currentWave, aliveZombies = 0, 0
 local missions = {}
 local classCooldowns = {}
+local difficultyVotes = {}
+local currentDifficulty = "Normal"
 
 local function weaponData(player)
     local state = combatState[player]
@@ -228,6 +231,7 @@ local function sendState()
     StateRemote:FireAllClients({
         wave = currentWave,
         alive = aliveZombies,
+        difficulty = currentDifficulty,
         ammo = nil,
         reserve = nil,
     })
@@ -273,7 +277,8 @@ local function makeZombie(position, wave, zombieType)
     weld(root, head)
 
     local humanoid = Instance.new("Humanoid")
-    humanoid.MaxHealth = (GameConfig.ZombieHealth + (wave - 1) * GameConfig.ZombieHealthPerWave) * variant.HealthMultiplier * (isBoss and GameConfig.BossHealthMultiplier or 1)
+    local difficultyData = GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
+    humanoid.MaxHealth = (GameConfig.ZombieHealth + (wave - 1) * GameConfig.ZombieHealthPerWave) * variant.HealthMultiplier * (isBoss and GameConfig.BossHealthMultiplier or 1) * difficultyData.HealthMultiplier
     humanoid.Health = humanoid.MaxHealth
     humanoid.WalkSpeed = variant.WalkSpeed
     if isBoss then humanoid.DisplayName = "MUTATED BRUTE" end
@@ -299,7 +304,9 @@ local function makeZombie(position, wave, zombieType)
             local stats = tag.Value:FindFirstChild("leaderstats")
             if stats then
                 stats.Kills.Value += 1
-                stats.Coins.Value += isBoss and GameConfig.BossReward or 10
+                local difficultyData = GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
+                local baseReward = isBoss and GameConfig.BossReward or 10
+                stats.Coins.Value += math.floor(baseReward * difficultyData.RewardMultiplier)
             end
         end
         local killer = tag and tag.Value
@@ -364,12 +371,14 @@ local function makeZombie(position, wave, zombieType)
                                 local victimRoot = victimCharacter and victimCharacter:FindFirstChild("HumanoidRootPart")
                                 local victimHumanoid = victimCharacter and victimCharacter:FindFirstChildOfClass("Humanoid")
                                 if victimRoot and victimHumanoid and victimHumanoid.Health > 0 and (victimRoot.Position-root.Position).Magnitude <= GameConfig.ExploderRadius then
-                                    victimHumanoid:TakeDamage(GameConfig.ExploderDamage)
+                                    local difficultyData = GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
+                                    victimHumanoid:TakeDamage(GameConfig.ExploderDamage * difficultyData.DamageMultiplier)
                                 end
                             end
                             humanoid.Health = 0
                         else
-                            targetHumanoid:TakeDamage(variant.Damage or GameConfig.ZombieDamage)
+                            local difficultyData = GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
+                            targetHumanoid:TakeDamage((variant.Damage or GameConfig.ZombieDamage) * difficultyData.DamageMultiplier)
                         end
                     end
                 end
@@ -381,7 +390,9 @@ local function makeZombie(position, wave, zombieType)
 end
 
 local function spawnWave(wave)
-    local count = GameConfig.BaseZombiesPerWave + (wave - 1) * GameConfig.ZombiesPerWaveIncrease
+    local difficultyData = GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
+    local baseCount = GameConfig.BaseZombiesPerWave + (wave - 1) * GameConfig.ZombiesPerWaveIncrease
+    local count = math.max(1, math.floor(baseCount * difficultyData.ZombieCountMultiplier))
     local activePlayers = Players:GetPlayers()
     if #activePlayers == 0 then return end
     for i = 1, count do
@@ -459,6 +470,7 @@ Players.PlayerRemoving:Connect(function(player)
     profiles[player] = nil
     missions[player] = nil
     classCooldowns[player] = nil
+    difficultyVotes[player] = nil
     supplyCooldowns[player] = nil
 end)
 
@@ -510,6 +522,24 @@ ShopRemote.OnServerEvent:Connect(function(player, action, itemName)
         profilePayload(player, "Damage upgraded")
         saveProfile(player)
     end
+end)
+
+DifficultyRemote.OnServerEvent:Connect(function(player, selectedDifficulty)
+    if currentWave > 0 or type(selectedDifficulty) ~= "string" or not GameConfig.Difficulties[selectedDifficulty] then return end
+    difficultyVotes[player] = selectedDifficulty
+    local counts = {}
+    for name in pairs(GameConfig.Difficulties) do counts[name] = 0 end
+    for voter, choice in pairs(difficultyVotes) do
+        if voter.Parent == Players and counts[choice] ~= nil then counts[choice] += 1 end
+    end
+    local bestName, bestCount = currentDifficulty, -1
+    for _, name in ipairs({"Easy", "Normal", "Hard"}) do
+        local count = counts[name] or 0
+        if count > bestCount then bestName, bestCount = name, count end
+    end
+    currentDifficulty = bestName
+    StateRemote:FireAllClients({difficulty=currentDifficulty, difficultyVotes=counts,
+        notice="Difficulty vote: " .. currentDifficulty})
 end)
 
 ClassRemote.OnServerEvent:Connect(function(player, action, className)
