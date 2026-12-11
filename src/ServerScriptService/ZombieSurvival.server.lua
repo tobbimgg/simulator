@@ -237,7 +237,7 @@ local function createSupply(parent, name, position, color, actionText)
         local character = player.Character
         local root = character and character:FindFirstChild("HumanoidRootPart")
         local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-        if not root or not humanoid or humanoid.Health <= 0 or (root.Position-crate.Position).Magnitude > 13 then return end
+        if player:GetAttribute("InLobby") == true or not root or not humanoid or humanoid.Health <= 0 or (root.Position-crate.Position).Magnitude > 13 then return end
         supplyCooldowns[player] = supplyCooldowns[player] or {}
         local now = os.clock()
         if now - (supplyCooldowns[player][crate] or 0) < 20 then return end
@@ -276,7 +276,7 @@ local function createEquipmentBag(parent, position)
     prompt.KeyboardKeyCode=Enum.KeyCode.E; prompt.HoldDuration=0.6; prompt.MaxActivationDistance=9; prompt.RequiresLineOfSight=false; prompt.Parent=bag
     prompt.Triggered:Connect(function(player)
         local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-        if not root or (root.Position-bag.Position).Magnitude>12 or bag:GetAttribute("Collected") then return end
+        if player:GetAttribute("InLobby") == true or not root or (root.Position-bag.Position).Magnitude>12 or bag:GetAttribute("Collected") then return end
         local charges=player:GetAttribute("DroneCharges") or 0
         if charges>=(GameConfig.DroneMaxCharges or 2) then StateRemote:FireClient(player,{notice="Drone battery is already full"}); return end
         bag:SetAttribute("Collected",true); player:SetAttribute("DroneCharges",charges+1)
@@ -298,7 +298,7 @@ local function createWeaponPickup(parent, weaponName, position, color)
         local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
         local state = combatState[player]
         local profile = profiles[player]
-        if not root or not state or not profile or (root.Position-pickup.Position).Magnitude > 12 then return end
+        if player:GetAttribute("InLobby") == true or not root or not state or not profile or (root.Position-pickup.Position).Magnitude > 12 then return end
         local item = WeaponConfig[weaponName]
         if not item then return end
         -- Field weapons are temporary: never add them to persistent unlocks.
@@ -319,7 +319,7 @@ local function createTierWeaponCrate(parent,tier,position)
  local prompt=Instance.new("ProximityPrompt"); prompt.ActionText="Search "..tier.." cache"; prompt.ObjectText=tier.." Weapon Cache"; prompt.KeyboardKeyCode=Enum.KeyCode.E; prompt.HoldDuration=0.7; prompt.MaxActivationDistance=10; prompt.RequiresLineOfSight=false; prompt.Parent=crate
  prompt.Triggered:Connect(function(player)
   local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart"); local state,profile=combatState[player],profiles[player]
-  if not root or not state or not profile or (root.Position-crate.Position).Magnitude>12 or crate:GetAttribute("Claimed") then return end
+  if player:GetAttribute("InLobby") == true or not root or not state or not profile or (root.Position-crate.Position).Magnitude>12 or crate:GetAttribute("Claimed") then return end
   local pool=GameConfig.LootTiers[tier]; if not pool or #pool==0 then return end
   local weaponName=pool[math.random(1,#pool)]; local item=WeaponConfig[weaponName]; if not item then return end
   crate:SetAttribute("Claimed",true); prompt.Enabled=false
@@ -337,7 +337,7 @@ local function createSpecialistRemains(parent,position)
  local remains=part(parent,"SpecialistRemains",Vector3.new(2,0.8,3),position,Color3.fromRGB(65,65,58),Enum.Material.Metal)
  local prompt=Instance.new("ProximityPrompt"); prompt.ActionText="Search for Breaching Charge"; prompt.ObjectText="Specialist Remains"; prompt.KeyboardKeyCode=Enum.KeyCode.E; prompt.HoldDuration=1; prompt.MaxActivationDistance=9; prompt.RequiresLineOfSight=false; prompt.Parent=remains
  prompt.Triggered:Connect(function(player)
-  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart"); if not root or (root.Position-remains.Position).Magnitude>11 then return end
+  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart"); if player:GetAttribute("InLobby") == true or not root or (root.Position-remains.Position).Magnitude>11 then return end
   local count=player:GetAttribute("BreachingCharges") or 0
   if count>=(GameConfig.BreachingChargeMax or 3) then StateRemote:FireClient(player,{notice="Breaching Charge capacity reached"}); return end
   player:SetAttribute("BreachingCharges",count+1); StateRemote:FireClient(player,{breachingCharges=count+1,notice="Found a Breaching Charge"}); remains:Destroy()
