@@ -198,6 +198,11 @@ local function buildMap()
     part(base,"MilitarySign",Vector3.new(28,4,1),Vector3.new(110,16,-124),Color3.fromRGB(55,75,55),Enum.Material.Metal)
     createSupply(base,"Ammo Crate",Vector3.new(110,2,-92),Color3.fromRGB(70,95,65),"Restock ammo")
 
+    -- Survivor armory: a dedicated room with an ammunition supply point.
+    local armory = buildRoom(map,"WeaponArmory",Vector3.new(0,0,-175),52,38,18,Color3.fromRGB(75,85,92))
+    part(armory,"ArmorySign",Vector3.new(24,4,1),Vector3.new(0,13,-195),Color3.fromRGB(55,75,95),Enum.Material.Metal)
+    createSupply(armory,"Ammo Crate",Vector3.new(0,2,-165),Color3.fromRGB(70,95,65),"Restock ammo")
+
     -- Small enterable houses along the outer streets.
     local houseSpots = {
         Vector3.new(-100,0,85), Vector3.new(105,0,95),
@@ -383,7 +388,7 @@ local function makeZombie(position, wave, zombieType)
                     end
                 end
             end
-            task.wait(0.35)
+            task.wait(GameConfig.ZombieThinkInterval or 0.6)
         end
     end)
     return model
@@ -393,15 +398,24 @@ local function spawnWave(wave)
     local difficultyData = GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
     local baseCount = GameConfig.BaseZombiesPerWave + (wave - 1) * GameConfig.ZombiesPerWaveIncrease
     local count = math.max(1, math.floor(baseCount * difficultyData.ZombieCountMultiplier))
+    count = math.min(count, GameConfig.MaxZombiesPerWave or 24)
     local activePlayers = Players:GetPlayers()
     if #activePlayers == 0 then return end
+    local spawnSectors = {
+        Vector2.new(-1, -1), Vector2.new(1, -1),
+        Vector2.new(-1, 1), Vector2.new(1, 1),
+        Vector2.new(0, -1), Vector2.new(0, 1),
+        Vector2.new(-1, 0), Vector2.new(1, 0),
+    }
     for i = 1, count do
+        while aliveZombies >= (GameConfig.MaxAliveZombies or 28) do task.wait(0.5) end
         local target = activePlayers[((i - 1) % #activePlayers) + 1]
         local character = target.Character
         local root = character and character:FindFirstChild("HumanoidRootPart")
         local center = root and root.Position or GameConfig.PlayerSpawn
-        local angle = math.rad((i * 137) % 360)
-        local distance = GameConfig.ZombieSpawnRadius + math.random(0, 18)
+        local sector = spawnSectors[((i - 1) % #spawnSectors) + 1]
+        local angle = math.atan2(sector.Y, sector.X) + math.rad(math.random(-35, 35))
+        local distance = GameConfig.ZombieSpawnRadius + math.random(0, 24)
         local spawnPosition = center + Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance)
         local zombieType = "Walker"
         if wave >= 2 and i % 7 == 0 then
