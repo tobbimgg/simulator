@@ -63,6 +63,99 @@ local function weaponData(player)
     return WeaponService.GetDefinition(WeaponConfig, state and state.weapon, DEFAULT_WEAPON)
 end
 
+-- Simple visible weapon model and class badge on each survivor.
+local CLASS_COLORS = {
+    Assault=Color3.fromRGB(75,95,58), Gunslinger=Color3.fromRGB(116,91,57),
+    Hellraiser=Color3.fromRGB(120,63,48), Slasher=Color3.fromRGB(91,75,62),
+    Medic=Color3.fromRGB(65,105,91), Fixer=Color3.fromRGB(93,102,67),
+    Exterminator=Color3.fromRGB(130,83,43), Dronemaster=Color3.fromRGB(64,91,112),
+    Vanguard=Color3.fromRGB(72,78,88), Scout=Color3.fromRGB(104,111,73),
+    Engineer=Color3.fromRGB(91,86,65), Commando=Color3.fromRGB(80,88,70),
+}
+local function makeVisualWeld(a, b)
+    local weld = Instance.new("WeldConstraint")
+    weld.Part0, weld.Part1 = a, b
+    weld.Parent = a
+end
+
+local function updateCharacterAppearance(player)
+    local character = player.Character
+    local profile = profiles[player]
+    if not character or not profile then return end
+
+    local oldWeapon = character:FindFirstChild("EquippedWeaponVisual")
+    if oldWeapon then oldWeapon:Destroy() end
+    local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
+    if hand and hand:IsA("BasePart") then
+        local model = Instance.new("Model")
+        model.Name = "EquippedWeaponVisual"
+        model.Parent = character
+        local heavy = profile.equipped == "RocketLauncher" or profile.equipped == "HeavyMG" or profile.equipped == "Flamethrower"
+        local wide = profile.equipped == "Shotgun" or profile.equipped == "AutoShotgun"
+        local size = heavy and 1.3 or (wide and 1.12 or 1)
+        local base = hand.CFrame * CFrame.new(0,-0.12,-0.72) * CFrame.Angles(0,math.rad(90),0)
+        local function addPart(name, dimensions, offset, color)
+            local part = Instance.new("Part")
+            part.Name = name
+            part.Size = dimensions
+            part.Color = color
+            part.Material = Enum.Material.Metal
+            part.Anchored = false
+            part.CanCollide = false
+            part.CanTouch = false
+            part.CanQuery = false
+            part.Massless = true
+            part.CFrame = base * CFrame.new(offset)
+            part.Parent = model
+            if not model.PrimaryPart then
+                model.PrimaryPart = part
+            else
+                makeVisualWeld(model.PrimaryPart, part)
+            end
+            return part
+        end
+        local metal = Color3.fromRGB(43,47,43)
+        local wood = Color3.fromRGB(91,75,52)
+        addPart("Receiver",Vector3.new(0.22,0.24,0.72*size),Vector3.new(0,0,0),metal)
+        addPart("Barrel",Vector3.new(0.09,0.09,0.78*size),Vector3.new(0,0,-0.47*size),metal)
+        addPart("Stock",Vector3.new(0.16,0.17,0.42*size),Vector3.new(0,0,0.53*size),wood)
+        addPart("Grip",Vector3.new(0.13,0.28,0.16),Vector3.new(0,-0.20,0.12),wood)
+        makeVisualWeld(hand, model.PrimaryPart)
+    end
+
+    local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+    if torso and torso:IsA("BasePart") then
+        local oldBadge = character:FindFirstChild("ClassInsignia")
+        if oldBadge then oldBadge:Destroy() end
+        local badge = Instance.new("Part")
+        badge.Name = "ClassInsignia"
+        badge.Size = Vector3.new(0.72,0.48,0.08)
+        badge.Color = CLASS_COLORS[profile.class] or CLASS_COLORS.Assault
+        badge.Material = Enum.Material.SmoothPlastic
+        badge.Anchored = false
+        badge.CanCollide = false
+        badge.CanTouch = false
+        badge.CanQuery = false
+        badge.Massless = true
+        badge.CFrame = torso.CFrame * CFrame.new(0.42,0.12,-torso.Size.Z/2-0.045)
+        badge.Parent = character
+        makeVisualWeld(torso,badge)
+        local stripe = Instance.new("Part")
+        stripe.Name = "ClassStripe"
+        stripe.Size = Vector3.new(0.10,0.34,0.025)
+        stripe.Color = Color3.fromRGB(210,194,145)
+        stripe.Material = Enum.Material.SmoothPlastic
+        stripe.Anchored = false
+        stripe.CanCollide = false
+        stripe.CanTouch = false
+        stripe.CanQuery = false
+        stripe.Massless = true
+        stripe.CFrame = badge.CFrame * CFrame.new(-0.22,0,-0.052)
+        stripe.Parent = character
+        makeVisualWeld(badge,stripe)
+    end
+end
+
 local function profilePayload(player, message)
     local profile = profiles[player]
     local stats = player:FindFirstChild("leaderstats")
@@ -191,6 +284,7 @@ local function createWeaponPickup(parent, weaponName, position, color)
         if not item then return end
         profile.unlocked[weaponName] = true
         profile.equipped, state.weapon = weaponName, weaponName
+        updateCharacterAppearance(player)
         state.ammo, state.reserve, state.reloading = item.MagazineSize, item.StartingReserve, false
         StateRemote:FireClient(player, {ammo=state.ammo, reserve=state.reserve, notice="Collected "..item.DisplayName})
         profilePayload(player, "Weapon collected: "..item.DisplayName)
@@ -210,6 +304,7 @@ local function createTierWeaponCrate(parent,tier,position)
   local pool=GameConfig.LootTiers[tier]; if not pool or #pool==0 then return end
   local weaponName=pool[math.random(1,#pool)]; local item=WeaponConfig[weaponName]; if not item then return end
   crate:SetAttribute("Claimed",true); prompt.Enabled=false; profile.unlocked[weaponName]=true; profile.equipped,state.weapon=weaponName,weaponName
+  updateCharacterAppearance(player)
   state.ammo,state.reserve,state.reloading=item.MagazineSize,item.StartingReserve,false
   StateRemote:FireClient(player,{ammo=state.ammo,reserve=state.reserve,notice="Found "..item.DisplayName.." ["..tier.."]"})
   profilePayload(player,"Collected "..item.DisplayName); saveProfile(player); crate.Color=Color3.fromRGB(40,40,40)
@@ -743,6 +838,8 @@ local function setupPlayer(player)
         local humanoid = character:WaitForChild("Humanoid", 10)
         local root = character:WaitForChild("HumanoidRootPart", 10)
         if humanoid then humanoid.WalkSpeed = ClassService.GetWalkSpeed(GameConfig.Classes, profile.class) end
+        task.wait(0.25)
+        updateCharacterAppearance(player)
         if root and not root:FindFirstChild("RescuePrompt") then
             local rescuePrompt = Instance.new("ProximityPrompt")
             rescuePrompt.Name = "RescuePrompt"
@@ -839,6 +936,8 @@ ShopRemote.OnServerEvent:Connect(function(player, action, itemName)
             if action == "Equip" then
                 if state.reloading then profilePayload(player, "Wait for reload to finish") return end
                 profile.equipped, state.weapon = itemName, itemName
+        updateCharacterAppearance(player)
+                updateCharacterAppearance(player)
                 state.ammo, state.reserve, state.reloading = item.MagazineSize, item.StartingReserve, false
                 StateRemote:FireClient(player, {ammo=state.ammo, reserve=state.reserve})
                 profilePayload(player, "Equipped " .. item.DisplayName)
@@ -1009,6 +1108,7 @@ ClassRemote.OnServerEvent:Connect(function(player, action, className)
         if type(className) ~= "string" or not ClassService.GetDefinition(GameConfig.Classes, className) then return end
         if profile.class=="Dronemaster" and className~="Dronemaster" then stopDrone(player) end
         profile.class = className
+        updateCharacterAppearance(player)
         local character = player.Character
         local humanoid = character and character:FindFirstChildOfClass("Humanoid")
         if humanoid then humanoid.WalkSpeed = GameConfig.Classes[className].WalkSpeed end
