@@ -84,8 +84,10 @@ Roblox co-op zombie survival prototype for 1-6 players, designed for third-perso
 ```
 src/
 ├── ReplicatedStorage/Modules/{GameConfig.lua,WeaponConfig.lua}
-├── ServerScriptService/ZombieSurvival.server.lua
-└── StarterPlayer/StarterPlayerScripts/ZombieClient.client.lua
+├── ServerScriptService/
+│   ├── ZombieSurvival.server.lua
+│   └── Services/{ZombieService.lua,ZombieAIService.lua,WeaponService.lua,ClassService.lua,BotService.lua,WaveService.lua,ProfileStoreService.lua}
+└── StarterPlayer/StarterPlayerScripts/{ZombieClient.client.lua,LobbyMenu.client.lua}
 docs/INSTALL.md
 ```
 
@@ -117,3 +119,11 @@ Follow [docs/INSTALL.md](docs/INSTALL.md). Android can edit this repository, but
 - Added a separate LobbyMenu LocalScript and updated Rojo mappings.
 
 > Refactor note: V14 extracts the shared service rules and profile persistence into dedicated ModuleScripts. The server entry point still coordinates map construction and the full zombie AI, bot behavior, wave lifecycle and class-skill event flow; moving those large execution loops is reserved for a follow-up pass so they can be migrated and tested without breaking the existing game.
+
+
+## V15 - Zombie AI service extraction
+- Moved zombie target selection, chasing, melee attacks and Exploder blast behavior into `ServerScriptService/Services/ZombieAIService.lua`.
+- The server bootstrap now delegates each spawned zombie's AI loop to the module while keeping kill rewards, mission progress and wave accounting in the main server script.
+- Lobby players are excluded from zombie target selection; deployed players and support bots remain valid targets.
+- This is a staged refactor: map generation, bot AI, wave orchestration and class-skill handlers still remain in the server bootstrap and are future extraction work.
+- Added the new module to the manual Studio installation requirements. Rojo already maps the whole Services folder.
