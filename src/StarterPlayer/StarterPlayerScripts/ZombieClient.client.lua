@@ -4,7 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("ZombieRemotes")
-local FireRemote, ReloadRemote, StateRemote, ShopRemote, ClassRemote = remotes:WaitForChild("Fire"), remotes:WaitForChild("Reload"), remotes:WaitForChild("State"), remotes:WaitForChild("Shop"), remotes:WaitForChild("Class")
+local FireRemote, ReloadRemote, StateRemote, ShopRemote, ClassRemote, DifficultyRemote = remotes:WaitForChild("Fire"), remotes:WaitForChild("Reload"), remotes:WaitForChild("State"), remotes:WaitForChild("Shop"), remotes:WaitForChild("Class"), remotes:WaitForChild("Difficulty")
 player.CameraMode = Enum.CameraMode.Classic
 player.CameraMinZoomDistance, player.CameraMaxZoomDistance = 8, 16
 
@@ -35,6 +35,23 @@ local reload=button(gui,"Reload","NẠP",UDim2.fromOffset(72,52),UDim2.new(1,-34
 local shopToggle=button(gui,"ShopToggle","SHOP",UDim2.fromOffset(86,42),UDim2.new(0,12,1,-58),Color3.fromRGB(145,105,35))
 local classToggle=button(gui,"ClassToggle","CLASS",UDim2.fromOffset(86,42),UDim2.new(0,108,1,-58),Color3.fromRGB(65,95,135))
 local skillButton=button(gui,"ClassSkill","SKILL",UDim2.fromOffset(82,72),UDim2.new(1,-112,1,-155),Color3.fromRGB(105,75,150))
+local difficultyToggle=button(gui,"DifficultyToggle","MODE",UDim2.fromOffset(82,42),UDim2.new(0,204,1,-58),Color3.fromRGB(115,75,45))
+local difficultyPanel=Instance.new("Frame"); difficultyPanel.Name="DifficultyPanel"; difficultyPanel.Size=UDim2.fromOffset(250,205)
+difficultyPanel.Position=UDim2.new(0.5,-125,0.5,-102); difficultyPanel.BackgroundColor3=Color3.fromRGB(25,30,34)
+difficultyPanel.Visible=false; difficultyPanel.Parent=gui; rounded(difficultyPanel,16)
+local difficultyTitle=Instance.new("TextLabel"); difficultyTitle.Size=UDim2.new(1,-16,0,34); difficultyTitle.Position=UDim2.fromOffset(8,6)
+difficultyTitle.BackgroundTransparency=1; difficultyTitle.Text="VOTE DIFFICULTY (BEFORE WAVE 1)"
+difficultyTitle.TextColor3=Color3.new(1,1,1); difficultyTitle.Font=Enum.Font.GothamBlack
+difficultyTitle.TextScaled=true; difficultyTitle.Parent=difficultyPanel
+local easyMode=button(difficultyPanel,"EasyMode","EASY - LESS ZOMBIES",UDim2.new(1,-20,0,38),UDim2.fromOffset(10,48),Color3.fromRGB(55,100,70))
+local normalMode=button(difficultyPanel,"NormalMode","NORMAL",UDim2.new(1,-20,0,38),UDim2.fromOffset(10,94),Color3.fromRGB(65,85,115))
+local hardMode=button(difficultyPanel,"HardMode","HARD - MORE REWARDS",UDim2.new(1,-20,0,38),UDim2.fromOffset(10,140),Color3.fromRGB(130,60,55))
+local function voteDifficulty(name) DifficultyRemote:FireServer(name) end
+difficultyToggle.Activated:Connect(function() difficultyPanel.Visible=not difficultyPanel.Visible end)
+easyMode.Activated:Connect(function() voteDifficulty("Easy") end)
+normalMode.Activated:Connect(function() voteDifficulty("Normal") end)
+hardMode.Activated:Connect(function() voteDifficulty("Hard") end)
+
 
 local shop=Instance.new("Frame"); shop.Name="WeaponShop"; shop.Size=UDim2.fromOffset(280,300)
 shop.Position=UDim2.new(0.5,-140,0.5,-150); shop.BackgroundColor3=Color3.fromRGB(25,30,34); shop.Visible=false; shop.Parent=gui; rounded(shop,16)
@@ -91,10 +108,12 @@ UserInputService.InputBegan:Connect(function(input,processed)
     if input.UserInputType==Enum.UserInputType.MouseButton1 then shoot()
     elseif input.KeyCode==Enum.KeyCode.R then ReloadRemote:FireServer()
     elseif input.KeyCode==Enum.KeyCode.B then shop.Visible=not shop.Visible; if shop.Visible then request("Get") end
-    elseif input.KeyCode==Enum.KeyCode.G then ClassRemote:FireServer("Skill") end
+    elseif input.KeyCode==Enum.KeyCode.G then ClassRemote:FireServer("Skill")
+    elseif input.KeyCode==Enum.KeyCode.M then difficultyPanel.Visible=not difficultyPanel.Visible end
 end)
 StateRemote.OnClientEvent:Connect(function(data)
     if data.wave then wave.Text="WAVE "..tostring(data.wave) end
+    if data.difficulty then difficultyToggle.Text=string.upper(data.difficulty) end
     if data.alive~=nil then alive.Text="ZOMBIES: "..tostring(data.alive) end
     if data.ammo~=nil then ammo.Text=tostring(data.ammo).." / "..tostring(data.reserve or 0) end
     if data.empty then ammo.Text="HẾT ĐẠN - NẠP" end
