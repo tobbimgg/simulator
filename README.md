@@ -170,3 +170,14 @@ Follow [docs/INSTALL.md](docs/INSTALL.md). Android can edit this repository, but
 **Required Roblox setup:** create a second Place named `Combat` inside the same Experience, publish it, copy the Combat Place ID into `PlatformConfig.MatchPlaceId`, and publish both places. The Combat Place must contain the same Rojo project/scripts. Enable API access for Studio testing and allow teleporting between places in the Experience. Until the Place ID is configured, match creation reports a setup message instead of silently starting in the lobby.
 
 PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-platform Streaming radii remain follow-up implementation items; the current release does not claim these are complete.
+
+## V20 — PC Controls, Server Validation and Special Zombies
+
+- PC controls: RMB aim, LMB hold-to-fire, R reload, V melee shove, F class skill, G server-validated grenade, T flashlight, 1/2/3 weapon slots.
+- A compact PC keybind panel is available through **KEYS**. Select an action row, then press a keyboard key to rebind it during the session.
+- PC hides touch action buttons and locks the cursor to the center during combat. Mobile keeps touch controls and low graphics.
+- Utility actions are validated and executed on the server. Weapon damage, ammo, fire cadence, rewards and DataStore remain server-owned.
+- Added server-side movement sanity checks, retaining server network ownership for zombies, pooling, and disabled unnecessary Humanoid states.
+- Added Charger, Stalker, Spitter, Screamer and Bomber archetypes with distinct server-side attack behaviors and basic visual identifiers.
+
+**Not yet implemented in V20:** buildable Defense Kits (barbed wire, electric traps, reloadable Auto Turret, player-operated stationary machine gun), persistent client-side ragdolls/blood decals, special zombie audio cues and directional Screamer warning UI. These need a separate tested placement/interaction and effects pass.
