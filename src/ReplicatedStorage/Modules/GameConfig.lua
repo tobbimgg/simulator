@@ -3,6 +3,10 @@
 return {
     GameName = "Zombie Survival",
     MaxPlayers = 6,
+    MaxSoloBots = 5,
+    StartingBandages = 6,
+    RescueCriticalHealth = 35,
+    RescueHealth = 60,
     IntermissionSeconds = 12,
     ZombieThinkInterval = 0.6,
     MaxAliveZombies = 28,
