@@ -90,3 +90,12 @@ docs/INSTALL.md
 ```
 
 Follow [docs/INSTALL.md](docs/INSTALL.md). Android can edit this repository, but Roblox Studio testing and publishing require Windows/macOS or a remote computer. This is an original low-poly prototype using placeholder geometry.
+
+
+## V12 - Dronemaster defense drone and Horde supplies
+- Dronemaster deploys a hovering defense drone with 20 shots and a 25-second operating window. Each deployment consumes 1 of 2 battery charges.
+- The drone follows its assigned survivor and automatically fires at nearby zombies. The owner can assign it to any player in the same server from the DRONE panel.
+- Green Equipment Bags are world pickups that restore 1 battery charge.
+- Clear each wave to earn 15 Supplies. Use the Horde Supply Station in the survivor camp to buy a Drone charge (10 Supplies) or unlock the persistent Auto-Recharge perk (40 Supplies).
+- Auto-Recharge restores 1 charge every 90 seconds, up to the 2-charge maximum.
+- Dronemaster SKILL now deploys the drone instead of granting temporary damage reduction.
