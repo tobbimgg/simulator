@@ -130,9 +130,11 @@ local function sendState()
     })
 end
 
-local function makeZombie(position, wave)
+local function makeZombie(position, wave, zombieType)
+    zombieType = zombieType or "Walker"
+    local variant = GameConfig.ZombieTypes[zombieType] or GameConfig.ZombieTypes.Walker
     local model = Instance.new("Model")
-    model.Name = "Zombie"
+    model.Name = zombieType
 
     local root = Instance.new("Part")
     root.Name = "HumanoidRootPart"
@@ -146,7 +148,7 @@ local function makeZombie(position, wave)
     torso.Name = "Torso"
     torso.Size = Vector3.new(2, 2, 1)
     torso.Position = root.Position
-    torso.Color = Color3.fromRGB(82, 105, 73)
+    torso.Color = variant.Color
     torso.Material = Enum.Material.SmoothPlastic
     torso.Parent = model
 
@@ -155,7 +157,7 @@ local function makeZombie(position, wave)
     head.Shape = Enum.PartType.Ball
     head.Size = Vector3.new(1.25, 1.25, 1.25)
     head.Position = root.Position + Vector3.new(0, 1.6, 0)
-    head.Color = Color3.fromRGB(128, 151, 105)
+    head.Color = variant.HeadColor
     head.Parent = model
 
     local function weld(a, b)
@@ -167,14 +169,15 @@ local function makeZombie(position, wave)
     weld(root, head)
 
     local humanoid = Instance.new("Humanoid")
-    humanoid.MaxHealth = GameConfig.ZombieHealth + (wave - 1) * GameConfig.ZombieHealthPerWave
+    humanoid.MaxHealth = (GameConfig.ZombieHealth + (wave - 1) * GameConfig.ZombieHealthPerWave) * variant.HealthMultiplier
     humanoid.Health = humanoid.MaxHealth
-    humanoid.WalkSpeed = GameConfig.ZombieWalkSpeed + math.min(wave * 0.25, 4)
-    humanoid.DisplayName = "Zombie"
+    humanoid.WalkSpeed = variant.WalkSpeed
+    humanoid.DisplayName = zombieType
     humanoid.Parent = model
 
     model.PrimaryPart = root
     model:SetAttribute("IsZombie", true)
+    model:SetAttribute("ZombieType", zombieType)
     model.Parent = zombiesFolder
     root:SetNetworkOwner(nil)
     aliveZombies += 1
@@ -218,9 +221,35 @@ local function makeZombie(position, wave)
                 local targetHumanoid = nearest.Character:FindFirstChildOfClass("Humanoid")
                 if targetRoot and targetHumanoid then
                     humanoid:MoveTo(targetRoot.Position)
-                    if nearestDistance and nearestDistance <= GameConfig.ZombieAttackDistance and os.clock() - lastAttack >= GameConfig.ZombieAttackCooldown then
+                    local attackDistance = zombieType == "Exploder" and GameConfig.ExploderDetonateDistance or GameConfig.ZombieAttackDistance
+                    if nearestDistance and nearestDistance <= attackDistance and os.clock() - lastAttack >= GameConfig.ZombieAttackCooldown then
                         lastAttack = os.clock()
-                        targetHumanoid:TakeDamage(GameConfig.ZombieDamage)
+                        if zombieType == "Exploder" then
+                            local blast = Instance.new("Part")
+                            blast.Name = "ExploderBlast"
+                            blast.Shape = Enum.PartType.Ball
+                            blast.Size = Vector3.new(1, 1, 1)
+                            blast.CFrame = root.CFrame
+                            blast.Anchored = true
+                            blast.CanCollide = false
+                            blast.Material = Enum.Material.Neon
+                            blast.Color = Color3.fromRGB(255, 95, 25)
+                            blast.Transparency = 0.25
+                            blast.Parent = Workspace
+                            game:GetService("TweenService"):Create(blast, TweenInfo.new(0.25), {Size=Vector3.new(GameConfig.ExploderRadius*2, GameConfig.ExploderRadius*2, GameConfig.ExploderRadius*2), Transparency=1}):Play()
+                            Debris:AddItem(blast, 0.35)
+                            for _, victim in ipairs(Players:GetPlayers()) do
+                                local victimCharacter = victim.Character
+                                local victimRoot = victimCharacter and victimCharacter:FindFirstChild("HumanoidRootPart")
+                                local victimHumanoid = victimCharacter and victimCharacter:FindFirstChildOfClass("Humanoid")
+                                if victimRoot and victimHumanoid and victimHumanoid.Health > 0 and (victimRoot.Position-root.Position).Magnitude <= GameConfig.ExploderRadius then
+                                    victimHumanoid:TakeDamage(GameConfig.ExploderDamage)
+                                end
+                            end
+                            humanoid.Health = 0
+                        else
+                            targetHumanoid:TakeDamage(variant.Damage or GameConfig.ZombieDamage)
+                        end
                     end
                 end
             end
@@ -242,7 +271,15 @@ local function spawnWave(wave)
         local angle = math.rad((i * 137) % 360)
         local distance = GameConfig.ZombieSpawnRadius + math.random(0, 18)
         local spawnPosition = center + Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance)
-        makeZombie(spawnPosition, wave)
+        local zombieType = "Walker"
+        if wave >= 2 and i % 7 == 0 then
+            zombieType = "Runner"
+        elseif wave >= 3 and i % 11 == 0 then
+            zombieType = "Tank"
+        elseif wave >= 4 and i % 13 == 0 then
+            zombieType = "Exploder"
+        end
+        makeZombie(spawnPosition, wave, zombieType)
         task.wait(0.35)
     end
 end
