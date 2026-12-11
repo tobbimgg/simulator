@@ -72,6 +72,14 @@ Roblox co-op zombie survival prototype for 1-6 players, designed for third-perso
 - Each support bot carries 6 bandages and can automatically rescue its owner when nearby and critically injured. This is a critical-health rescue prototype, not a full downed/bleed-out system.
 - Added Super Low client graphics preset: disables particles, lights, post-processing, shadows, decals and textures where possible; Low/Medium/High remain available.
 
+## V11 - Expanded classes and tactical loot
+- Added 12 roles: Gunslinger, Hellraiser, Slasher, Medic, Fixer, Exterminator, Dronemaster, Vanguard, Scout, Engineer, Assault and original Commando. Class selection locks after Wave 1.
+- Added original server-side skills: area attacks, healing, sprint, ammo/charge supply, temporary damage reduction, shield and damage overdrive.
+- Added randomized Tier 1, Tier 2, Tier 3 and Heavy weapon caches at the armory and map locations.
+- Search Specialist Remains for Breaching Charges. Spend one at the reinforced secret armory door to enter and collect rare loot.
+- Ammo crates have 5 shared uses per crate and disable when empty.
+- Added original Tier 2, Tier 3 and Heavy weapons. Launchers currently use hitscan damage rather than projectile explosions.
+
 ## Source layout
 ```
 src/
