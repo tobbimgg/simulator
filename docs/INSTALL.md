@@ -26,6 +26,9 @@ Use only these four current scripts; do not also add older experimental V1 scrip
 - V7: before Wave 1, tap MODE and vote Easy, Normal or Hard. The server uses the plurality vote; difficulty locks when Wave 1 begins. Desktop: M opens the vote panel.
 - V8: tap SETTINGS to choose Low / Medium / High graphics. Medium is the default. Toggle bullet effects, blood effects and shadows separately. Desktop: P opens graphics settings. These are client-side visual preferences; dedicated bullet/blood particle effects are not yet part of this prototype.
 - V8: explore the WeaponArmory building for ammunition. Zombie waves spawn from multiple surrounding sectors; server limits wave population and AI update frequency to reduce load.
+- V9: if you are the only real player in the server, tap BOTS and select 0-5 support bots before Wave 1. Your total team size cannot exceed 6. Desktop: O opens the bot panel.
+- V9: use the ProximityPrompt at weapon supply points in the Armory and Military Outpost to collect and equip weapons. Collected weapons are saved as unlocked.
+- V9: bullet tracer and blood hit particles are rendered locally. Turn each effect ON/OFF independently in Settings; both are OFF by default at Medium quality.
 - Approach a crate and press its ProximityPrompt (E on desktop; tap prompt on mobile). Supplies have a per-player 20-second cooldown.
 - Damage upgrades cost 100, 200, 300, 400 and 500 Coins for levels 1-5.
 - Earn 10 Coins per zombie kill.
