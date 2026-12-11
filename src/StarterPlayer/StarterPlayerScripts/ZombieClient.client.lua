@@ -6,6 +6,7 @@ local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("ZombieRemotes")
 local FireRemote, ReloadRemote, StateRemote, ShopRemote, ClassRemote, DifficultyRemote = remotes:WaitForChild("Fire"), remotes:WaitForChild("Reload"), remotes:WaitForChild("State"), remotes:WaitForChild("Shop"), remotes:WaitForChild("Class"), remotes:WaitForChild("Difficulty")
 local BotRemote, EffectsRemote = remotes:WaitForChild("Bots"), remotes:WaitForChild("Effects")
+local DroneRemote = remotes:WaitForChild("Drone")
 player.CameraMode = Enum.CameraMode.Classic
 player.CameraMinZoomDistance, player.CameraMaxZoomDistance = 8, 16
 
@@ -36,6 +37,30 @@ local reload=button(gui,"Reload","NẠP",UDim2.fromOffset(72,52),UDim2.new(1,-34
 local shopToggle=button(gui,"ShopToggle","SHOP",UDim2.fromOffset(86,42),UDim2.new(0,12,1,-58),Color3.fromRGB(145,105,35))
 local classToggle=button(gui,"ClassToggle","CLASS",UDim2.fromOffset(86,42),UDim2.new(0,108,1,-58),Color3.fromRGB(65,95,135))
 local skillButton=button(gui,"ClassSkill","SKILL",UDim2.fromOffset(82,72),UDim2.new(1,-112,1,-155),Color3.fromRGB(105,75,150))
+local droneToggle=button(gui,"DroneControl","DRONE",UDim2.fromOffset(82,42),UDim2.new(0,12,1,-108),Color3.fromRGB(45,135,105))
+local dronePanel=Instance.new("Frame"); dronePanel.Name="DronePanel"; dronePanel.Size=UDim2.fromOffset(300,300); dronePanel.Position=UDim2.new(0.5,-150,0.5,-150); dronePanel.BackgroundColor3=Color3.fromRGB(22,30,31); dronePanel.Visible=false; dronePanel.Parent=gui; rounded(dronePanel,14)
+local droneTitle=Instance.new("TextLabel"); droneTitle.Size=UDim2.new(1,-20,0,30); droneTitle.Position=UDim2.fromOffset(10,4); droneTitle.BackgroundTransparency=1; droneTitle.Text="DRONEMASTER CONTROL"; droneTitle.TextColor3=Color3.new(1,1,1); droneTitle.Font=Enum.Font.GothamBlack; droneTitle.TextScaled=true; droneTitle.Parent=dronePanel
+local droneInfo=Instance.new("TextLabel"); droneInfo.Size=UDim2.new(1,-20,0,26); droneInfo.Position=UDim2.fromOffset(10,36); droneInfo.BackgroundTransparency=1; droneInfo.TextColor3=Color3.new(1,1,1); droneInfo.Text="Charges: 2 | Ammo: 20"; droneInfo.Font=Enum.Font.GothamBold; droneInfo.TextScaled=true; droneInfo.Parent=dronePanel
+local droneDeploy=button(dronePanel,"DroneDeploy","DEPLOY DRONE",UDim2.new(1,-20,0,36),UDim2.fromOffset(10,66),Color3.fromRGB(45,135,105))
+local dronePerk=button(dronePanel,"DronePerk","AUTO-RECHARGE (40 SUPPLIES)",UDim2.new(1,-20,0,36),UDim2.fromOffset(10,106),Color3.fromRGB(95,85,145))
+local droneBuy=button(dronePanel,"DroneBuy","BUY CHARGE (10 SUPPLIES)",UDim2.new(1,-20,0,36),UDim2.fromOffset(10,146),Color3.fromRGB(65,105,85))
+local droneTargetTitle=Instance.new("TextLabel"); droneTargetTitle.Size=UDim2.new(1,-20,0,22); droneTargetTitle.Position=UDim2.fromOffset(10,186); droneTargetTitle.BackgroundTransparency=1; droneTargetTitle.Text="ASSIGN TO TEAMMATE"; droneTargetTitle.TextColor3=Color3.new(1,1,1); droneTargetTitle.Font=Enum.Font.GothamBold; droneTargetTitle.TextScaled=true; droneTargetTitle.Parent=dronePanel
+local droneTargetList=Instance.new("ScrollingFrame"); droneTargetList.Size=UDim2.new(1,-20,0,42); droneTargetList.Position=UDim2.fromOffset(10,210); droneTargetList.BackgroundTransparency=1; droneTargetList.BorderSizePixel=0; droneTargetList.ScrollBarThickness=4; droneTargetList.Parent=dronePanel
+local droneTargetLayout=Instance.new("UIListLayout"); droneTargetLayout.FillDirection=Enum.FillDirection.Horizontal; droneTargetLayout.Padding=UDim.new(0,5); droneTargetLayout.Parent=droneTargetList
+local droneClose=button(dronePanel,"DroneClose","CLOSE",UDim2.new(1,-20,0,26),UDim2.fromOffset(10,256),Color3.fromRGB(95,55,55))
+local function refreshDroneTargets()
+    for _,child in ipairs(droneTargetList:GetChildren()) do if child:IsA("TextButton") then child:Destroy() end end
+    for _,target in ipairs(Players:GetPlayers()) do
+        local b=button(droneTargetList,"Target"..target.UserId,target==player and "ME" or string.sub(target.DisplayName,1,12),UDim2.fromOffset(90,36),UDim2.new(),Color3.fromRGB(55,90,105))
+        b.Activated:Connect(function() DroneRemote:FireServer("Target",target.UserId) end)
+    end
+    task.defer(function() droneTargetList.CanvasSize=UDim2.fromOffset(droneTargetLayout.AbsoluteContentSize.X+8,0) end)
+end
+droneToggle.Activated:Connect(function() dronePanel.Visible=not dronePanel.Visible; if dronePanel.Visible then refreshDroneTargets() end end)
+droneDeploy.Activated:Connect(function() DroneRemote:FireServer("Activate") end)
+dronePerk.Activated:Connect(function() DroneRemote:FireServer("BuyPerk") end)
+droneBuy.Activated:Connect(function() DroneRemote:FireServer("BuyCharge") end)
+droneClose.Activated:Connect(function() dronePanel.Visible=false end)
 local difficultyToggle=button(gui,"DifficultyToggle","MODE",UDim2.fromOffset(82,42),UDim2.new(0,204,1,-58),Color3.fromRGB(115,75,45))
 local botToggle=button(gui,"BotToggle","BOTS",UDim2.fromOffset(82,42),UDim2.new(0,300,1,-58),Color3.fromRGB(75,105,75))
 local botPanel=Instance.new("Frame"); botPanel.Name="BotTeamPanel"; botPanel.Size=UDim2.fromOffset(260,220)
@@ -241,6 +266,12 @@ UserInputService.InputBegan:Connect(function(input,processed)
 end)
 StateRemote.OnClientEvent:Connect(function(data)
     if data.bandages~=nil then bandageLabel.Text="BANDAGES: "..tostring(data.bandages) end
+    if data.droneCharges~=nil then droneInfo.Text="Charges: "..tostring(data.droneCharges).." | Ammo: "..tostring(data.droneAmmo or 20) end
+    if data.droneAmmo~=nil then droneInfo.Text="Charges: "..tostring(player:GetAttribute("DroneCharges") or 0).." | Ammo: "..tostring(data.droneAmmo) end
+    if data.supplies~=nil then dronePerk.Text="AUTO-RECHARGE ("..tostring(data.supplies).." SUPPLIES)" end
+    if data.dronePerk then dronePerk.Text="AUTO-RECHARGE UNLOCKED" end
+    if data.droneTarget~=nil then local target=Players:GetPlayerByUserId(data.droneTarget); if target then droneTargetTitle.Text="DRONE GUARDING: "..target.DisplayName end end
+    if data.openHordeShop then dronePanel.Visible=true; refreshDroneTargets() end
     if data.breachingCharges~=nil then hint.Text="BREACHING CHARGES: "..tostring(data.breachingCharges) end
     if data.wave then wave.Text="WAVE "..tostring(data.wave) end
     if data.botCount~=nil then botStatus.Text="YOUR TEAM: "..tostring(data.botCount+1).."/6" end
@@ -259,6 +290,8 @@ ShopRemote.OnClientEvent:Connect(function(data)
     if not data.profile then return end
     profile=data; coins.Text="COINS: "..tostring(data.coins or 0); kills.Text="KILLS: "..tostring(data.kills or 0); refresh()
     skillButton.Text=string.upper(tostring(data.class or "Assault")).." SKILL"
+    droneToggle.Visible=(data.class=="Dronemaster")
+    if data.class~="Dronemaster" then dronePanel.Visible=false end
     if data.message and data.message~="" then hint.Text=data.message; task.delay(2,function() if hint.Parent then hint.Text="" end end) end
 end)
 request("Get")
