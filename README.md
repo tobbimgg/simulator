@@ -16,6 +16,12 @@ Roblox co-op zombie survival prototype for 1-6 players, designed for third-perso
 - Server-side purchase, equip, ammo, fire-rate and damage validation.
 - Autosave, player-exit save and server-shutdown save.
 
+## V3
+- Special infected: fast Runner, durable Tank and explosive Exploder.
+- Zombie variants are selected progressively as waves increase.
+- Exploder deals area damage and creates a short visual blast; keep distance.
+- Variant health, speed, damage and colors are configurable in GameConfig.
+
 ## Source layout
 ```
 src/
