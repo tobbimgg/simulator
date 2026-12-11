@@ -102,7 +102,7 @@ local function makeZombie(position, wave)
     local root = Instance.new("Part")
     root.Name = "HumanoidRootPart"
     root.Size = Vector3.new(2, 2, 1)
-    root.Position = position + Vector3.new(0, 3, 0)
+    root.Position = Vector3.new(position.X, 1, position.Z)
     root.Transparency = 1
     root.CanCollide = false
     root.Parent = model
