@@ -36,6 +36,63 @@ local shopToggle=button(gui,"ShopToggle","SHOP",UDim2.fromOffset(86,42),UDim2.ne
 local classToggle=button(gui,"ClassToggle","CLASS",UDim2.fromOffset(86,42),UDim2.new(0,108,1,-58),Color3.fromRGB(65,95,135))
 local skillButton=button(gui,"ClassSkill","SKILL",UDim2.fromOffset(82,72),UDim2.new(1,-112,1,-155),Color3.fromRGB(105,75,150))
 local difficultyToggle=button(gui,"DifficultyToggle","MODE",UDim2.fromOffset(82,42),UDim2.new(0,204,1,-58),Color3.fromRGB(115,75,45))
+local settingsToggle=button(gui,"SettingsToggle","SETTINGS",UDim2.fromOffset(96,42),UDim2.new(0,300,1,-58),Color3.fromRGB(75,85,95))
+local settingsPanel=Instance.new("Frame"); settingsPanel.Name="PerformanceSettings"; settingsPanel.Size=UDim2.fromOffset(300,300)
+settingsPanel.Position=UDim2.new(0.5,-150,0.5,-150); settingsPanel.BackgroundColor3=Color3.fromRGB(22,27,31)
+settingsPanel.Visible=false; settingsPanel.Parent=gui; rounded(settingsPanel,16)
+local settingsTitle=Instance.new("TextLabel"); settingsTitle.Size=UDim2.new(1,-20,0,34); settingsTitle.Position=UDim2.fromOffset(10,8)
+settingsTitle.BackgroundTransparency=1; settingsTitle.Text="GRAPHICS & PERFORMANCE"; settingsTitle.TextColor3=Color3.new(1,1,1)
+settingsTitle.Font=Enum.Font.GothamBlack; settingsTitle.TextScaled=true; settingsTitle.Parent=settingsPanel
+local qualityLabel=Instance.new("TextLabel"); qualityLabel.Size=UDim2.new(1,-20,0,24); qualityLabel.Position=UDim2.fromOffset(10,45)
+qualityLabel.BackgroundTransparency=1; qualityLabel.Text="QUALITY: MEDIUM (DEFAULT)"; qualityLabel.TextColor3=Color3.new(1,1,1)
+qualityLabel.Font=Enum.Font.GothamBold; qualityLabel.TextScaled=true; qualityLabel.Parent=settingsPanel
+local lowQuality=button(settingsPanel,"LowQuality","LOW",UDim2.new(0.29,0,0,36),UDim2.fromOffset(10,74),Color3.fromRGB(65,90,65))
+local mediumQuality=button(settingsPanel,"MediumQuality","MEDIUM",UDim2.new(0.34,0,0,36),UDim2.fromOffset(99,74),Color3.fromRGB(65,85,115))
+local highQuality=button(settingsPanel,"HighQuality","HIGH",UDim2.new(0.29,0,0,36),UDim2.fromOffset(203,74),Color3.fromRGB(120,85,55))
+local bulletToggle=button(settingsPanel,"BulletEffects","BULLET FX: OFF",UDim2.new(1,-20,0,34),UDim2.fromOffset(10,120),Color3.fromRGB(55,70,80))
+local bloodToggle=button(settingsPanel,"BloodEffects","BLOOD FX: OFF",UDim2.new(1,-20,0,34),UDim2.fromOffset(10,161),Color3.fromRGB(80,55,55))
+local shadowToggle=button(settingsPanel,"Shadows","SHADOWS: OFF",UDim2.new(1,-20,0,34),UDim2.fromOffset(10,202),Color3.fromRGB(65,70,80))
+local closeSettings=button(settingsPanel,"CloseSettings","CLOSE",UDim2.new(1,-20,0,30),UDim2.fromOffset(10,258),Color3.fromRGB(95,55,55))
+local graphics={quality="Medium",bullet=false,blood=false,shadows=false}
+local function applyGraphics()
+    local low=graphics.quality=="Low"
+    local high=graphics.quality=="High"
+    local lighting=game:GetService("Lighting")
+    lighting.GlobalShadows=graphics.shadows and not low
+    local function applyTo(object)
+        if object:IsA("ParticleEmitter") or object:IsA("Trail") or object:IsA("Beam") or object:IsA("Smoke") or object:IsA("Fire") or object:IsA("Sparkles") then
+            object.Enabled = high or (not low and graphics.bullet)
+            if object.Name:lower():find("blood") then object.Enabled = graphics.blood and high end
+        elseif object:IsA("PointLight") or object:IsA("SpotLight") or object:IsA("SurfaceLight") then
+            object.Enabled = high
+        end
+    end
+    for _,object in ipairs(workspace:GetDescendants()) do applyTo(object) end
+    for _,object in ipairs(lighting:GetDescendants()) do applyTo(object) end
+    qualityLabel.Text="QUALITY: "..string.upper(graphics.quality) .. (graphics.quality=="Medium" and " (DEFAULT)" or "")
+    bulletToggle.Text="BULLET FX: "..(graphics.bullet and "ON" or "OFF")
+    bloodToggle.Text="BLOOD FX: "..(graphics.blood and "ON" or "OFF")
+    shadowToggle.Text="SHADOWS: "..(graphics.shadows and "ON" or "OFF")
+end
+local function setQuality(name)
+    graphics.quality=name
+    if name=="Low" then graphics.bullet=false; graphics.blood=false; graphics.shadows=false
+    elseif name=="Medium" then graphics.bullet=false; graphics.blood=false; graphics.shadows=false
+    else graphics.bullet=true; graphics.blood=true; graphics.shadows=true end
+    applyGraphics()
+end
+settingsToggle.Activated:Connect(function() settingsPanel.Visible=not settingsPanel.Visible end)
+closeSettings.Activated:Connect(function() settingsPanel.Visible=false end)
+lowQuality.Activated:Connect(function() setQuality("Low") end)
+mediumQuality.Activated:Connect(function() setQuality("Medium") end)
+highQuality.Activated:Connect(function() setQuality("High") end)
+bulletToggle.Activated:Connect(function() graphics.bullet=not graphics.bullet; applyGraphics() end)
+bloodToggle.Activated:Connect(function() graphics.blood=not graphics.blood; applyGraphics() end)
+shadowToggle.Activated:Connect(function() graphics.shadows=not graphics.shadows; applyGraphics() end)
+workspace.DescendantAdded:Connect(function(object) task.defer(function() if object.Parent then applyGraphics() end end) end)
+game:GetService("Lighting").DescendantAdded:Connect(function(object) task.defer(function() if object.Parent then applyGraphics() end end) end)
+setQuality("Medium")
+
 local difficultyPanel=Instance.new("Frame"); difficultyPanel.Name="DifficultyPanel"; difficultyPanel.Size=UDim2.fromOffset(250,205)
 difficultyPanel.Position=UDim2.new(0.5,-125,0.5,-102); difficultyPanel.BackgroundColor3=Color3.fromRGB(25,30,34)
 difficultyPanel.Visible=false; difficultyPanel.Parent=gui; rounded(difficultyPanel,16)
@@ -109,7 +166,8 @@ UserInputService.InputBegan:Connect(function(input,processed)
     elseif input.KeyCode==Enum.KeyCode.R then ReloadRemote:FireServer()
     elseif input.KeyCode==Enum.KeyCode.B then shop.Visible=not shop.Visible; if shop.Visible then request("Get") end
     elseif input.KeyCode==Enum.KeyCode.G then ClassRemote:FireServer("Skill")
-    elseif input.KeyCode==Enum.KeyCode.M then difficultyPanel.Visible=not difficultyPanel.Visible end
+    elseif input.KeyCode==Enum.KeyCode.M then difficultyPanel.Visible=not difficultyPanel.Visible
+    elseif input.KeyCode==Enum.KeyCode.P then settingsPanel.Visible=not settingsPanel.Visible end
 end)
 StateRemote.OnClientEvent:Connect(function(data)
     if data.wave then wave.Text="WAVE "..tostring(data.wave) end
