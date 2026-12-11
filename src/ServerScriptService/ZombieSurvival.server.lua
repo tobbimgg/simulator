@@ -408,6 +408,24 @@ local function buildRoom(parent, name, center, width, depth, height, wallColor)
     return room
 end
 
+local function createZombieSpawnPoints(map, positions)
+    local folder=Instance.new("Folder")
+    folder.Name="ZombieSpawnPoints"
+    folder.Parent=map
+    for index,position in ipairs(positions) do
+        local marker=Instance.new("Part")
+        marker.Name=string.format("Spawn_%02d",index)
+        marker.Size=Vector3.new(2,1,2)
+        marker.Position=position
+        marker.Anchored=true
+        marker.Transparency=1
+        marker.CanCollide=false
+        marker.CanTouch=false
+        marker.CanQuery=false
+        marker.Parent=folder
+    end
+end
+
 local function buildMap()
     if Workspace:FindFirstChild("ZombieCityMap") or Workspace:FindFirstChild("ZombieMilitaryMap") then return end
     local map = Instance.new("Folder")
@@ -417,6 +435,12 @@ local function buildMap()
         part(map,"BaseGround",Vector3.new(520,2,520),Vector3.new(0,-1,0),Color3.fromRGB(76,82,70),Enum.Material.Grass)
         part(map,"Runway",Vector3.new(42,0.25,390),Vector3.new(0,0.15,0),Color3.fromRGB(45,48,48),Enum.Material.Asphalt)
         part(map,"Taxiway",Vector3.new(390,0.25,28),Vector3.new(0,0.17,0),Color3.fromRGB(45,48,48),Enum.Material.Asphalt)
+        createZombieSpawnPoints(map,{
+            Vector3.new(-190,2,-165),Vector3.new(190,2,-165),
+            Vector3.new(-190,2,165),Vector3.new(190,2,165),
+            Vector3.new(-150,2,0),Vector3.new(150,2,0),
+            Vector3.new(0,2,-205),Vector3.new(0,2,205),
+        })
         -- Continuous perimeter with a wide vehicle gate on the south side.
         for _,spec in ipairs({
             {Vector3.new(3,12,490),Vector3.new(-245,6,0)},
@@ -473,6 +497,12 @@ local function buildMap()
     part(map, "Ground", Vector3.new(480,2,480), Vector3.new(0,-1,0), Color3.fromRGB(72,83,70), Enum.Material.Grass)
     part(map, "MainRoad", Vector3.new(34,0.3,480), Vector3.new(0,0.15,0), Color3.fromRGB(42,44,46), Enum.Material.Asphalt)
     part(map, "CrossRoad", Vector3.new(480,0.3,30), Vector3.new(0,0.17,0), Color3.fromRGB(42,44,46), Enum.Material.Asphalt)
+    createZombieSpawnPoints(map,{
+        Vector3.new(-185,2,-185),Vector3.new(185,2,-185),
+        Vector3.new(-185,2,185),Vector3.new(185,2,185),
+        Vector3.new(-205,2,0),Vector3.new(205,2,0),
+        Vector3.new(0,2,-205),Vector3.new(0,2,205),
+    })
 
     for i=-5,5 do
         if i ~= 0 then
@@ -872,6 +902,26 @@ local function spawnWave(wave)
     for _,p in ipairs(activePlayers) do if p.Character then table.insert(spawnTargets,p.Character) end end
     for _,bot in ipairs(botsFolder:GetChildren()) do if bot:FindFirstChildOfClass("Humanoid") and bot:FindFirstChildOfClass("Humanoid").Health>0 then table.insert(spawnTargets,bot) end end
     if #spawnTargets == 0 then return end
+    local mapSpawnFolder=Workspace:FindFirstChild("ZombieMilitaryMap") or Workspace:FindFirstChild("ZombieCityMap")
+    mapSpawnFolder=mapSpawnFolder and mapSpawnFolder:FindFirstChild("ZombieSpawnPoints")
+    local mapSpawnMarkers=mapSpawnFolder and mapSpawnFolder:GetChildren() or {}
+    local function chooseSpawnPosition(fallbackCenter, fallbackSector)
+        local candidates={}
+        for _,marker in ipairs(mapSpawnMarkers) do
+            if marker:IsA("BasePart") then
+                local nearest=math.huge
+                for _,target in ipairs(spawnTargets) do
+                    local targetRoot=target and target:FindFirstChild("HumanoidRootPart")
+                    if targetRoot then nearest=math.min(nearest,(targetRoot.Position-marker.Position).Magnitude) end
+                end
+                if nearest>=65 and nearest<=190 then table.insert(candidates,marker.Position) end
+            end
+        end
+        if #candidates>0 then return candidates[math.random(1,#candidates)] end
+        local angle=math.atan2(fallbackSector.Y,fallbackSector.X)+math.rad(math.random(-35,35))
+        local distance=GameConfig.ZombieSpawnRadius+math.random(0,24)
+        return fallbackCenter+Vector3.new(math.cos(angle)*distance,0,math.sin(angle)*distance)
+    end
     local spawnSectors = {
         Vector2.new(-1, -1), Vector2.new(1, -1),
         Vector2.new(-1, 1), Vector2.new(1, 1),
@@ -885,9 +935,7 @@ local function spawnWave(wave)
         local root = character and character:FindFirstChild("HumanoidRootPart")
         local center = root and root.Position or GameConfig.PlayerSpawn
         local sector = spawnSectors[((i - 1) % #spawnSectors) + 1]
-        local angle = math.atan2(sector.Y, sector.X) + math.rad(math.random(-35, 35))
-        local distance = GameConfig.ZombieSpawnRadius + math.random(0, 24)
-        local spawnPosition = center + Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance)
+        local spawnPosition = chooseSpawnPosition(center,sector)
         local zombieType = "Walker"
         if wave >= 2 and i % 7 == 0 then
             zombieType = "Runner"
