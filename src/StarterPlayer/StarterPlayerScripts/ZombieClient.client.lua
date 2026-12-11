@@ -194,7 +194,7 @@ bloodToggle.Activated:Connect(function() graphics.blood=not graphics.blood; appl
 shadowToggle.Activated:Connect(function() graphics.shadows=not graphics.shadows; applyGraphics() end)
 workspace.DescendantAdded:Connect(function(object) applyVisualObject(object) end)
 game:GetService("Lighting").DescendantAdded:Connect(function(object) applyVisualObject(object) end)
-setQuality("Medium")
+setQuality((UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) and "Low" or "Medium")
 
 local function drawTracer(fromPosition,toPosition)
     if not graphics.bullet then return end
