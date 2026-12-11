@@ -136,3 +136,15 @@ Follow [docs/INSTALL.md](docs/INSTALL.md). Android can edit this repository, but
 - Class XP is tracked per class; Weapon XP is tracked per weapon. The profile stores both progression maps and Blue Coins.
 - The lobby shows currency and current Class/Weapon XP levels, and displays a Swarm Rush result summary.
 - Blue Coins are persisted but not awarded yet because Challenge Mode and special challenge rewards have not been implemented. Class perks, attachment unlocks, cosmetics and individual weapon upgrade trees remain follow-up systems.
+
+
+## V17 - Player progression and field customization
+- Added a persistent progression catalogue for class perks, per-weapon attachments, individual weapon upgrade tracks and weapon skins.
+- Class perks unlock at class level 2 and 5; each class keeps its own perk unlocks.
+- Attachments are bought with Yellow Coins and toggled per weapon. Optic affects range, muzzle affects damage, grip affects fire interval and extended magazine increases reload capacity.
+- Each weapon has independent Damage, Magazine, Reload and Range upgrade levels. Values are applied by the server during combat/reload.
+- Added Field Desk UI tabs for Perks, Attachments, Upgrades, Skins and Challenges.
+- Added three challenge contracts with Blue Coin rewards: Last Stand, Head Hunter and No Supply. Blue Coins are persistent and only paid when the selected contract condition is met after the five-wave match.
+- Added a client hit marker for confirmed zombie hits, head hits and kills. Existing tracer and impact visuals remain independently controlled by graphics settings.
+- Added an audio catalogue hook with empty safe defaults. Sound playback is not enabled until verified Roblox audio asset IDs are supplied; no unverified IDs are shipped.
+- Weapon skins currently recolor the simple blocky weapon model; they are not full character outfits.
