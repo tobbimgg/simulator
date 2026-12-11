@@ -42,6 +42,13 @@ Roblox co-op zombie survival prototype for 1-6 players, designed for third-perso
 - Each active skill has a server-side 45-second cooldown; class and skill requests are validated by the server.
 - Mobile class-selection panel and skill button; desktop G activates the skill.
 
+## V7
+- Server-wide difficulty vote before Wave 1: Easy, Normal or Hard.
+- Difficulty changes zombie health, damage and wave population.
+- Hard mode increases kill and boss Coins rewards; Easy mode lowers rewards.
+- The server validates votes and locks the difficulty once the first wave begins.
+- Mobile MODE panel; desktop M opens the difficulty panel.
+
 ## Source layout
 ```
 src/
