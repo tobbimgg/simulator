@@ -191,3 +191,12 @@ PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-plat
 - Added a second procedural map: **Military Base**, with perimeter walls, runway/taxiway, barracks, field hospital, aircraft hangar, cargo lanes, watchtowers, cover and supplies.
 - **City Ruins** remains the default city map. Map selection is carried in TeleportData and built by the Combat server.
 - Room lists are scoped to the current public lobby server, not a global cross-server browser. Roblox Studio multi-client and teleport testing are still required.
+
+
+## V22 — Map-based zombie spawn lanes
+
+- Both City Ruins and Military Base now define hidden server-authored zombie spawn markers around their outer combat lanes.
+- Wave spawning prefers map markers that are 65–190 studs away from every active survivor/support target, helping avoid spawning zombies inside the safe camp or directly beside players.
+- If all map markers are too close or no valid marker is available, the existing radial spawn calculation remains as a fallback.
+- Existing mobile zombie caps and pooling limits are unchanged.
+- This is server-side spawn placement; confirm navigation/pathfinding around buildings and obstacles in Roblox Studio before publishing.
