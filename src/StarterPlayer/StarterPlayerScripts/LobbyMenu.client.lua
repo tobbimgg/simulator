@@ -105,7 +105,7 @@ stroke(header, COLORS.gold, 1)
 label(header, "ZOMBIE SURVIVAL", UDim2.new(0.64, -20, 0, 36), UDim2.fromOffset(18, 3), 34, COLORS.parchment)
 label(header, "FIELD OPERATIONS  •  EST. 1998", UDim2.new(0.64, -20, 0, 22), UDim2.fromOffset(20, 39), 14, COLORS.muted)
 local playerName = label(header, string.upper(player.DisplayName), UDim2.new(0.32, -20, 0, 28), UDim2.new(0.68, 0, 0, 10), 18, COLORS.gold, Enum.TextXAlignment.Right)
-local playerStats = label(header, "LEVEL 01   •   0 COINS", UDim2.new(0.32, -20, 0, 22), UDim2.new(0.68, 0, 0, 38), 14, COLORS.parchment, Enum.TextXAlignment.Right)
+local playerStats = label(header, "SURVIVOR   •   0 COINS", UDim2.new(0.32, -20, 0, 22), UDim2.new(0.68, 0, 0, 38), 14, COLORS.parchment, Enum.TextXAlignment.Right)
 
 local sidebar = Instance.new("Frame")
 sidebar.Size = UDim2.new(0, 178, 1, -108)
@@ -327,7 +327,7 @@ end)
 ShopRemote.OnClientEvent:Connect(function(data)
     if type(data) ~= "table" or data.profile ~= true then return end
     currentProfile = data
-    playerStats.Text = "LEVEL 01   •   "..tostring(data.coins or 0).." COINS   •   "..tostring(data.kills or 0).." KILLS"
+    playerStats.Text = "SURVIVOR   •   "..tostring(data.coins or 0).." COINS   •   "..tostring(data.kills or 0).." KILLS"
     armoryCoins.Text = "COINS: "..tostring(data.coins or 0)
     if activePage == "ARMORY" then renderArmory() end
     upgradeInfo.Text = "DAMAGE LEVEL "..tostring(data.damageLevel or 0).." / "..tostring(data.maxDamageLevel or 5).."   •   CLASS: "..string.upper(data.class or "ASSAULT")
