@@ -56,3 +56,11 @@ Use only these four current scripts; do not also add older experimental V1 scrip
 If DataStore is unavailable, Output will show a warning and the session uses default profile data. Avoid enabling Studio API access against a live production experience unless you intend to use its live data.
 
 Set maximum players to 6 and test with Test > Start with 2 Players. Test on low-end phones and desktop before publishing. Compare Low/Medium/High with multiple players and inspect the Developer Console. The game has not yet been Studio-tested in this workflow.
+
+
+## V12 Dronemaster and Horde Supply Station
+- Select Dronemaster, then open DRONE and tap DEPLOY DRONE (or use SKILL). Each deployment spends one of two charges; the drone has 20 shots and operates for up to 25 seconds.
+- In the DRONE panel, choose ME or a teammate to assign who the drone follows and protects.
+- Pick up green Equipment Bags on the map to restore one charge.
+- Each cleared wave grants 15 Supplies. Visit the Horde Supply Station at the survivor camp to buy a Drone charge for 10 Supplies or unlock Auto-Recharge for 40 Supplies.
+- Auto-Recharge restores one charge every 90 seconds up to the maximum. The perk is saved to the player profile.
