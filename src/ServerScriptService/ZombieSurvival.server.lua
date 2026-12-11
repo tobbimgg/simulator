@@ -1,0 +1,302 @@
+-- ZombieSurvival.server.lua
+-- Place in ServerScriptService. Server owns waves, zombie damage, ammo and rewards.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local Debris = game:GetService("Debris")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local GameConfig = require(Modules:WaitForChild("GameConfig"))
+local WeaponConfig = require(Modules:WaitForChild("WeaponConfig"))
+local Rifle = WeaponConfig.Rifle
+
+local remotes = ReplicatedStorage:FindFirstChild("ZombieRemotes") or Instance.new("Folder")
+remotes.Name = "ZombieRemotes"
+remotes.Parent = ReplicatedStorage
+
+local function getRemote(name)
+    local remote = remotes:FindFirstChild(name) or Instance.new("RemoteEvent")
+    remote.Name = name
+    remote.Parent = remotes
+    return remote
+end
+
+local FireRemote = getRemote("Fire")
+local ReloadRemote = getRemote("Reload")
+local StateRemote = getRemote("State")
+
+local zombiesFolder = Workspace:FindFirstChild("Zombies") or Instance.new("Folder")
+zombiesFolder.Name = "Zombies"
+zombiesFolder.Parent = Workspace
+
+local ammoByPlayer, lastShot, reloading = {}, {}, {}
+local currentWave, aliveZombies = 0, 0
+
+local function part(parent, name, size, position, color, material)
+    local p = Instance.new("Part")
+    p.Name = name
+    p.Size = size
+    p.Position = position
+    p.Anchored = true
+    p.TopSurface = Enum.SurfaceType.Smooth
+    p.BottomSurface = Enum.SurfaceType.Smooth
+    p.Color = color
+    p.Material = material or Enum.Material.Concrete
+    p.Parent = parent
+    return p
+end
+
+local function buildMap()
+    if Workspace:FindFirstChild("ZombieCityMap") then return end
+    local map = Instance.new("Folder")
+    map.Name = "ZombieCityMap"
+    map.Parent = Workspace
+
+    part(map, "Ground", Vector3.new(480, 2, 480), Vector3.new(0, -1, 0), Color3.fromRGB(72, 83, 70), Enum.Material.Grass)
+    part(map, "MainRoad", Vector3.new(34, 0.3, 480), Vector3.new(0, 0.15, 0), Color3.fromRGB(42, 44, 46), Enum.Material.Asphalt)
+    part(map, "CrossRoad", Vector3.new(480, 0.3, 30), Vector3.new(0, 0.17, 0), Color3.fromRGB(42, 44, 46), Enum.Material.Asphalt)
+
+    local rng = Random.new(712)
+    for i = 1, 18 do
+        local x = (i % 2 == 0 and 1 or -1) * rng:NextNumber(48, 190)
+        local z = rng:NextNumber(-190, 190)
+        if math.abs(z) > 28 then
+            local w, d, h = rng:NextNumber(24, 42), rng:NextNumber(24, 40), rng:NextNumber(18, 48)
+            local building = part(map, "AbandonedBuilding", Vector3.new(w, h, d), Vector3.new(x, h/2, z), Color3.fromRGB(rng:NextInteger(75,115), rng:NextInteger(78,115), rng:NextInteger(78,115)), Enum.Material.Concrete)
+            building.Anchored = true
+            local roof = part(map, "Roof", Vector3.new(w+1, 1, d+1), Vector3.new(x, h+0.5, z), Color3.fromRGB(45,48,50), Enum.Material.Metal)
+            roof.Parent = map
+        end
+    end
+
+    for i = -5, 5 do
+        if i ~= 0 then
+            part(map, "RoadMarking", Vector3.new(1, 0.08, 12), Vector3.new(0, 0.35, i*38), Color3.fromRGB(220, 210, 160), Enum.Material.Neon)
+        end
+    end
+
+    local spawn = Workspace:FindFirstChildOfClass("SpawnLocation") or Instance.new("SpawnLocation")
+    spawn.Name = "SurvivorSpawn"
+    spawn.Size = Vector3.new(12, 1, 12)
+    spawn.Position = GameConfig.PlayerSpawn
+    spawn.Anchored = true
+    spawn.Neutral = true
+    spawn.Transparency = 0.25
+    spawn.Parent = Workspace
+end
+
+local function sendState()
+    StateRemote:FireAllClients({
+        wave = currentWave,
+        alive = aliveZombies,
+        ammo = nil,
+        reserve = nil,
+    })
+end
+
+local function makeZombie(position, wave)
+    local model = Instance.new("Model")
+    model.Name = "Zombie"
+
+    local root = Instance.new("Part")
+    root.Name = "HumanoidRootPart"
+    root.Size = Vector3.new(2, 2, 1)
+    root.Position = position + Vector3.new(0, 3, 0)
+    root.Transparency = 1
+    root.CanCollide = false
+    root.Parent = model
+
+    local torso = Instance.new("Part")
+    torso.Name = "Torso"
+    torso.Size = Vector3.new(2, 2, 1)
+    torso.Position = root.Position
+    torso.Color = Color3.fromRGB(82, 105, 73)
+    torso.Material = Enum.Material.SmoothPlastic
+    torso.Parent = model
+
+    local head = Instance.new("Part")
+    head.Name = "Head"
+    head.Shape = Enum.PartType.Ball
+    head.Size = Vector3.new(1.25, 1.25, 1.25)
+    head.Position = root.Position + Vector3.new(0, 1.6, 0)
+    head.Color = Color3.fromRGB(128, 151, 105)
+    head.Parent = model
+
+    local function weld(a, b)
+        local w = Instance.new("WeldConstraint")
+        w.Part0, w.Part1 = a, b
+        w.Parent = a
+    end
+    weld(root, torso)
+    weld(root, head)
+
+    local humanoid = Instance.new("Humanoid")
+    humanoid.MaxHealth = GameConfig.ZombieHealth + (wave - 1) * GameConfig.ZombieHealthPerWave
+    humanoid.Health = humanoid.MaxHealth
+    humanoid.WalkSpeed = GameConfig.ZombieWalkSpeed + math.min(wave * 0.25, 4)
+    humanoid.DisplayName = "Zombie"
+    humanoid.Parent = model
+
+    model.PrimaryPart = root
+    model:SetAttribute("IsZombie", true)
+    model.Parent = zombiesFolder
+    root:SetNetworkOwner(nil)
+    aliveZombies += 1
+    sendState()
+
+    local counted = false
+    humanoid.Died:Connect(function()
+        if counted then return end
+        counted = true
+        aliveZombies = math.max(0, aliveZombies - 1)
+        local tag = humanoid:FindFirstChild("creator")
+        if tag and tag.Value and tag.Value:IsA("Player") then
+            local stats = tag.Value:FindFirstChild("leaderstats")
+            if stats then
+                stats.Kills.Value += 1
+                stats.Coins.Value += 10
+            end
+        end
+        sendState()
+        Debris:AddItem(model, 2)
+    end)
+
+    task.spawn(function()
+        local lastAttack = 0
+        while model.Parent and humanoid.Health > 0 do
+            local nearest, nearestDistance
+            for _, player in ipairs(Players:GetPlayers()) do
+                local character = player.Character
+                local targetRoot = character and character:FindFirstChild("HumanoidRootPart")
+                local targetHumanoid = character and character:FindFirstChildOfClass("Humanoid")
+                if targetRoot and targetHumanoid and targetHumanoid.Health > 0 then
+                    local distance = (targetRoot.Position - root.Position).Magnitude
+                    if not nearestDistance or distance < nearestDistance then
+                        nearest, nearestDistance = player, distance
+                    end
+                end
+            end
+
+            if nearest and nearest.Character then
+                local targetRoot = nearest.Character:FindFirstChild("HumanoidRootPart")
+                local targetHumanoid = nearest.Character:FindFirstChildOfClass("Humanoid")
+                if targetRoot and targetHumanoid then
+                    humanoid:MoveTo(targetRoot.Position)
+                    if nearestDistance and nearestDistance <= GameConfig.ZombieAttackDistance and os.clock() - lastAttack >= GameConfig.ZombieAttackCooldown then
+                        lastAttack = os.clock()
+                        targetHumanoid:TakeDamage(GameConfig.ZombieDamage)
+                    end
+                end
+            end
+            task.wait(0.35)
+        end
+    end)
+    return model
+end
+
+local function spawnWave(wave)
+    local count = GameConfig.BaseZombiesPerWave + (wave - 1) * GameConfig.ZombiesPerWaveIncrease
+    local activePlayers = Players:GetPlayers()
+    if #activePlayers == 0 then return end
+    for i = 1, count do
+        local target = activePlayers[((i - 1) % #activePlayers) + 1]
+        local character = target.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        local center = root and root.Position or GameConfig.PlayerSpawn
+        local angle = math.rad((i * 137) % 360)
+        local distance = GameConfig.ZombieSpawnRadius + math.random(0, 18)
+        local spawnPosition = center + Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance)
+        makeZombie(spawnPosition, wave)
+        task.wait(0.35)
+    end
+end
+
+local function setupPlayer(player)
+    local stats = Instance.new("Folder")
+    stats.Name = "leaderstats"
+    stats.Parent = player
+    local kills = Instance.new("IntValue")
+    kills.Name = "Kills"
+    kills.Parent = stats
+    local coins = Instance.new("IntValue")
+    coins.Name = "Coins"
+    coins.Value = 0
+    coins.Parent = stats
+    ammoByPlayer[player] = Rifle.MagazineSize
+    player.CharacterAdded:Connect(function(character)
+        local humanoid = character:WaitForChild("Humanoid", 10)
+        if humanoid then humanoid.WalkSpeed = 16 end
+    end)
+end
+
+Players.PlayerAdded:Connect(setupPlayer)
+for _, player in ipairs(Players:GetPlayers()) do setupPlayer(player) end
+Players.PlayerRemoving:Connect(function(player)
+    ammoByPlayer[player], lastShot[player], reloading[player] = nil, nil, nil
+end)
+
+FireRemote.OnServerEvent:Connect(function(player, direction)
+    if typeof(direction) ~= "Vector3" or direction.Magnitude < 0.5 or direction.Magnitude > 1.5 then return end
+    if reloading[player] then return end
+    local now = os.clock()
+    if lastShot[player] and now - lastShot[player] < Rifle.FireRate then return end
+    lastShot[player] = now
+    local ammo = ammoByPlayer[player] or Rifle.MagazineSize
+    if ammo <= 0 then
+        StateRemote:FireClient(player, {empty = true})
+        return
+    end
+    ammo -= 1
+    ammoByPlayer[player] = ammo
+
+    local character = player.Character
+    local head = character and character:FindFirstChild("Head")
+    if not head then return end
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = {character}
+    local result = Workspace:Raycast(head.Position, direction.Unit * Rifle.Range, params)
+    if result then
+        local targetModel = result.Instance:FindFirstAncestorOfClass("Model")
+        local targetHumanoid = targetModel and targetModel:FindFirstChildOfClass("Humanoid")
+        if targetHumanoid and targetModel:GetAttribute("IsZombie") then
+            local creator = targetHumanoid:FindFirstChild("creator") or Instance.new("ObjectValue")
+            creator.Name = "creator"
+            creator.Value = player
+            creator.Parent = targetHumanoid
+            targetHumanoid:TakeDamage(Rifle.Damage)
+        end
+    end
+    StateRemote:FireClient(player, {ammo = ammo, reserve = 120})
+end)
+
+ReloadRemote.OnServerEvent:Connect(function(player)
+    if reloading[player] then return end
+    local current = ammoByPlayer[player] or 0
+    if current >= Rifle.MagazineSize then return end
+    reloading[player] = true
+    task.delay(Rifle.ReloadSeconds, function()
+        if player.Parent then
+            ammoByPlayer[player] = Rifle.MagazineSize
+            StateRemote:FireClient(player, {ammo = Rifle.MagazineSize, reserve = 120, reloaded = true})
+        end
+        reloading[player] = nil
+    end)
+end)
+
+buildMap()
+task.spawn(function()
+    while true do
+        task.wait(GameConfig.IntermissionSeconds)
+        if #Players:GetPlayers() > 0 then
+            currentWave += 1
+            sendState()
+            spawnWave(currentWave)
+            while aliveZombies > 0 and #Players:GetPlayers() > 0 do
+                task.wait(1)
+            end
+            task.wait(4)
+        end
+    end
+end)
