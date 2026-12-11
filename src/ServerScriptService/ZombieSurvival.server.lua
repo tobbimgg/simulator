@@ -66,7 +66,10 @@ local function profilePayload(player, message)
     table.sort(owned)
     ShopRemote:FireClient(player, {profile=true, coins=stats.Coins.Value, kills=stats.Kills.Value,
         unlocked=owned, equipped=profile.equipped, damageLevel=profile.damageLevel,
-        maxDamageLevel=MAX_DAMAGE_LEVEL, class=profile.class or "Assault", message=message or ""})
+        maxDamageLevel=MAX_DAMAGE_LEVEL, class=profile.class or "Assault",
+        droneRechargePerk=profile.droneRechargePerk==true, droneCharges=player:GetAttribute("DroneCharges") or 0,
+        supplies=player:GetAttribute("Supplies") or 0, bandages=player:GetAttribute("Bandages") or 0,
+        breachingCharges=player:GetAttribute("BreachingCharges") or 0, message=message or ""})
 end
 
 local function saveProfile(player)
