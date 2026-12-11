@@ -59,7 +59,7 @@ local function applyVisualObject(object)
     local high=graphics.quality=="High"
     if object:IsA("ParticleEmitter") or object:IsA("Trail") or object:IsA("Beam") or object:IsA("Smoke") or object:IsA("Fire") or object:IsA("Sparkles") then
         object.Enabled = high or (not low and graphics.bullet)
-        if object.Name:lower():find("blood") then object.Enabled = graphics.blood and high end
+        if object.Name:lower():find("blood") then object.Enabled = graphics.blood and not low end
     elseif object:IsA("PointLight") or object:IsA("SpotLight") or object:IsA("SurfaceLight") then
         object.Enabled = high
     end
