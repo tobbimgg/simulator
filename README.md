@@ -35,6 +35,13 @@ Roblox co-op zombie survival prototype for 1-6 players, designed for third-perso
 - Boss defeat grants a larger Coins reward to the player credited with the final hit.
 - Mission progress is tracked per player during the current server session.
 
+## V6
+- Four survivor classes: Assault, Medic, Scout and Engineer.
+- Class choice is saved in the player profile and restored after rejoining.
+- Assault gains 10% weapon damage; Medic heals 45 HP; Scout gets a temporary sprint; Engineer receives reserve ammo.
+- Each active skill has a server-side 45-second cooldown; class and skill requests are validated by the server.
+- Mobile class-selection panel and skill button; desktop G activates the skill.
+
 ## Source layout
 ```
 src/
