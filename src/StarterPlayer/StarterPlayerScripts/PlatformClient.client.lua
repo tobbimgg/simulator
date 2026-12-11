@@ -60,7 +60,7 @@ if profile.Flashlight or profile.MuzzleFlash then
     task.defer(attachFlashlight)
     UserInputService.InputBegan:Connect(function(input, processed)
         if processed then return end
-        if input.KeyCode == Enum.KeyCode.F and profile.Flashlight then
+        if input.KeyCode == Enum.KeyCode.T and profile.Flashlight then
             flashlightEnabled = not flashlightEnabled
             attachFlashlight()
             local barrel = getBarrel()
