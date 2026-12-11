@@ -23,6 +23,11 @@ return {
     BossReward = 150,
     MissionKillTarget = 10,
     MissionReward = 100,
+    Difficulties = {
+        Easy = {HealthMultiplier=0.8, DamageMultiplier=0.75, ZombieCountMultiplier=0.8, RewardMultiplier=0.8, DisplayName="Easy"},
+        Normal = {HealthMultiplier=1, DamageMultiplier=1, ZombieCountMultiplier=1, RewardMultiplier=1, DisplayName="Normal"},
+        Hard = {HealthMultiplier=1.5, DamageMultiplier=1.35, ZombieCountMultiplier=1.25, RewardMultiplier=1.5, DisplayName="Hard"},
+    },
     Classes = {
         Assault = {DisplayName="Assault", Description="Weapon damage +10%", DamageMultiplier=1.10, WalkSpeed=16, Skill="Combat Focus"},
         Medic = {DisplayName="Medic", Description="Heal yourself for 45 HP", DamageMultiplier=1, WalkSpeed=16, Skill="First Aid"},
