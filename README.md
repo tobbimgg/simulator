@@ -22,6 +22,13 @@ Roblox co-op zombie survival prototype for 1-6 players, designed for third-perso
 - Exploder deals area damage and creates a short visual blast; keep distance.
 - Variant health, speed, damage and colors are configurable in GameConfig.
 
+## V4
+- Expanded low-poly city with enterable abandoned houses.
+- Survivor safe camp around the spawn.
+- Hospital with a first-aid supply prompt (restores up to 50 health).
+- Military outpost and ammo crates (restock reserve ammunition).
+- Server-side prompt distance checks and per-player supply cooldowns.
+
 ## Source layout
 ```
 src/
