@@ -1,22 +1,35 @@
-# Hướng dẫn cài đặt Simulator V1
+# Cài đặt Zombie Survival trong Roblox Studio
 
-## Trong Roblox Studio
-1. Tạo một experience Baseplate.
-2. Trong Explorer, vào `ServerScriptService` → dấu `+` → `Script`.
-3. Sao chép nội dung `src/ServerScriptService/SimulatorServer.server.lua` vào Script.
-4. Vào `StarterPlayer` → `StarterPlayerScripts` → dấu `+` → `LocalScript`.
-5. Sao chép nội dung `src/StarterPlayer/StarterPlayerScripts/SimulatorClient.client.lua` vào LocalScript.
-6. Publish experience.
-7. Để thử DataStore trong Studio, bật quyền truy cập API Services trong phần Security của experience thử nghiệm đáng tin cậy.
-8. Chạy thử bằng tài khoản phụ trước khi công khai.
+> Repository chứa source code. Để chạy game, cần import các Script/ModuleScript vào một Roblox place trong Roblox Studio trên Windows hoặc macOS. Android có thể dùng để xem/chỉnh sửa tệp GitHub, nhưng không chạy Roblox Studio chính thức.
 
-## Android
-- Dùng GitHub trong Chrome hoặc ứng dụng GitHub để quản lý mã nguồn.
-- Có thể dùng Acode để chỉnh sửa Luau.
-- Roblox Studio chính thức không chạy trực tiếp trên Android. Việc kiểm thử và xuất bản cần Roblox Studio trên Windows/macOS hoặc máy tính từ xa tương thích.
+## 1. Tạo cấu trúc trong Explorer
 
-## Lưu ý bảo mật
-- Client chỉ gửi yêu cầu click; server tự cộng Coins.
-- Không nhận số Coins do client gửi lên.
-- Mọi RemoteEvent mới cần được kiểm tra và giới hạn tần suất ở server.
-- DataStore có thể lỗi tạm thời; cần kiểm tra log và thử lưu/tải trước khi phát hành.
+- **ReplicatedStorage**
+  - Folder: `Modules`
+    - ModuleScript: `GameConfig` — dán `src/ReplicatedStorage/Modules/GameConfig.lua`
+    - ModuleScript: `WeaponConfig` — dán `src/ReplicatedStorage/Modules/WeaponConfig.lua`
+- **ServerScriptService**
+  - Script: `ZombieSurvival` — dán `src/ServerScriptService/ZombieSurvival.server.lua`
+- **StarterPlayer > StarterPlayerScripts**
+  - LocalScript: `ZombieClient` — dán `src/StarterPlayer/StarterPlayerScripts/ZombieClient.client.lua`
+
+Server tự tạo RemoteEvents, HUD và bản đồ khi chạy.
+
+## 2. Chạy thử
+1. Mở Roblox Studio, tạo một Baseplate.
+2. Tạo đúng cấu trúc ở trên và dán source vào từng đối tượng.
+3. Chọn Test → Start với 1–2 clients.
+4. Kiểm tra Output để xem lỗi trước khi publish.
+
+## 3. Điều khiển
+- Di chuyển: joystick mặc định của Roblox.
+- Bắn: nút BẮN trên màn hình; trên PC dùng chuột trái.
+- Nạp đạn: nút NẠP; trên PC dùng phím R.
+- Camera: góc nhìn thứ ba mặc định, có thể zoom.
+
+## 4. Giới hạn prototype
+- Zombie hiện là NPC hình khối đơn giản, chưa có animation.
+- AI dùng Humanoid:MoveTo; chướng ngại vật phức tạp có thể khiến zombie bị kẹt.
+- Wave, ammo và damage do server xử lý; chưa có lưu dữ liệu, lobby hoặc matchmaking.
+- Đặt Max Players = 6 trong Game Settings.
+- Chưa được Studio kiểm thử trong phiên này. Hãy kiểm tra trước khi phát hành.
