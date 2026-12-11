@@ -121,7 +121,9 @@ local function updateCharacterAppearance(player)
             end
             return part
         end
-        local metal = Color3.fromRGB(43,47,43)
+        local skinName=profile.equippedSkin or "FieldOlive"
+        local skinColors={FieldOlive=Color3.fromRGB(43,47,43),DesertTan=Color3.fromRGB(125,105,75),UrbanGrey=Color3.fromRGB(75,80,82),RustRed=Color3.fromRGB(100,48,42),VeteranBlack=Color3.fromRGB(24,26,27)}
+        local metal = skinColors[skinName] or Color3.fromRGB(43,47,43)
         local wood = Color3.fromRGB(91,75,52)
         addPart("Receiver",Vector3.new(0.22,0.24,0.72*size),Vector3.new(0,0,0),metal)
         addPart("Barrel",Vector3.new(0.09,0.09,0.78*size),Vector3.new(0,0,-0.47*size),metal)
@@ -972,7 +974,8 @@ end)
 local function progressionLevel(xp) return math.floor(math.sqrt(math.max(0,tonumber(xp) or 0)/100))+1 end
 local function sendProgression(player,message)
     local p=profiles[player]; if not p then return end
-    ProgressionRemote:FireClient(player,{profile=true,class=p.class,classLevel=progressionLevel((p.classXP or {})[p.class] or 0),
+    local stats=player:FindFirstChild("leaderstats")
+    ProgressionRemote:FireClient(player,{profile=true,coins=stats and stats:FindFirstChild("Coins") and stats.Coins.Value or 0,class=p.class,classLevel=progressionLevel((p.classXP or {})[p.class] or 0),
         blueCoins=p.blueCoins or 0,classPerks=p.classPerks or {},attachments=p.attachments or {},
         weaponUpgrades=p.weaponUpgrades or {},ownedSkins=p.ownedSkins or {},equippedSkin=p.equippedSkin or "FieldOlive",
         equippedAttachments=p.equippedAttachments or {},weapon=p.equipped,challengeStats=p.challengeStats or {},
@@ -1143,6 +1146,7 @@ DroneRemote.OnServerEvent:Connect(function(player,action,targetUserId)
         if action=="BuyAmmo" then
             local state=combatState[player]
             local weapon=state and weaponData(player)
+            player:SetAttribute("ChallengeUsedSupply",true)
             local cost=GameConfig.HordeAmmoCost or 5
             if not state or not weapon then return end
             if supplies<cost then droneStatus(player,"Need "..cost.." Supplies for ammo"); return end
@@ -1246,7 +1250,11 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
     if state.reloading then return end
     local now = os.clock()
     local weapon = weaponData(player)
-    if not WeaponService.CanFireAtTime(state, weapon, now) then return end
+    local upgrades=(profiles[player] and profiles[player].weaponUpgrades or {})[state.weapon] or {}
+    local attachments=(profiles[player] and profiles[player].equippedAttachments or {})[state.weapon] or {}
+    local rateScale=1-(tonumber(upgrades.Reload) or 0)*0.06
+    for id,on in pairs(attachments) do if on and ProgressionConfig.Attachments[id] then rateScale*=ProgressionConfig.Attachments[id].FireRate or 1 end end
+    if now-state.lastShot < weapon.FireRate*rateScale then return end
     if state.ammo <= 0 then
         StateRemote:FireClient(player, {empty = true, ammo = state.ammo, reserve = state.reserve})
         return
@@ -1262,8 +1270,6 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = {character}
-    local upgrades=(profiles[player] and profiles[player].weaponUpgrades or {})[state.weapon] or {}
-    local attachments=(profiles[player] and profiles[player].equippedAttachments or {})[state.weapon] or {}
     local damageScale=1+(tonumber(upgrades.Damage) or 0)*0.08
     local rangeScale=1+(tonumber(upgrades.Range) or 0)*0.08
     local rateScale=1-(tonumber(upgrades.Reload) or 0)*0.06
@@ -1303,9 +1309,21 @@ ReloadRemote.OnServerEvent:Connect(function(player)
     if not state or state.reloading or state.ammo >= weapon.MagazineSize or state.reserve <= 0 then return end
     state.reloading = true
     StateRemote:FireClient(player, {reloading = true, ammo = state.ammo, reserve = state.reserve})
-    task.delay(weapon.ReloadSeconds, function()
+    local profile=profiles[player]
+    local upgrades=profile and profile.weaponUpgrades and profile.weaponUpgrades[state.weapon] or {}
+    local reloadScale=1-(tonumber(upgrades.Reload) or 0)*0.08
+    local perkSet=profile and profile.classPerks and profile.classPerks[profile.class] or {}
+    if perkSet.QuickHands then reloadScale*=0.90 end
+    task.delay(weapon.ReloadSeconds*reloadScale, function()
         if not player.Parent or combatState[player] ~= state then return end
         local amount = WeaponService.GetReloadAmount(state, weapon)
+        local profile=profiles[player]
+        local upgrades=profile and profile.weaponUpgrades and profile.weaponUpgrades[state.weapon] or {}
+        local attachments=profile and profile.equippedAttachments and profile.equippedAttachments[state.weapon] or {}
+        local magazineScale=1+(tonumber(upgrades.Magazine) or 0)*0.12
+        if attachments.Magazine then magazineScale*=ProgressionConfig.Attachments.Magazine.Magazine or 1 end
+        local capacity=math.floor(weapon.MagazineSize*magazineScale)
+        amount=math.min(amount,capacity-state.ammo)
         state.ammo += amount
         state.reserve -= amount
         state.reloading = false
