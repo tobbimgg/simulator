@@ -3,7 +3,8 @@
 local WeaponService = {}
 
 function WeaponService.GetDefinition(definitions, weaponName, fallbackName)
-    return definitions[weaponName] or definitions[fallbackName]
+    local selected = type(weaponName) == "string" and definitions[weaponName] or nil
+    return selected or definitions[fallbackName]
 end
 
 function WeaponService.CanFireAtTime(state, weapon, now)
