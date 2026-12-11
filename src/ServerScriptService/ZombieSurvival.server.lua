@@ -50,6 +50,10 @@ zombiesFolder.Parent = Workspace
 
 local combatState, profiles = {}, {}
 local currentWave, aliveZombies = 0, 0
+local MAX_MATCH_WAVES = 5
+local matchActive = false
+local matchStats = {}
+local sessionLoadouts = {}
 local missions = {}
 local classCooldowns = {}
 local difficultyVotes = {}
@@ -170,16 +174,30 @@ local function profilePayload(player, message)
         unlocked=owned, equipped=profile.equipped, damageLevel=profile.damageLevel,
         maxDamageLevel=MAX_DAMAGE_LEVEL, class=profile.class or "Assault",
         droneRechargePerk=profile.droneRechargePerk==true, droneCharges=player:GetAttribute("DroneCharges") or 0,
-        supplies=player:GetAttribute("Supplies") or 0, bandages=player:GetAttribute("Bandages") or 0,
+        supplies=player:GetAttribute("Supplies") or 0, blueCoins=profile.blueCoins or 0,
+        classXP=profile.classXP or {}, weaponXP=profile.weaponXP or {},
+        classLevel=getClassLevel((profile.classXP or {})[profile.class or "Assault"] or 0),
+        weaponLevel=getWeaponLevel((profile.weaponXP or {})[profile.equipped] or 0),
+        bandages=player:GetAttribute("Bandages") or 0,
         breachingCharges=player:GetAttribute("BreachingCharges") or 0, message=message or ""})
+end
+
+local function getClassLevel(xp)
+    return math.floor(math.sqrt(math.max(0, xp or 0) / 100)) + 1
+end
+
+local function getWeaponLevel(xp)
+    return math.floor(math.sqrt(math.max(0, xp or 0) / 150)) + 1
 end
 
 local function saveProfile(player)
     local profile = profiles[player]
     local stats = player:FindFirstChild("leaderstats")
     if not profile or not stats then return end
-    local data = {coins=stats.Coins.Value, kills=stats.Kills.Value, unlocked=profile.unlocked,
-        equipped=profile.equipped, damageLevel=profile.damageLevel, class=profile.class or "Assault", droneRechargePerk=profile.droneRechargePerk==true}
+    local data = {coins=stats.Coins.Value, blueCoins=profile.blueCoins or 0, kills=stats.Kills.Value,
+        unlocked=profile.unlocked, equipped=profile.equipped, damageLevel=profile.damageLevel,
+        class=profile.class or "Assault", droneRechargePerk=profile.droneRechargePerk==true,
+        classXP=profile.classXP or {}, weaponXP=profile.weaponXP or {}}
     local ok, err = pcall(function()
         PlayerStore:Save(player.UserId, data)
     end)
@@ -283,13 +301,13 @@ local function createWeaponPickup(parent, weaponName, position, color)
         if not root or not state or not profile or (root.Position-pickup.Position).Magnitude > 12 then return end
         local item = WeaponConfig[weaponName]
         if not item then return end
-        profile.unlocked[weaponName] = true
+        -- Field weapons are temporary: never add them to persistent unlocks.
+        sessionLoadouts[player] = sessionLoadouts[player] or profile.equipped
         profile.equipped, state.weapon = weaponName, weaponName
         updateCharacterAppearance(player)
         state.ammo, state.reserve, state.reloading = item.MagazineSize, item.StartingReserve, false
         StateRemote:FireClient(player, {ammo=state.ammo, reserve=state.reserve, notice="Collected "..item.DisplayName})
-        profilePayload(player, "Weapon collected: "..item.DisplayName)
-        saveProfile(player)
+        profilePayload(player, "Temporary weapon collected: "..item.DisplayName)
         pickup:Destroy()
     end)
     return pickup
@@ -304,11 +322,13 @@ local function createTierWeaponCrate(parent,tier,position)
   if not root or not state or not profile or (root.Position-crate.Position).Magnitude>12 or crate:GetAttribute("Claimed") then return end
   local pool=GameConfig.LootTiers[tier]; if not pool or #pool==0 then return end
   local weaponName=pool[math.random(1,#pool)]; local item=WeaponConfig[weaponName]; if not item then return end
-  crate:SetAttribute("Claimed",true); prompt.Enabled=false; profile.unlocked[weaponName]=true; profile.equipped,state.weapon=weaponName,weaponName
+  crate:SetAttribute("Claimed",true); prompt.Enabled=false
+   sessionLoadouts[player] = sessionLoadouts[player] or profile.equipped
+   profile.equipped,state.weapon=weaponName,weaponName
   updateCharacterAppearance(player)
   state.ammo,state.reserve,state.reloading=item.MagazineSize,item.StartingReserve,false
   StateRemote:FireClient(player,{ammo=state.ammo,reserve=state.reserve,notice="Found "..item.DisplayName.." ["..tier.."]"})
-  profilePayload(player,"Collected "..item.DisplayName); saveProfile(player); crate.Color=Color3.fromRGB(40,40,40)
+  profilePayload(player,"Temporary field weapon: "..item.DisplayName); crate.Color=Color3.fromRGB(40,40,40)
  end)
  return crate
 end
@@ -534,6 +554,12 @@ local function makeZombie(position, wave, zombieType)
                 local difficultyData = GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
                 local baseReward = isBoss and GameConfig.BossReward or 10
                 stats.Coins.Value += math.floor(baseReward * difficultyData.RewardMultiplier)
+                if matchStats[tag.Value] then matchStats[tag.Value].kills += 1 end
+                local weaponName = combatState[tag.Value] and combatState[tag.Value].weapon
+                if weaponName and profiles[tag.Value] then
+                    local xp = profiles[tag.Value].weaponXP
+                    xp[weaponName] = (xp[weaponName] or 0) + (isBoss and 30 or 5)
+                end
             end
         end
         local killer = tag and tag.Value
@@ -754,10 +780,14 @@ local function setupPlayer(player)
     coins.Name = "Coins"
     coins.Parent = stats
 
-    local profile = {unlocked={[DEFAULT_WEAPON]=true}, equipped=DEFAULT_WEAPON, damageLevel=0, class="Assault", droneRechargePerk=false}
+    local profile = {unlocked={[DEFAULT_WEAPON]=true}, equipped=DEFAULT_WEAPON, damageLevel=0,
+        class="Assault", droneRechargePerk=false, blueCoins=0, classXP={}, weaponXP={}}
     local data, loadError = PlayerStore:Load(player.UserId)
     if type(data) == "table" then
         coins.Value = math.max(0, tonumber(data.coins) or 0)
+        profile.blueCoins = math.max(0, math.floor(tonumber(data.blueCoins) or 0))
+        if type(data.classXP) == "table" then for k,v in pairs(data.classXP) do if GameConfig.Classes[k] then profile.classXP[k]=math.max(0,tonumber(v) or 0) end end end
+        if type(data.weaponXP) == "table" then for k,v in pairs(data.weaponXP) do if WeaponConfig[k] then profile.weaponXP[k]=math.max(0,tonumber(v) or 0) end end end
         kills.Value = math.max(0, tonumber(data.kills) or 0)
         if type(data.unlocked) == "table" then
             for name, owned in pairs(data.unlocked) do
@@ -861,6 +891,14 @@ end)
 
 LobbyRemote.OnServerEvent:Connect(function(player, action)
     if action == "Enter" then
+        if not matchActive then
+            matchActive = true
+            currentWave = 0
+            matchStats = {}
+            sessionLoadouts = {}
+        end
+        if not sessionLoadouts[player] then sessionLoadouts[player] = profiles[player] and profiles[player].equipped or DEFAULT_WEAPON end
+        matchStats[player] = {kills=0, damage=0, waves=0}
         player:SetAttribute("InLobby", false)
         StateRemote:FireClient(player, {notice="Deployment approved. Survive the horde!"})
     elseif action == "Return" then
@@ -1142,7 +1180,9 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
             local classData = profile and GameConfig.Classes[profile.class] or GameConfig.Classes.Assault
             local classMultiplier = classData and classData.DamageMultiplier or 1
             local boost = state.damageBoostUntil and os.clock() < state.damageBoostUntil and 1.5 or 1
-            targetHumanoid:TakeDamage(WeaponService.CalculateDamage(weapon, level, classMultiplier, boost))
+            local dealt = math.min(targetHumanoid.Health, WeaponService.CalculateDamage(weapon, level, classMultiplier, boost))
+            targetHumanoid:TakeDamage(dealt)
+            if matchStats[player] then matchStats[player].damage += dealt end
             EffectsRemote:FireAllClients({kind="blood",position=result.Position})
         end
     end
@@ -1191,6 +1231,51 @@ task.spawn(function()
             spawnWave(currentWave)
             while aliveZombies > 0 and #Players:GetPlayers() > 0 do
                 task.wait(1)
+            end
+            for _,player in ipairs(Players:GetPlayers()) do
+                if player:GetAttribute("InLobby") ~= true and matchStats[player] then
+                    matchStats[player].waves = currentWave
+                    local profile = profiles[player]
+                    if profile then
+                        local className = profile.class or "Assault"
+                        profile.classXP[className] = (profile.classXP[className] or 0) + 25
+                    end
+                end
+            end
+            if currentWave >= MAX_MATCH_WAVES then
+                for _,player in ipairs(Players:GetPlayers()) do
+                    if player:GetAttribute("InLobby") ~= true then
+                        local profile, state, stats = profiles[player], combatState[player], player:FindFirstChild("leaderstats")
+                        local run = matchStats[player] or {kills=0, damage=0, waves=MAX_MATCH_WAVES}
+                        if profile and state and stats then
+                            local earnedCoins = 100 + run.kills * 3 + run.waves * 20
+                            stats.Coins.Value += earnedCoins
+                            local className = profile.class or "Assault"
+                            profile.classXP[className] = (profile.classXP[className] or 0) + run.kills * 2
+                            local usedWeapon = state.weapon
+                            profile.weaponXP[usedWeapon] = (profile.weaponXP[usedWeapon] or 0) + math.floor(run.damage / 20)
+                            local oldWeapon = sessionLoadouts[player] or DEFAULT_WEAPON
+                            local oldItem = WeaponConfig[oldWeapon] or WeaponConfig[DEFAULT_WEAPON]
+                            profile.equipped, state.weapon = oldWeapon, oldWeapon
+                            state.ammo, state.reserve, state.reloading = oldItem.MagazineSize, oldItem.StartingReserve, false
+                            player:SetAttribute("InLobby", true)
+                            stopDrone(player)
+                            updateCharacterAppearance(player)
+                            StateRemote:FireClient(player,{matchResults=true, waves=run.waves, kills=run.kills,
+                                classXP=profile.classXP[className], weaponXP=profile.weaponXP[usedWeapon],
+                                coins=earnedCoins, blueCoins=0, notice="SWARM RUSH COMPLETE • Field loot returned"})
+                            profilePayload(player,"Match rewards saved")
+                            saveProfile(player)
+                        end
+                    end
+                end
+                matchActive = false
+                currentWave = 0
+                matchStats = {}
+                sessionLoadouts = {}
+                for _,zombie in ipairs(zombiesFolder:GetChildren()) do zombie:Destroy() end
+                aliveZombies = 0
+                sendState()
             end
             for _,player in ipairs(Players:GetPlayers()) do
                 if player:GetAttribute("InLobby") ~= true then
