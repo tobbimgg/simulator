@@ -38,7 +38,7 @@ local function updateScale()
     local camera = workspace.CurrentCamera
     if camera then
         local size = camera.ViewportSize
-        scale.Scale = math.clamp(math.min(size.X / 760, size.Y / 570), 0.62, 1)
+        scale.Scale = math.clamp(math.min(size.X / 760, size.Y / 570), 0.40, 1)
     end
 end
 updateScale()
@@ -68,6 +68,7 @@ local function label(parent, text, size, position, fontSize, color, align)
     item.TextColor3 = color or COLORS.parchment
     item.TextXAlignment = align or Enum.TextXAlignment.Left
     item.TextYAlignment = Enum.TextYAlignment.Center
+    item.TextWrapped = true
     item.Parent = parent
     return item
 end
@@ -81,6 +82,7 @@ local function button(parent, text, size, position, fill)
     b.TextColor3 = COLORS.parchment
     b.Font = FONT
     b.TextSize = 21
+    b.TextWrapped = true
     b.Parent = parent
     corner(b, 4)
     stroke(b, COLORS.line, 1)
@@ -291,8 +293,21 @@ label(missions, "DUTY ROSTER", UDim2.new(1,-32,0,48), UDim2.fromOffset(18,12), 3
 local missionText = label(missions, "CURRENT ORDER\nEliminate infected targets.\n\nProgress: waiting for deployment.", UDim2.new(1,-44,0,160), UDim2.fromOffset(22,72), 22, COLORS.parchment)
 local settings = makePage("SETTINGS")
 label(settings, "GAME SETTINGS", UDim2.new(1,-32,0,48), UDim2.fromOffset(18,12), 31, COLORS.gold)
-label(settings, "Graphics, visual effects and performance controls remain available through the in-game SETTINGS button. Mobile controls are enabled automatically after deployment.", UDim2.new(1,-44,0,130), UDim2.fromOffset(22,72), 20, COLORS.parchment)
-local settingTip = label(settings, "RECOMMENDED FOR MOBILE: SUPER LOW or LOW", UDim2.new(1,-44,0,36), UDim2.fromOffset(22,205), 18, COLORS.gold)
+label(settings, "Choose a visual preset. Super Low is recommended for older phones. These settings affect your client only.", UDim2.new(1,-44,0,66), UDim2.fromOffset(22,66), 18, COLORS.parchment)
+local settingTip = label(settings, "CURRENT PRESET: MEDIUM", UDim2.new(1,-44,0,30), UDim2.fromOffset(22,140), 18, COLORS.gold)
+local function setLobbyGraphics(preset)
+    local event = player:WaitForChild("PlayerGui"):WaitForChild("ZombieGraphicsControl", 8)
+    if event then event:Fire("Quality", preset); settingTip.Text = "CURRENT PRESET: "..string.upper(preset)
+    else settingTip.Text = "GRAPHICS CONTROL NOT READY - TRY AGAIN" end
+end
+local superLowButton = button(settings, "SUPER LOW", UDim2.new(0.46,-14,0,48), UDim2.fromOffset(22,184), COLORS.red)
+local lowButton = button(settings, "LOW", UDim2.new(0.46,-14,0,48), UDim2.new(0.52,0,0,184), COLORS.green)
+local mediumButton = button(settings, "MEDIUM", UDim2.new(0.46,-14,0,48), UDim2.fromOffset(22,242), COLORS.panelLight)
+local highButton = button(settings, "HIGH", UDim2.new(0.46,-14,0,48), UDim2.new(0.52,0,0,242), COLORS.panelLight)
+superLowButton.Activated:Connect(function() setLobbyGraphics("SuperLow") end)
+lowButton.Activated:Connect(function() setLobbyGraphics("Low") end)
+mediumButton.Activated:Connect(function() setLobbyGraphics("Medium") end)
+highButton.Activated:Connect(function() setLobbyGraphics("High") end)
 
 local footer = label(root, "QUARANTINE ZONE  •  SURVIVOR NETWORK  •  VERSION 14", UDim2.new(1,-36,0,22), UDim2.new(0,18,1,-28), 13, COLORS.muted, Enum.TextXAlignment.Center)
 returnButton = button(gui, "HEADQUARTERS  /  MENU", UDim2.fromOffset(190,38), UDim2.new(1,-204,0,12), COLORS.panel)
