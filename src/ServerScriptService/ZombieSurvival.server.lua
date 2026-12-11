@@ -742,7 +742,7 @@ local function setupPlayer(player)
     player.CharacterAdded:Connect(function(character)
         local humanoid = character:WaitForChild("Humanoid", 10)
         local root = character:WaitForChild("HumanoidRootPart", 10)
-        if humanoid then humanoid.WalkSpeed = (GameConfig.Classes[profile.class] or GameConfig.Classes.Assault).WalkSpeed end
+        if humanoid then humanoid.WalkSpeed = ClassService.GetWalkSpeed(GameConfig.Classes, profile.class) end
         if root and not root:FindFirstChild("RescuePrompt") then
             local rescuePrompt = Instance.new("ProximityPrompt")
             rescuePrompt.Name = "RescuePrompt"
