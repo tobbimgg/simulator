@@ -107,3 +107,11 @@ Follow [docs/INSTALL.md](docs/INSTALL.md). Android can edit this repository, but
 - Profile snapshots synchronize class perk, drone charges, Supplies, bandages and Breaching Charges to the HUD.
 - Prevented spending a second Drone charge while a Drone is already active. Leaving Dronemaster stops its active Drone.
 - Added a Rojo project mapping so the source tree can be synchronized into the correct Roblox services.
+
+
+## V14 - Vintage Main Menu and service modules
+- Added a classic military headquarters menu with Home, Play, Armory, Classes, Upgrades, Missions and Settings sections.
+- Added a deployment overlay for Horde Mode. Campaign is clearly marked as planned rather than presented as playable.
+- Players begin in the lobby. The server excludes lobby players from zombie targeting and only starts waves when at least one player deploys.
+- Added separate server service modules: ZombieService, WeaponService, ClassService, BotService, WaveService and ProfileStoreService.
+- Added a separate LobbyMenu LocalScript and updated Rojo mappings.
