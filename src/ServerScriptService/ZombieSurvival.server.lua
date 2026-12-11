@@ -95,9 +95,11 @@ local function part(parent, name, size, position, color, material)
 end
 
 local supplyCooldowns = {}
+local LootRemote = getRemote("Loot")
 
 local function createSupply(parent, name, position, color, actionText)
     local crate = part(parent, name, Vector3.new(5, 3, 4), position, color, Enum.Material.Metal)
+    if name == "Ammo Crate" then crate:SetAttribute("UsesRemaining",GameConfig.AmmoCrateUses or 5) end
     local prompt = Instance.new("ProximityPrompt")
     prompt.ActionText = actionText
     prompt.ObjectText = name
@@ -117,6 +119,8 @@ local function createSupply(parent, name, position, color, actionText)
         if now - (supplyCooldowns[player][crate] or 0) < 20 then return end
 
         if name == "Ammo Crate" then
+            local remaining=crate:GetAttribute("UsesRemaining") or 0
+            if remaining<=0 then StateRemote:FireClient(player,{notice="Ammo crate is empty"}); prompt.Enabled=false; return end
             local state = combatState[player]
             if not state then return end
             local weapon = weaponData(player)
@@ -126,7 +130,8 @@ local function createSupply(parent, name, position, color, actionText)
                 return
             end
             state.reserve = math.min(cap, state.reserve + weapon.MagazineSize * 2)
-            StateRemote:FireClient(player, {ammo=state.ammo, reserve=state.reserve, notice="Ammo collected"})
+            remaining-=1; crate:SetAttribute("UsesRemaining",remaining); prompt.ActionText=remaining>0 and ("Restock ammo ("..remaining.." left)") or "EMPTY"; if remaining<=0 then prompt.Enabled=false end
+            StateRemote:FireClient(player, {ammo=state.ammo, reserve=state.reserve, notice="Ammo collected - "..remaining.." uses left"})
         else
             if humanoid.Health >= humanoid.MaxHealth then
                 StateRemote:FireClient(player, {notice="Health is already full"})
@@ -166,6 +171,45 @@ local function createWeaponPickup(parent, weaponName, position, color)
         pickup:Destroy()
     end)
     return pickup
+end
+
+local function createTierWeaponCrate(parent,tier,position)
+ local palette={Tier1=Color3.fromRGB(70,95,75),Tier2=Color3.fromRGB(70,90,130),Tier3=Color3.fromRGB(135,105,45),Heavy=Color3.fromRGB(125,55,45)}
+ local crate=part(parent,"WeaponCache_"..tier,Vector3.new(4,2.5,4),position,palette[tier],Enum.Material.Metal)
+ local prompt=Instance.new("ProximityPrompt"); prompt.ActionText="Search "..tier.." cache"; prompt.ObjectText=tier.." Weapon Cache"; prompt.KeyboardKeyCode=Enum.KeyCode.E; prompt.HoldDuration=0.7; prompt.MaxActivationDistance=10; prompt.RequiresLineOfSight=false; prompt.Parent=crate
+ prompt.Triggered:Connect(function(player)
+  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart"); local state,profile=combatState[player],profiles[player]
+  if not root or not state or not profile or (root.Position-crate.Position).Magnitude>12 or crate:GetAttribute("Claimed") then return end
+  local pool=GameConfig.LootTiers[tier]; if not pool or #pool==0 then return end
+  local weaponName=pool[math.random(1,#pool)]; local item=WeaponConfig[weaponName]; if not item then return end
+  crate:SetAttribute("Claimed",true); prompt.Enabled=false; profile.unlocked[weaponName]=true; profile.equipped,state.weapon=weaponName,weaponName
+  state.ammo,state.reserve,state.reloading=item.MagazineSize,item.StartingReserve,false
+  StateRemote:FireClient(player,{ammo=state.ammo,reserve=state.reserve,notice="Found "..item.DisplayName.." ["..tier.."]"})
+  profilePayload(player,"Collected "..item.DisplayName); saveProfile(player); crate.Color=Color3.fromRGB(40,40,40)
+ end)
+ return crate
+end
+
+local function createSpecialistRemains(parent,position)
+ local remains=part(parent,"SpecialistRemains",Vector3.new(2,0.8,3),position,Color3.fromRGB(65,65,58),Enum.Material.Metal)
+ local prompt=Instance.new("ProximityPrompt"); prompt.ActionText="Search for Breaching Charge"; prompt.ObjectText="Specialist Remains"; prompt.KeyboardKeyCode=Enum.KeyCode.E; prompt.HoldDuration=1; prompt.MaxActivationDistance=9; prompt.RequiresLineOfSight=false; prompt.Parent=remains
+ prompt.Triggered:Connect(function(player)
+  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart"); if not root or (root.Position-remains.Position).Magnitude>11 then return end
+  local count=player:GetAttribute("BreachingCharges") or 0
+  if count>=(GameConfig.BreachingChargeMax or 3) then StateRemote:FireClient(player,{notice="Breaching Charge capacity reached"}); return end
+  player:SetAttribute("BreachingCharges",count+1); StateRemote:FireClient(player,{breachingCharges=count+1,notice="Found a Breaching Charge"}); remains:Destroy()
+ end)
+end
+
+local function createBreachDoor(parent,position)
+ local door=part(parent,"ReinforcedSecretDoor",Vector3.new(12,12,2),position,Color3.fromRGB(55,58,65),Enum.Material.Metal)
+ local prompt=Instance.new("ProximityPrompt"); prompt.ActionText="Use 1 Breaching Charge"; prompt.ObjectText="Locked Secret Armory"; prompt.KeyboardKeyCode=Enum.KeyCode.E; prompt.HoldDuration=2; prompt.MaxActivationDistance=10; prompt.RequiresLineOfSight=false; prompt.Parent=door
+ prompt.Triggered:Connect(function(player)
+  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart"); if not root or (root.Position-door.Position).Magnitude>12 then return end
+  local count=player:GetAttribute("BreachingCharges") or 0
+  if count<1 then StateRemote:FireClient(player,{notice="Need a Breaching Charge. Search specialist remains."}); return end
+  player:SetAttribute("BreachingCharges",count-1); StateRemote:FireClient(player,{breachingCharges=count-1,notice="Secret armory opened! Heavy weapons inside."}); door:Destroy()
+ end)
 end
 
 local function buildRoom(parent, name, center, width, depth, height, wallColor)
@@ -239,6 +283,16 @@ local function buildMap()
     createSupply(armory,"Ammo Crate",Vector3.new(0,2,-165),Color3.fromRGB(70,95,65),"Restock ammo")
     createWeaponPickup(armory,"Rifle",Vector3.new(-10,2,-165),Color3.fromRGB(70,85,105))
     createWeaponPickup(armory,"SMG",Vector3.new(10,2,-165),Color3.fromRGB(80,95,75))
+    createTierWeaponCrate(armory,"Tier1",Vector3.new(-16,2,-181))
+    createTierWeaponCrate(armory,"Tier2",Vector3.new(0,2,-181))
+    createTierWeaponCrate(armory,"Tier3",Vector3.new(16,2,-181))
+    createTierWeaponCrate(armory,"Heavy",Vector3.new(0,2,-190))
+
+    local secret=buildRoom(map,"ClassifiedArmory",Vector3.new(185,0,-165),38,34,16,Color3.fromRGB(65,70,78))
+    createBreachDoor(secret,Vector3.new(185,6,-148))
+    createTierWeaponCrate(secret,"Tier2",Vector3.new(174,2,-165)); createTierWeaponCrate(secret,"Tier3",Vector3.new(185,2,-165)); createTierWeaponCrate(secret,"Heavy",Vector3.new(196,2,-165))
+    createSpecialistRemains(map,Vector3.new(-145,1,65)); createSpecialistRemains(map,Vector3.new(145,1,115)); createSpecialistRemains(map,Vector3.new(55,1,-135))
+    createTierWeaponCrate(map,"Tier1",Vector3.new(-28,1,35)); createTierWeaponCrate(map,"Tier2",Vector3.new(28,1,35)); createTierWeaponCrate(map,"Tier3",Vector3.new(-28,1,75)); createTierWeaponCrate(map,"Heavy",Vector3.new(28,1,75))
 
     -- Small enterable houses along the outer streets.
     local houseSpots = {
@@ -431,7 +485,8 @@ local function makeZombie(position, wave, zombieType)
                             humanoid.Health = 0
                         else
                             local difficultyData = GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
-                            targetHumanoid:TakeDamage((variant.Damage or GameConfig.ZombieDamage) * difficultyData.DamageMultiplier)
+                            local reduction=nearest:IsA("Player") and ((nearest:GetAttribute("DamageReductionUntil") or 0)>os.clock() and 0.55 or 1) or 1
+                            targetHumanoid:TakeDamage((variant.Damage or GameConfig.ZombieDamage)*difficultyData.DamageMultiplier*reduction)
                         end
                     end
                 end
@@ -616,6 +671,7 @@ local function setupPlayer(player)
         return
     end
     player:SetAttribute("Bandages", GameConfig.StartingBandages or 6)
+    player:SetAttribute("BreachingCharges",0)
     local stats = Instance.new("Folder")
     stats.Name = "leaderstats"
     stats.Parent = player
@@ -782,6 +838,7 @@ ClassRemote.OnServerEvent:Connect(function(player, action, className)
     local profile = profiles[player]
     if not profile then return end
     if action == "Select" then
+        if currentWave>0 then StateRemote:FireClient(player,{notice="Class selection locks after Wave 1"}); return end
         if type(className) ~= "string" or not GameConfig.Classes[className] then return end
         profile.class = className
         local character = player.Character
@@ -802,29 +859,31 @@ ClassRemote.OnServerEvent:Connect(function(player, action, className)
     local character = player.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     if not character or not humanoid or humanoid.Health <= 0 then return end
-    if profile.class == "Medic" then
-        if humanoid.Health >= humanoid.MaxHealth then StateRemote:FireClient(player, {notice="Health is already full"}) return end
-        humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + 45)
-        StateRemote:FireClient(player, {notice="Medic skill: +45 HP"})
-    elseif profile.class == "Scout" then
-        humanoid.WalkSpeed = classData.WalkSpeed + 8
-        task.delay(6, function()
-            if humanoid.Parent and humanoid.Health > 0 and profiles[player] == profile then humanoid.WalkSpeed = classData.WalkSpeed end
-        end)
-        StateRemote:FireClient(player, {notice="Scout sprint activated"})
-    elseif profile.class == "Engineer" then
-        local state = combatState[player]
-        if not state then return end
-        local weapon = weaponData(player)
-        local cap = weapon.StartingReserve * 2
-        if state.reserve >= cap then StateRemote:FireClient(player, {notice="Ammo is already full"}) return end
-        state.reserve = math.min(cap, state.reserve + weapon.MagazineSize * 2)
-        StateRemote:FireClient(player, {ammo=state.ammo, reserve=state.reserve, notice="Engineer supplied ammunition"})
+    local state=combatState[player]; if not state then return end
+    if profile.class=="Medic" then
+        if humanoid.Health>=humanoid.MaxHealth then StateRemote:FireClient(player,{notice="Health is already full"}); return end
+        humanoid.Health=math.min(humanoid.MaxHealth,humanoid.Health+60); StateRemote:FireClient(player,{notice="Medic: restored 60 HP"})
+    elseif profile.class=="Scout" then
+        humanoid.WalkSpeed=classData.WalkSpeed+9; task.delay(7,function() if humanoid.Parent and humanoid.Health>0 and profiles[player]==profile then humanoid.WalkSpeed=classData.WalkSpeed end end); StateRemote:FireClient(player,{notice="Scout sprint activated"})
+    elseif profile.class=="Engineer" or profile.class=="Fixer" then
+        local weapon=weaponData(player); state.reserve=math.min(weapon.StartingReserve*2,state.reserve+weapon.MagazineSize*3)
+        if profile.class=="Fixer" then local charges=player:GetAttribute("BreachingCharges") or 0; player:SetAttribute("BreachingCharges",math.min(GameConfig.BreachingChargeMax or 3,charges+1)) end
+        StateRemote:FireClient(player,{ammo=state.ammo,reserve=state.reserve,breachingCharges=player:GetAttribute("BreachingCharges"),notice=classData.Skill.." supplied"})
+    elseif profile.class=="Hellraiser" or profile.class=="Exterminator" then
+        local root=character:FindFirstChild("HumanoidRootPart"); if not root then return end
+        local radius=profile.class=="Hellraiser" and 32 or 26; local damage=profile.class=="Hellraiser" and 130 or 95
+        for _,z in ipairs(zombiesFolder:GetChildren()) do local zr=z:FindFirstChild("HumanoidRootPart"); local zh=z:FindFirstChildOfClass("Humanoid"); if zr and zh and zh.Health>0 and (zr.Position-root.Position).Magnitude<=radius then local tag=zh:FindFirstChild("creator") or Instance.new("ObjectValue"); tag.Name="creator"; tag.Value=player; tag.Parent=zh; zh:TakeDamage(damage) end end
+        StateRemote:FireClient(player,{notice=classData.Skill.." activated!"})
+    elseif profile.class=="Dronemaster" then
+        player:SetAttribute("DamageReductionUntil",now+10); StateRemote:FireClient(player,{notice="Damage reduced for 10 seconds"})
+    elseif profile.class=="Vanguard" then
+        local shield=Instance.new("ForceField"); shield.Visible=true; shield.Parent=character; Debris:AddItem(shield,6); StateRemote:FireClient(player,{notice="Vanguard shield active"})
+    elseif profile.class=="Slasher" then
+        humanoid.Health=math.min(humanoid.MaxHealth,humanoid.Health+35); humanoid.WalkSpeed=classData.WalkSpeed+5
+        task.delay(5,function() if humanoid.Parent and humanoid.Health>0 and profiles[player]==profile then humanoid.WalkSpeed=classData.WalkSpeed end end)
+        StateRemote:FireClient(player,{notice="Adrenaline surge!"})
     else
-        local state = combatState[player]
-        if not state then return end
-        state.damageBoostUntil = now + 8
-        StateRemote:FireClient(player, {notice="Combat Focus: damage boosted for 8s"})
+        state.damageBoostUntil=now+10; state.lastShot=0; StateRemote:FireClient(player,{notice=classData.Skill.." activated: damage boost"})
     end
     classCooldowns[player] = now + 45
 end)
