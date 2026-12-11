@@ -1,33 +1,32 @@
-# simulator — Roblox Simulator
+# Zombie Survival
 
-V1 source starter for the Roblox experience **simulator**.
+Dự án Roblox co-op zombie survival, thiết kế ưu tiên điều khiển cảm ứng và thiết bị di động.
 
-## Included
-- Server-authoritative Coins and ClickPower.
-- Touch-friendly CLICK button.
-- Server-side click cooldown.
-- DataStore save/load with error handling.
+## Cấu hình
+- Góc nhìn thứ ba mặc định (có thể bổ sung chuyển FPS/TPS ở giai đoạn sau).
+- 1–6 người chơi.
+- Đồ họa Roblox tối ưu mobile.
+- Tên trải nghiệm: **Zombie Survival**.
 
-## Project structure
-```text
-src/
-├── ServerScriptService/SimulatorServer.server.lua
-└── StarterPlayer/StarterPlayerScripts/SimulatorClient.client.lua
-docs/INSTALL.md
-```
+## Giai đoạn 1 — Prototype nền tảng
+- Bản đồ thành phố đơn giản được dựng tự động bằng Parts.
+- Zombie đuổi theo người chơi và gây sát thương khi đến gần.
+- Hệ thống wave tăng dần.
+- Súng trường, đạn, nạp đạn và sát thương được xác thực ở server.
+- HUD cảm ứng có nút BẮN/NẠP, hiển thị wave và số zombie.
+- Bảng Kills/Coins.
 
-## Platform limitation
-Roblox Studio has no official Android app. Android can be used to edit these Luau files and manage the GitHub repository, but testing and publishing require Roblox Studio on Windows or macOS. A remote/cloud computer controlled from Android is a possible workaround, but it is not a native phone installation.
+## Cài đặt
+Làm theo [docs/INSTALL.md](docs/INSTALL.md). Các tệp trong repository là mã nguồn; chúng chưa tự động được Roblox Studio đưa vào một place hoặc publish.
 
-## Installation in Roblox Studio
-1. Create a Baseplate experience.
-2. Add `src/ServerScriptService/SimulatorServer.server.lua` as a Script under `ServerScriptService`.
-3. Add `src/StarterPlayer/StarterPlayerScripts/SimulatorClient.client.lua` as a LocalScript under `StarterPlayer > StarterPlayerScripts`.
-4. Publish the experience.
-5. Enable Studio API access only when testing DataStore in a trusted test experience.
+## Roadmap
+1. Prototype chiến đấu, zombie AI và wave.
+2. Thêm vũ khí, animation, âm thanh và hiệu ứng trúng đạn.
+3. Thêm nhiều loại zombie, loot và nhiệm vụ.
+4. Thiết kế map thành phố/metro/military base chi tiết hơn.
+5. Co-op, lobby, matchmaking và tối ưu hiệu năng cho điện thoại.
 
-## Android workflow
-Use GitHub in Chrome or the GitHub app to manage this repository. Do not install unofficial APKs claiming to be Roblox Studio for Android.
-
-## Security
-The client only requests a click; the server awards Coins. Do not accept client-supplied currency amounts. Validate and rate-limit every future RemoteEvent.
+## Ghi chú
+- Gameplay cũ của Simulator được thay bằng nền tảng Zombie Survival.
+- Chưa có DataStore, matchmaking hoặc asset 3D tùy chỉnh trong giai đoạn 1.
+- Cần kiểm thử trong Roblox Studio trước khi phát hành.
