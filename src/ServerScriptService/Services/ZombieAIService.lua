@@ -4,8 +4,10 @@ local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
+local PathfindingService = game:GetService("PathfindingService")
 
 local ZombieAIService = {}
+local activePathComputes = 0
 
 function ZombieAIService.Start(model, humanoid, root, zombieType, variant, config, botsFolder, getDifficulty, onScream)
     local generation=model:GetAttribute("PoolGeneration") or 0
@@ -16,6 +18,61 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
         -- instead of stacking into one straight line behind the target.
         local lateralJitter = math.random(-45,45) / 10
         local forwardJitter = math.random(-20,20) / 10
+        local pathInterval = config.PathRecomputeInterval or 4.5
+        local pathConcurrency = config.MaxConcurrentPathComputes or 6
+        local nextPathAt = os.clock() + math.random() * pathInterval
+        local currentWaypoints, waypointIndex = nil, 0
+        local currentPath, blockedConnection = nil, nil
+        local lastPathGoal = nil
+        local function clearPath()
+            if blockedConnection then blockedConnection:Disconnect(); blockedConnection=nil end
+            currentPath=nil
+            currentWaypoints=nil
+            waypointIndex=0
+        end
+        local function requestPath(goal)
+            if activePathComputes >= pathConcurrency then return false end
+            activePathComputes += 1
+            local startPosition = root.Position
+            local generationAtRequest = generation
+            task.spawn(function()
+                local path
+                local ok = pcall(function()
+                    path = PathfindingService:CreatePath({
+                        AgentRadius = 2,
+                        AgentHeight = 5,
+                        AgentCanJump = true,
+                        AgentCanClimb = true,
+                        WaypointSpacing = 6,
+                        Costs = {ZombiePassThrough = 1},
+                    })
+                    path:ComputeAsync(startPosition, goal)
+                end)
+                activePathComputes = math.max(0, activePathComputes - 1)
+                if not ok or not path or path.Status ~= Enum.PathStatus.Success
+                    or not model.Parent or humanoid.Health <= 0
+                    or model:GetAttribute("PoolGeneration") ~= generationAtRequest then
+                    return
+                end
+                if blockedConnection then blockedConnection:Disconnect(); blockedConnection=nil end
+                currentPath = path
+                currentWaypoints = path:GetWaypoints()
+                waypointIndex = math.min(2, #currentWaypoints)
+                lastPathGoal = goal
+                blockedConnection = path.Blocked:Connect(function(blockedIndex)
+                    if blockedIndex >= waypointIndex then
+                        nextPathAt = 0
+                    end
+                end)
+                if currentWaypoints[waypointIndex] then
+                    if currentWaypoints[waypointIndex].Action == Enum.PathWaypointAction.Jump then
+                        humanoid.Jump = true
+                    end
+                    humanoid:MoveTo(currentWaypoints[waypointIndex].Position)
+                end
+            end)
+            return true
+        end
         while model.Parent and humanoid.Health > 0 and model:GetAttribute("PoolGeneration")==generation do
             local nearest, nearestDistance
 
@@ -59,20 +116,33 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                     else
                         humanoid.WalkSpeed = variant.WalkSpeed
                     end
-                    -- Refresh the destination periodically, not every AI tick,
-                    -- to keep the offset stable and avoid erratic steering.
-                    if now - lastMoveCommand >= 1.6 then
-                        lastMoveCommand = now
-                        local flatDirection = Vector3.new(targetRoot.Position.X-root.Position.X,0,targetRoot.Position.Z-root.Position.Z)
-                        if flatDirection.Magnitude > 0.1 then
-                            local forward = flatDirection.Unit
-                            local right = Vector3.new(-forward.Z,0,forward.X)
-                            local jitteredWaypoint = targetRoot.Position
-                                + right*lateralJitter + forward*forwardJitter
-                            humanoid:MoveTo(jitteredWaypoint)
-                        else
-                            humanoid:MoveTo(targetRoot.Position)
+                    -- Follow the current computed path; advance only when the
+                    -- zombie reaches a waypoint. This avoids issuing MoveTo every AI tick.
+                    if currentWaypoints and currentWaypoints[waypointIndex] then
+                        local waypoint = currentWaypoints[waypointIndex]
+                        if (root.Position-waypoint.Position).Magnitude <= 3.5 then
+                            waypointIndex += 1
+                            waypoint = currentWaypoints[waypointIndex]
+                            if waypoint then
+                                if waypoint.Action == Enum.PathWaypointAction.Jump then humanoid.Jump = true end
+                                humanoid:MoveTo(waypoint.Position)
+                            end
                         end
+                    end
+                    local flatDirection = Vector3.new(targetRoot.Position.X-root.Position.X,0,targetRoot.Position.Z-root.Position.Z)
+                    local forward = flatDirection.Magnitude > 0.1 and flatDirection.Unit or Vector3.new(0,0,-1)
+                    local right = Vector3.new(-forward.Z,0,forward.X)
+                    local jitteredGoal = targetRoot.Position + right*lateralJitter + forward*forwardJitter
+                    if now >= nextPathAt and activePathComputes < pathConcurrency then
+                        nextPathAt = now + pathInterval
+                        lastMoveCommand = now
+                        if not requestPath(jitteredGoal) then
+                            humanoid:MoveTo(jitteredGoal)
+                        end
+                    elseif not currentWaypoints and now-lastMoveCommand >= 1.6 then
+                        lastMoveCommand = now
+                        -- Safe fallback if no valid path can be computed.
+                        humanoid:MoveTo(jitteredGoal)
                     end
                     if zombieType == "Stalker" and distance > 9 and distance < 28 and now-lastAttack >= 4 then
                         lastAttack = now
@@ -140,6 +210,7 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
             end
             task.wait(config.ZombieThinkInterval or 0.8)
         end
+        clearPath()
     end)
 end
 
