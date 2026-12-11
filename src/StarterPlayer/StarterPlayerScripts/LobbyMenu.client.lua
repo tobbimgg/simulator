@@ -93,6 +93,7 @@ root.Name = "MainMenuRoot"
 root.Size = UDim2.fromScale(1, 1)
 root.BackgroundColor3 = COLORS.background
 root.BackgroundTransparency = 0.06
+root.Active = true
 root.Parent = gui
 
 local header = Instance.new("Frame")
