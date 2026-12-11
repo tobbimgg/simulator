@@ -512,7 +512,7 @@ local function makeZombie(position, wave, zombieType)
                                 local victimCharacter = victim.Character
                                 local victimRoot = victimCharacter and victimCharacter:FindFirstChild("HumanoidRootPart")
                                 local victimHumanoid = victimCharacter and victimCharacter:FindFirstChildOfClass("Humanoid")
-                                if victimRoot and victimHumanoid and victimHumanoid.Health > 0 and (victimRoot.Position-root.Position).Magnitude <= GameConfig.ExploderRadius then
+                                if victim:GetAttribute("InLobby") ~= true and victimRoot and victimHumanoid and victimHumanoid.Health > 0 and (victimRoot.Position-root.Position).Magnitude <= GameConfig.ExploderRadius then
                                     local difficultyData = GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
                                     victimHumanoid:TakeDamage(GameConfig.ExploderDamage * difficultyData.DamageMultiplier)
                                 end
@@ -819,6 +819,7 @@ LobbyRemote.OnServerEvent:Connect(function(player, action)
         player:SetAttribute("InLobby", false)
         StateRemote:FireClient(player, {notice="Deployment approved. Survive the horde!"})
     elseif action == "Return" then
+        if currentWave > 0 then StateRemote:FireClient(player, {notice="Headquarters access closes after Wave 1 begins"}); return end
         player:SetAttribute("InLobby", true)
         stopDrone(player)
         StateRemote:FireClient(player, {notice="Returned to survivor headquarters"})
