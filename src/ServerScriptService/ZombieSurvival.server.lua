@@ -484,6 +484,7 @@ local function spawnBots(owner, count)
         local humanoid = Instance.new("Humanoid")
         humanoid.MaxHealth = 120
         humanoid.Health = 120
+        model:SetAttribute("Bandages", GameConfig.StartingBandages or 6)
         humanoid.WalkSpeed = 14
         humanoid.DisplayName = "Survivor "..index
         humanoid.Parent = model
@@ -493,8 +494,17 @@ local function spawnBots(owner, count)
         task.spawn(function()
             local lastShot = 0
             while model.Parent and humanoid.Health > 0 and owner.Parent do
-                local currentOwnerRoot = owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
+                local currentOwnerCharacter = owner.Character
+                local currentOwnerRoot = currentOwnerCharacter and currentOwnerCharacter:FindFirstChild("HumanoidRootPart")
+                local currentOwnerHumanoid = currentOwnerCharacter and currentOwnerCharacter:FindFirstChildOfClass("Humanoid")
                 if not currentOwnerRoot then break end
+                if currentOwnerHumanoid and currentOwnerHumanoid.Health > 0 and currentOwnerHumanoid.Health <= 35
+                    and (model:GetAttribute("Bandages") or 0) > 0
+                    and (root.Position-currentOwnerRoot.Position).Magnitude <= 10 then
+                    model:SetAttribute("Bandages",(model:GetAttribute("Bandages") or 0)-1)
+                    currentOwnerHumanoid.Health = math.min(currentOwnerHumanoid.MaxHealth, math.max(60,currentOwnerHumanoid.Health+60))
+                    StateRemote:FireClient(owner,{notice=model.Name.." rescued you with a bandage!",bandages=owner:GetAttribute("Bandages") or 6})
+                end
                 local nearest, nearestDistance
                 for _,zombie in ipairs(zombiesFolder:GetChildren()) do
                     local zroot = zombie:FindFirstChild("HumanoidRootPart")
@@ -545,7 +555,7 @@ BotRemote.OnServerEvent:Connect(function(player, requestedCount)
         return
     end
     if type(requestedCount) ~= "number" or requestedCount % 1 ~= 0 then return end
-    local count = math.clamp(requestedCount,0,5)
+    local count = math.clamp(requestedCount,0,GameConfig.MaxSoloBots or 5)
     if count + #Players:GetPlayers() > 6 then return end
     if currentWave > 0 then
         StateRemote:FireClient(player,{notice="Choose your bot team before Wave 1"})
@@ -601,6 +611,11 @@ local function spawnWave(wave)
 end
 
 local function setupPlayer(player)
+    if #Players:GetPlayers() > (GameConfig.MaxPlayers or 6) then
+        player:Kick("This server is limited to 6 players.")
+        return
+    end
+    player:SetAttribute("Bandages", GameConfig.StartingBandages or 6)
     local stats = Instance.new("Folder")
     stats.Name = "leaderstats"
     stats.Parent = player
@@ -635,13 +650,53 @@ local function setupPlayer(player)
         reserve=selected.StartingReserve, lastShot=0, reloading=false}
     player.CharacterAdded:Connect(function(character)
         local humanoid = character:WaitForChild("Humanoid", 10)
+        local root = character:WaitForChild("HumanoidRootPart", 10)
         if humanoid then humanoid.WalkSpeed = (GameConfig.Classes[profile.class] or GameConfig.Classes.Assault).WalkSpeed end
+        if root and not root:FindFirstChild("RescuePrompt") then
+            local rescuePrompt = Instance.new("ProximityPrompt")
+            rescuePrompt.Name = "RescuePrompt"
+            rescuePrompt.ActionText = "Use 1 bandage"
+            rescuePrompt.ObjectText = player.DisplayName
+            rescuePrompt.KeyboardKeyCode = Enum.KeyCode.E
+            rescuePrompt.HoldDuration = 2
+            rescuePrompt.MaxActivationDistance = 9
+            rescuePrompt.RequiresLineOfSight = false
+            rescuePrompt.Enabled = false
+            rescuePrompt.Parent = root
+            rescuePrompt.Triggered:Connect(function(rescuer)
+                if rescuer == player or not rescuer.Parent then return end
+                local rescuerHumanoid = rescuer.Character and rescuer.Character:FindFirstChildOfClass("Humanoid")
+                local rescuerRoot = rescuer.Character and rescuer.Character:FindFirstChild("HumanoidRootPart")
+                if not rescuerHumanoid or rescuerHumanoid.Health <= 0 or not rescuerRoot then return end
+                if humanoid.Health <= 0 or humanoid.Health > 35 then return end
+                if (rescuerRoot.Position-root.Position).Magnitude > 10 then return end
+                local bandages = rescuer:GetAttribute("Bandages") or 0
+                if bandages < 1 then
+                    StateRemote:FireClient(rescuer,{notice="Need 1 bandage to rescue a teammate"})
+                    return
+                end
+                rescuer:SetAttribute("Bandages",bandages-1)
+                humanoid.Health = math.min(humanoid.MaxHealth, math.max(60, humanoid.Health+60))
+                StateRemote:FireClient(rescuer,{notice="Teammate rescued. Bandages: "..tostring(bandages-1),bandages=bandages-1})
+                StateRemote:FireClient(player,{notice="You were rescued!",bandages=player:GetAttribute("Bandages") or 0})
+            end)
+            humanoid.HealthChanged:Connect(function(health)
+                rescuePrompt.Enabled = health > 0 and health <= 35
+            end)
+        end
+        StateRemote:FireClient(player,{bandages=player:GetAttribute("Bandages") or 6})
     end)
     profilePayload(player, "Welcome back")
     StateRemote:FireClient(player, {mission={type="KillZombies", progress=0, target=GameConfig.MissionKillTarget, completed=false}})
 end
 
-Players.PlayerAdded:Connect(setupPlayer)
+Players.PlayerAdded:Connect(function(player)
+    if #Players:GetPlayers() > (GameConfig.MaxPlayers or 6) then
+        player:Kick("This server is limited to 6 players.")
+        return
+    end
+    setupPlayer(player)
+end)
 for _, player in ipairs(Players:GetPlayers()) do setupPlayer(player) end
 Players.PlayerRemoving:Connect(function(player)
     saveProfile(player)
