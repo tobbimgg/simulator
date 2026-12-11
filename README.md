@@ -159,3 +159,14 @@ Follow [docs/INSTALL.md](docs/INSTALL.md). Android can edit this repository, but
 - Added per-player server rate limits for firing, reload, shop, class, lobby, progression, bot and difficulty remotes. Purchase ownership and currency checks remain server authoritative.
 - Pooled zombie generation tokens prevent old AI tasks from restarting when a model is reused. Creator tags are cleared on reuse to prevent stale kill attribution.
 - These are conservative mobile-first settings, not a claim of a measured FPS percentage. Actual performance must be profiled in Roblox Studio on target devices.
+
+## V19 — Mobile / PC Match Servers
+
+- The lobby's **Create Horde Match** action reserves a dedicated server and teleports the creator to the Combat Place.
+- Mobile matches use the low preset and a smaller active-zombie cap; PC matches use the medium preset and a higher wave/zombie cap.
+- Shared platform presets live in `src/ReplicatedStorage/Modules/PlatformConfig.lua`.
+- The client controller adds PC-only dynamic crosshair and light camera recoil, and responsive GUI scaling.
+
+**Required Roblox setup:** create a second Place named `Combat` inside the same Experience, publish it, copy the Combat Place ID into `PlatformConfig.MatchPlaceId`, and publish both places. The Combat Place must contain the same Rojo project/scripts. Enable API access for Studio testing and allow teleporting between places in the Experience. Until the Place ID is configured, match creation reports a setup message instead of silently starting in the lobby.
+
+PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-platform Streaming radii remain follow-up implementation items; the current release does not claim these are complete.
