@@ -195,7 +195,7 @@ local function saveProfile(player)
     local stats = player:FindFirstChild("leaderstats")
     if not profile or not stats then return end
     local data = {coins=stats.Coins.Value, blueCoins=profile.blueCoins or 0, kills=stats.Kills.Value,
-        unlocked=profile.unlocked, equipped=profile.equipped, damageLevel=profile.damageLevel,
+        unlocked=profile.unlocked, equipped=sessionLoadouts[player] or profile.equipped, damageLevel=profile.damageLevel,
         class=profile.class or "Assault", droneRechargePerk=profile.droneRechargePerk==true,
         classXP=profile.classXP or {}, weaponXP=profile.weaponXP or {}}
     local ok, err = pcall(function()
