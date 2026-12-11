@@ -1,4 +1,4 @@
-# Zombie Survival - Roblox Studio setup (V16)
+# Zombie Survival - Roblox Studio setup (V17)
 
 Roblox Studio has no official Android app. Android can edit this repository, but importing, testing and publishing require Roblox Studio on Windows/macOS or a remote computer. Avoid unofficial Studio APKs.
 
@@ -10,9 +10,11 @@ Create a Baseplate experience. Add a Folder named `Modules` under ReplicatedStor
 |---|---|---|
 | `src/ReplicatedStorage/Modules/GameConfig.lua` | ReplicatedStorage > Modules | ModuleScript |
 | `src/ReplicatedStorage/Modules/WeaponConfig.lua` | ReplicatedStorage > Modules | ModuleScript |
+| `src/ReplicatedStorage/Modules/ProgressionConfig.lua` | ReplicatedStorage > Modules | ModuleScript |
 | `src/ServerScriptService/ZombieSurvival.server.lua` | ServerScriptService | Script |
 | `src/StarterPlayer/StarterPlayerScripts/ZombieClient.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
 | `src/StarterPlayer/StarterPlayerScripts/LobbyMenu.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
+| `src/StarterPlayer/StarterPlayerScripts/ProgressionMenu.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
 | `src/ServerScriptService/Services/*.lua` | ServerScriptService > Services | 7 ModuleScripts |
 
 Create the `Services` Folder under ServerScriptService and add all seven service ModuleScripts from the repository. Add both LocalScripts under StarterPlayerScripts. Do not also add older experimental V1 scripts. RemoteEvents are created automatically.
@@ -97,3 +99,13 @@ The repository now maps these additional Roblox instances:
 - Add no extra inventory persistence for map pickups. Weapons found in field caches are temporary; ammo, bandages, Breaching Charges, Drone charges and Supplies reset with the server session and are not written to the permanent profile.
 - Persistent profile data includes Yellow Coins (legacy `Coins` stat), Blue Coins, per-class XP and per-weapon XP. Blue Coins are saved but are not yet earned until Challenge Mode is added.
 - End-of-run rewards are shown in the lobby. Full class perk trees, weapon attachments, cosmetics and Challenge Mode reward shop are not yet implemented.
+
+
+## V17 progression and customization
+- Add `ProgressionConfig.lua` as a ModuleScript under ReplicatedStorage > Modules.
+- Add `ProgressionMenu.client.lua` as a LocalScript under StarterPlayer > StarterPlayerScripts.
+- The FIELD DESK button opens Perks, Attachments, Upgrades, Skins and Challenges. Use it from headquarters before deployment.
+- Perks unlock at class levels 2 and 5. Attachments and individual weapon upgrades use Yellow Coins; skins are also purchased with Yellow Coins.
+- Select one Challenge contract before deploying. A completed five-wave run awards its Blue Coins only if the contract condition is met.
+- Hit markers display only for confirmed zombie hits. Audio catalogue entries are intentionally blank until verified audio asset IDs are added; this build does not yet play unique weapon/zombie audio.
+- Current skins recolor the blocky weapon model only. Test all purchases, DataStore persistence, mobile UI scaling, reload capacity and match challenge conditions in a separate Studio test experience before publishing.
