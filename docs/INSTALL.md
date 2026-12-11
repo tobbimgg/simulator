@@ -1,4 +1,4 @@
-# Zombie Survival - Roblox Studio setup (V14)
+# Zombie Survival - Roblox Studio setup (V15)
 
 Roblox Studio has no official Android app. Android can edit this repository, but importing, testing and publishing require Roblox Studio on Windows/macOS or a remote computer. Avoid unofficial Studio APKs.
 
@@ -13,9 +13,9 @@ Create a Baseplate experience. Add a Folder named `Modules` under ReplicatedStor
 | `src/ServerScriptService/ZombieSurvival.server.lua` | ServerScriptService | Script |
 | `src/StarterPlayer/StarterPlayerScripts/ZombieClient.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
 | `src/StarterPlayer/StarterPlayerScripts/LobbyMenu.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
-| `src/ServerScriptService/Services/*.lua` | ServerScriptService > Services | 6 ModuleScripts |
+| `src/ServerScriptService/Services/*.lua` | ServerScriptService > Services | 7 ModuleScripts |
 
-Create the `Services` Folder under ServerScriptService and add all six service ModuleScripts from the repository. Add both LocalScripts under StarterPlayerScripts. Do not also add older experimental V1 scripts. RemoteEvents are created automatically.
+Create the `Services` Folder under ServerScriptService and add all seven service ModuleScripts from the repository. Add both LocalScripts under StarterPlayerScripts. Do not also add older experimental V1 scripts. RemoteEvents are created automatically.
 
 ## V10 team rescue and performance
 - In Creator Dashboard / Configure Experience, set Max Players to 6. The server also rejects players beyond the configured cap as a safety check.
@@ -84,3 +84,9 @@ The repository now maps these additional Roblox instances:
 - The Armory, Classes, Upgrades and Missions pages use the existing server remotes. Weapons that are not sold in the shop are labelled as field pickups.
 
 **Refactor scope:** V14 moves service rules and DataStore persistence into ModuleScripts. `ZombieSurvival.server.lua` remains the bootstrap and still owns the large map, AI and event orchestration blocks; migrate those blocks in a later tested pass rather than deleting the working entry point.
+
+
+## V15 zombie AI module
+- Add `src/ServerScriptService/Services/ZombieAIService.lua` as a ModuleScript under `ServerScriptService > Services`.
+- Zombie target selection, chasing, normal attacks and Exploder area damage now run through this service. Kill rewards and mission tracking remain in the main server script.
+- Players still in the headquarters lobby are ignored by zombie targeting. Deploy to Horde Mode to become a valid target.
