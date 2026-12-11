@@ -64,3 +64,10 @@ Set maximum players to 6 and test with Test > Start with 2 Players. Test on low-
 - Pick up green Equipment Bags on the map to restore one charge.
 - Each cleared wave grants 15 Supplies. Visit the Horde Supply Station at the survivor camp to buy a Drone charge for 10 Supplies or unlock Auto-Recharge for 40 Supplies.
 - Auto-Recharge restores one charge every 90 seconds up to the maximum. The perk is saved to the player profile.
+
+
+## V13 Roblox compatibility updates
+- The Horde Supply Station is usable by every class: ammo restock costs 5 Supplies and a medical kit (+50 HP) costs 10 Supplies. Dronemaster can additionally buy Drone charges and Auto-Recharge.
+- All station purchases are validated by the server and require standing near the actual station.
+- For a Rojo workflow, open `default.project.json` from the repository root and sync the mapped folders to Roblox Studio. Without Rojo, use the four manual instance locations above.
+- Recommended experience settings: Max Players 6; enable StreamingEnabled for the large city map; test with API Services enabled only in a separate test experience; use the Device Emulator for phone aspect ratios and touch controls.
