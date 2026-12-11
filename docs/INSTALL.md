@@ -82,3 +82,5 @@ The repository now maps these additional Roblox instances:
 - `StarterPlayer/StarterPlayerScripts/LobbyMenu`: vintage military main menu LocalScript.
 - The player first enters the headquarters lobby. Select **Deploy / Chơi → Horde Mode** to enter the active survival session.
 - The Armory, Classes, Upgrades and Missions pages use the existing server remotes. Weapons that are not sold in the shop are labelled as field pickups.
+
+**Refactor scope:** V14 moves service rules and DataStore persistence into ModuleScripts. `ZombieSurvival.server.lua` remains the bootstrap and still owns the large map, AI and event orchestration blocks; migrate those blocks in a later tested pass rather than deleting the working entry point.
