@@ -774,7 +774,8 @@ local function spawnWave(wave)
         Vector2.new(-1, 0), Vector2.new(1, 0),
     }
     for i = 1, count do
-        while aliveZombies >= (GameConfig.MaxAliveZombies or 28) do task.wait(0.5) end
+        local _, platformProfile = PlatformConfig.Get(Workspace:GetAttribute("MatchPlatform"))
+        while aliveZombies >= (platformProfile.MaxAliveZombies or GameConfig.MaxAliveZombies or 28) do task.wait(0.5) end
         local character = spawnTargets[((i - 1) % #spawnTargets) + 1]
         local root = character and character:FindFirstChild("HumanoidRootPart")
         local center = root and root.Position or GameConfig.PlayerSpawn
@@ -805,7 +806,13 @@ local function setupPlayer(player)
         player:Kick("This server is limited to 6 players.")
         return
     end
-    player:SetAttribute("InLobby", true)
+    local joinData = player:GetJoinData()
+    local teleportData = type(joinData) == "table" and type(joinData.TeleportData) == "table" and joinData.TeleportData or {}
+    local matchPlatform = PlatformConfig.Normalize(teleportData.platform)
+    player:SetAttribute("MatchPlatform", matchPlatform)
+    Workspace:SetAttribute("MatchPlatform", matchPlatform)
+    local joiningMatch = teleportData.mode == "Horde"
+    player:SetAttribute("InLobby", not joiningMatch)
     player:SetAttribute("Bandages", GameConfig.StartingBandages or 6)
     player:SetAttribute("BreachingCharges",0)
     player:SetAttribute("DroneCharges",GameConfig.DroneMaxCharges or 2)
@@ -853,6 +860,13 @@ local function setupPlayer(player)
     if not player.Parent then return end
     profiles[player] = profile
     missions[player] = {type="KillZombies", progress=0, target=GameConfig.MissionKillTarget, completed=false}
+    if joiningMatch then
+        matchActive = true
+        currentWave = 0
+        matchStats[player] = {kills=0, damage=0, waves=0}
+        sessionLoadouts[player] = profile.equipped
+        player:SetAttribute("ChallengeUsedSupply", false)
+    end
     local selected = WeaponService.GetDefinition(WeaponConfig, profile.equipped, DEFAULT_WEAPON)
     combatState[player] = {weapon=profile.equipped, ammo=selected.MagazineSize,
         reserve=selected.StartingReserve, lastShot=0, reloading=false}
