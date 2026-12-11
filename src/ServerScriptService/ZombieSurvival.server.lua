@@ -79,6 +79,7 @@ local activeMapId = "CityRuins"
 local lobbyRooms = {}
 local playerRoom = {}
 local roomSequence = 0
+local removeFromRoom
 local matchStats = {}
 local sessionLoadouts = {}
 local missions = {}
@@ -1107,7 +1108,7 @@ end
 local function publishRooms()
     MatchmakingRemote:FireAllClients({rooms=roomSnapshot()})
 end
-local function removeFromRoom(player)
+removeFromRoom = function(player)
     local room=playerRoom[player]
     if not room then return end
     playerRoom[player]=nil; room.ready[player.UserId]=nil
@@ -1127,7 +1128,7 @@ local function teleportRoom(room)
             StateRemote:FireClient(room.leader,{notice="Còn thành viên chưa sẵn sàng."}); return
         end
     end
-    local platform=PlatformConfig.Normalize(room.leader:GetAttribute("MatchPlatform"))
+    local platform=room.platform or PlatformConfig.Normalize(room.leader:GetAttribute("MatchPlatform"))
     local ok,accessCode=pcall(function() return TeleportService:ReserveServerAsync(placeId) end)
     if not ok or type(accessCode)~="string" then
         StateRemote:FireClient(room.leader,{notice="Không thể tạo máy chủ trận. Kiểm tra Place ID và quyền truy cập."})
@@ -1142,7 +1143,7 @@ local function teleportRoom(room)
         warn("Party teleport failed: "..tostring(err))
     end
 end
-MatchmakingRemote.OnServerEvent:Connect(function(player,action,value)
+MatchmakingRemote.OnServerEvent:Connect(function(player,action,value,requestedPlatform)
     if not allowRemote(player,"Matchmaking",0.3) or player:GetAttribute("InLobby")~=true then return end
     if action=="Refresh" then
         MatchmakingRemote:FireClient(player,{rooms=roomSnapshot()})
@@ -1150,7 +1151,7 @@ MatchmakingRemote.OnServerEvent:Connect(function(player,action,value)
         if playerRoom[player] then removeFromRoom(player) end
         roomSequence+=1
         local mapId=value=="MilitaryBase" and "MilitaryBase" or "CityRuins"
-        local room={id=string.format("%d-%d",player.UserId,roomSequence),leader=player,members={player},ready={[player.UserId]=true},mapId=mapId}
+        local room={id=string.format("%d-%d",player.UserId,roomSequence),leader=player,members={player},ready={[player.UserId]=true},mapId=mapId,platform=PlatformConfig.Normalize(requestedPlatform)}
         lobbyRooms[room.id]=room; playerRoom[player]=room
         MatchmakingRemote:FireClient(player,{roomJoined=room.id,notice="Đã tạo phòng. Mời đồng đội tham gia."})
         publishRooms()
