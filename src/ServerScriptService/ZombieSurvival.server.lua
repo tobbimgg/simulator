@@ -941,7 +941,6 @@ ShopRemote.OnServerEvent:Connect(function(player, action, itemName)
             if action == "Equip" then
                 if state.reloading then profilePayload(player, "Wait for reload to finish") return end
                 profile.equipped, state.weapon = itemName, itemName
-        updateCharacterAppearance(player)
                 updateCharacterAppearance(player)
                 state.ammo, state.reserve, state.reloading = item.MagazineSize, item.StartingReserve, false
                 StateRemote:FireClient(player, {ammo=state.ammo, reserve=state.reserve})
@@ -953,6 +952,7 @@ ShopRemote.OnServerEvent:Connect(function(player, action, itemName)
         stats.Coins.Value -= item.Price
         profile.unlocked[itemName] = true
         profile.equipped, state.weapon = itemName, itemName
+        updateCharacterAppearance(player)
         state.ammo, state.reserve, state.reloading = item.MagazineSize, item.StartingReserve, false
         StateRemote:FireClient(player, {ammo=state.ammo, reserve=state.reserve})
         profilePayload(player, "Purchased " .. item.DisplayName)
