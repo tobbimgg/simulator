@@ -36,7 +36,7 @@ local shopToggle=button(gui,"ShopToggle","SHOP",UDim2.fromOffset(86,42),UDim2.ne
 local classToggle=button(gui,"ClassToggle","CLASS",UDim2.fromOffset(86,42),UDim2.new(0,108,1,-58),Color3.fromRGB(65,95,135))
 local skillButton=button(gui,"ClassSkill","SKILL",UDim2.fromOffset(82,72),UDim2.new(1,-112,1,-155),Color3.fromRGB(105,75,150))
 local difficultyToggle=button(gui,"DifficultyToggle","MODE",UDim2.fromOffset(82,42),UDim2.new(0,204,1,-58),Color3.fromRGB(115,75,45))
-local settingsToggle=button(gui,"SettingsToggle","SETTINGS",UDim2.fromOffset(96,42),UDim2.new(0,300,1,-58),Color3.fromRGB(75,85,95))
+local settingsToggle=button(gui,"SettingsToggle","SETTINGS",UDim2.fromOffset(96,42),UDim2.new(1,-108,0,12),Color3.fromRGB(75,85,95))
 local settingsPanel=Instance.new("Frame"); settingsPanel.Name="PerformanceSettings"; settingsPanel.Size=UDim2.fromOffset(300,300)
 settingsPanel.Position=UDim2.new(0.5,-150,0.5,-150); settingsPanel.BackgroundColor3=Color3.fromRGB(22,27,31)
 settingsPanel.Visible=false; settingsPanel.Parent=gui; rounded(settingsPanel,16)
