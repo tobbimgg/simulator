@@ -99,3 +99,11 @@ Follow [docs/INSTALL.md](docs/INSTALL.md). Android can edit this repository, but
 - Clear each wave to earn 15 Supplies. Use the Horde Supply Station in the survivor camp to buy a Drone charge (10 Supplies) or unlock the persistent Auto-Recharge perk (40 Supplies).
 - Auto-Recharge restores 1 charge every 90 seconds, up to the 2-charge maximum.
 - Dronemaster SKILL now deploys the drone instead of granting temporary damage reduction.
+
+
+## V13 - Roblox compatibility and supply station hardening
+- The Horde Supply Station offers server-validated ammo restock (5 Supplies) and a +50 HP medical kit (10 Supplies) to every class. Dronemaster-only purchases remain restricted to Dronemaster.
+- Every station purchase checks the player's server-side distance to the station; remote calls cannot buy supplies from anywhere on the map.
+- Profile snapshots synchronize class perk, drone charges, Supplies, bandages and Breaching Charges to the HUD.
+- Prevented spending a second Drone charge while a Drone is already active. Leaving Dronemaster stops its active Drone.
+- Added a Rojo project mapping so the source tree can be synchronized into the correct Roblox services.
