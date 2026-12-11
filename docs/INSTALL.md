@@ -1,4 +1,4 @@
-# Zombie Survival - V5 setup
+# Zombie Survival - V6 setup
 
 Roblox Studio has no official Android app. Android can edit this repository, but importing, testing and publishing require Roblox Studio on Windows/macOS or a remote computer. Avoid unofficial Studio APKs.
 
@@ -21,7 +21,8 @@ Use only these four current scripts; do not also add older experimental V1 scrip
 - Shotgun costs 350 Coins; SMG costs 500 Coins.
 - V3: Runner is fast, Tank is durable and hits hard, Exploder detonates near survivors and deals area damage.
 - V4: explore the hospital for first aid and the military outpost for ammunition.
-- V5: each player gets a kill mission (10 zombies, reward 100 Coins). A Mutated Brute boss appears every 5 waves; defeating it awards 150 Coins to the credited player. Approach a crate and press its ProximityPrompt (E on desktop; tap prompt on mobile). Supplies have a per-player 20-second cooldown.
+- V5: each player gets a kill mission (10 zombies, reward 100 Coins). A Mutated Brute boss appears every 5 waves; defeating it awards 150 Coins to the credited player.
+- V6: tap CLASS to select Assault, Medic, Scout or Engineer. Tap SKILL to use the class ability (45-second cooldown). Desktop: G activates the skill. Class selection is saved. Approach a crate and press its ProximityPrompt (E on desktop; tap prompt on mobile). Supplies have a per-player 20-second cooldown.
 - Damage upgrades cost 100, 200, 300, 400 and 500 Coins for levels 1-5.
 - Earn 10 Coins per zombie kill.
 - Owned weapons, equipped weapon, Coins, Kills and damage level are saved.
