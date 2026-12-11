@@ -123,6 +123,7 @@ stroke(content, COLORS.line, 1)
 local pages = {}
 local navButtons = {}
 local activePage = "HOME"
+local returnButton
 local function makePage(name)
     local page = Instance.new("Frame")
     page.Name = name
@@ -293,8 +294,8 @@ label(settings, "GAME SETTINGS", UDim2.new(1,-32,0,48), UDim2.fromOffset(18,12),
 label(settings, "Graphics, visual effects and performance controls remain available through the in-game SETTINGS button. Mobile controls are enabled automatically after deployment.", UDim2.new(1,-44,0,130), UDim2.fromOffset(22,72), 20, COLORS.parchment)
 local settingTip = label(settings, "RECOMMENDED FOR MOBILE: SUPER LOW or LOW", UDim2.new(1,-44,0,36), UDim2.fromOffset(22,205), 18, COLORS.gold)
 
-local footer = label(root, "QUARANTINE ZONE  •  SURVIVOR NETWORK  •  VERSION 13", UDim2.new(1,-36,0,22), UDim2.new(0,18,1,-28), 13, COLORS.muted, Enum.TextXAlignment.Center)
-local returnButton = button(gui, "HEADQUARTERS  /  MENU", UDim2.fromOffset(190,38), UDim2.new(1,-204,0,12), COLORS.panel)
+local footer = label(root, "QUARANTINE ZONE  •  SURVIVOR NETWORK  •  VERSION 14", UDim2.new(1,-36,0,22), UDim2.new(0,18,1,-28), 13, COLORS.muted, Enum.TextXAlignment.Center)
+returnButton = button(gui, "HEADQUARTERS  /  MENU", UDim2.fromOffset(190,38), UDim2.new(1,-204,0,12), COLORS.panel)
 returnButton.Visible = false
 returnButton.TextSize = 16
 returnButton.Activated:Connect(function()
@@ -318,6 +319,7 @@ ShopRemote.OnClientEvent:Connect(function(data)
 end)
 StateRemote.OnClientEvent:Connect(function(data)
     if type(data) ~= "table" then return end
+    if data.wave and data.wave > 0 then returnButton.Visible = false end
     if data.mission then
         local m=data.mission
         missionText.Text="CURRENT ORDER\nEliminate infected targets.\n\nProgress: "..tostring(m.progress).."/"..tostring(m.target)..(m.completed and "\n\nORDER COMPLETE  •  REWARD "..tostring(m.reward or 0).." COINS" or "")
