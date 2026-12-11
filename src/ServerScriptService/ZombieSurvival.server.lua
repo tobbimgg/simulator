@@ -292,7 +292,7 @@ local function buildMap()
     createBreachDoor(secret,Vector3.new(185,6,-148))
     createTierWeaponCrate(secret,"Tier2",Vector3.new(174,2,-165)); createTierWeaponCrate(secret,"Tier3",Vector3.new(185,2,-165)); createTierWeaponCrate(secret,"Heavy",Vector3.new(196,2,-165))
     createSpecialistRemains(map,Vector3.new(-145,1,65)); createSpecialistRemains(map,Vector3.new(145,1,115)); createSpecialistRemains(map,Vector3.new(55,1,-135))
-    createTierWeaponCrate(map,"Tier1",Vector3.new(-28,1,35)); createTierWeaponCrate(map,"Tier2",Vector3.new(28,1,35)); createTierWeaponCrate(map,"Tier3",Vector3.new(-28,1,75)); createTierWeaponCrate(map,"Heavy",Vector3.new(28,1,75))
+    createTierWeaponCrate(map,"Tier1",Vector3.new(-28,2,35)); createTierWeaponCrate(map,"Tier2",Vector3.new(28,2,35)); createTierWeaponCrate(map,"Tier3",Vector3.new(-28,2,75)); createTierWeaponCrate(map,"Heavy",Vector3.new(28,2,75))
 
     -- Small enterable houses along the outer streets.
     local houseSpots = {
