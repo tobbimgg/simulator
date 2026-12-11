@@ -152,3 +152,12 @@ PC hiện có tâm ngắm động và camera recoil nhẹ. Ragdoll xác zombie, 
 - Teleport data includes Horde mode, platform and mapId. The Combat server builds City Ruins or the separate Military Base map from this data.
 - The room browser is local to one lobby server instance; a global cross-server browser is not included.
 - Test with Roblox Studio multi-client server and a published Experience. TeleportService cannot be fully validated by static source checks.
+
+
+## V22 — Map-based zombie spawn lanes
+
+- Both City Ruins and Military Base now define hidden server-authored zombie spawn markers around their outer combat lanes.
+- Wave spawning prefers map markers that are 65–190 studs away from every active survivor/support target, helping avoid spawning zombies inside the safe camp or directly beside players.
+- If all map markers are too close or no valid marker is available, the existing radial spawn calculation remains as a fallback.
+- Existing mobile zombie caps and pooling limits are unchanged.
+- This is server-side spawn placement; confirm navigation/pathfinding around buildings and obstacles in Roblox Studio before publishing.
