@@ -85,7 +85,7 @@ local bloodToggle=button(settingsPanel,"BloodEffects","BLOOD FX: OFF",UDim2.new(
 local shadowToggle=button(settingsPanel,"Shadows","SHADOWS: OFF",UDim2.new(1,-20,0,32),UDim2.fromOffset(10,194),Color3.fromRGB(65,70,80))
 local closeSettings=button(settingsPanel,"CloseSettings","CLOSE",UDim2.new(1,-20,0,30),UDim2.fromOffset(10,300),Color3.fromRGB(95,55,55))
 local graphics={quality="Medium",bullet=false,blood=false,shadows=false}
-local bandageLabel=label("Bandages","BANDAGES: 6",130,UDim2.fromOffset(12,86))
+local bandageLabel=label("Bandages","BANDAGES: 6",UDim2.fromOffset(130,30),UDim2.fromOffset(12,86))
 local function applyVisualObject(object)
     local low=graphics.quality=="Low"
     local high=graphics.quality=="High"
@@ -97,10 +97,8 @@ local function applyVisualObject(object)
         object.Enabled = not superLow and high
     elseif superLow and (object:IsA("BloomEffect") or object:IsA("BlurEffect") or object:IsA("ColorCorrectionEffect") or object:IsA("DepthOfFieldEffect") or object:IsA("SunRaysEffect")) then
         object.Enabled = false
-    elseif superLow and (object:IsA("Decal") or object:IsA("Texture")) then
-        object.Transparency = 1
-    elseif superLow and object:IsA("BasePart") then
-        object.CastShadow = false
+    elseif object:IsA("BasePart") then
+        object.CastShadow = not superLow
     end
 end
 local function applyGraphics()
