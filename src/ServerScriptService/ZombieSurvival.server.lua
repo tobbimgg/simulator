@@ -10,6 +10,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local WeaponConfig = require(Modules:WaitForChild("WeaponConfig"))
+local ProgressionConfig = require(Modules:WaitForChild("ProgressionConfig"))
 local Services = script.Parent:WaitForChild("Services")
 local ZombieService = require(Services:WaitForChild("ZombieService"))
 local ZombieAIService = require(Services:WaitForChild("ZombieAIService"))
@@ -43,6 +44,7 @@ local BotRemote = getRemote("Bots")
 local EffectsRemote = getRemote("Effects")
 local DroneRemote = getRemote("Drone")
 local LobbyRemote = getRemote("Lobby")
+local ProgressionRemote = getRemote("Progression")
 
 local zombiesFolder = Workspace:FindFirstChild("Zombies") or Instance.new("Folder")
 zombiesFolder.Name = "Zombies"
@@ -184,6 +186,9 @@ local function profilePayload(player, message)
         droneRechargePerk=profile.droneRechargePerk==true, droneCharges=player:GetAttribute("DroneCharges") or 0,
         supplies=player:GetAttribute("Supplies") or 0, blueCoins=profile.blueCoins or 0,
         classXP=profile.classXP or {}, weaponXP=profile.weaponXP or {},
+        classPerks=profile.classPerks or {}, attachments=profile.attachments or {}, weaponUpgrades=profile.weaponUpgrades or {},
+        ownedSkins=profile.ownedSkins or {FieldOlive=true}, equippedSkin=profile.equippedSkin or "FieldOlive",
+        equippedAttachments=profile.equippedAttachments or {}, challengeStats=profile.challengeStats or {},
         classLevel=getClassLevel((profile.classXP or {})[profile.class or "Assault"] or 0),
         weaponLevel=getWeaponLevel((profile.weaponXP or {})[profile.equipped] or 0),
         bandages=player:GetAttribute("Bandages") or 0,
@@ -197,7 +202,10 @@ local function saveProfile(player)
     local data = {coins=stats.Coins.Value, blueCoins=profile.blueCoins or 0, kills=stats.Kills.Value,
         unlocked=profile.unlocked, equipped=sessionLoadouts[player] or profile.equipped, damageLevel=profile.damageLevel,
         class=profile.class or "Assault", droneRechargePerk=profile.droneRechargePerk==true,
-        classXP=profile.classXP or {}, weaponXP=profile.weaponXP or {}}
+        classXP=profile.classXP or {}, weaponXP=profile.weaponXP or {},
+        classPerks=profile.classPerks or {}, attachments=profile.attachments or {}, weaponUpgrades=profile.weaponUpgrades or {},
+        ownedSkins=profile.ownedSkins or {FieldOlive=true}, equippedSkin=profile.equippedSkin or "FieldOlive",
+        equippedAttachments=profile.equippedAttachments or {}, challengeStats=profile.challengeStats or {}}
     local ok, err = pcall(function()
         PlayerStore:Save(player.UserId, data)
     end)
@@ -223,7 +231,8 @@ local LootRemote = getRemote("Loot")
 
 local function createSupply(parent, name, position, color, actionText)
     local crate = part(parent, name, Vector3.new(5, 3, 4), position, color, Enum.Material.Metal)
-    if name == "Ammo Crate" then crate:SetAttribute("UsesRemaining",GameConfig.AmmoCrateUses or 5) end
+    player:SetAttribute("ChallengeUsedSupply",true)
+        if name == "Ammo Crate" then crate:SetAttribute("UsesRemaining",GameConfig.AmmoCrateUses or 5) end
     local prompt = Instance.new("ProximityPrompt")
     prompt.ActionText = actionText
     prompt.ObjectText = name
@@ -781,7 +790,8 @@ local function setupPlayer(player)
     coins.Parent = stats
 
     local profile = {unlocked={[DEFAULT_WEAPON]=true}, equipped=DEFAULT_WEAPON, damageLevel=0,
-        class="Assault", droneRechargePerk=false, blueCoins=0, classXP={}, weaponXP={}}
+        class="Assault", droneRechargePerk=false, blueCoins=0, classXP={}, weaponXP={},
+        classPerks={}, attachments={}, weaponUpgrades={}, ownedSkins={FieldOlive=true}, equippedSkin="FieldOlive", equippedAttachments={}, challengeStats={}}
     local data, loadError = PlayerStore:Load(player.UserId)
     if type(data) == "table" then
         coins.Value = math.max(0, tonumber(data.coins) or 0)
@@ -798,6 +808,13 @@ local function setupPlayer(player)
         profile.damageLevel = math.clamp(math.floor(tonumber(data.damageLevel) or 0), 0, MAX_DAMAGE_LEVEL)
         if type(data.class) == "string" and GameConfig.Classes[data.class] then profile.class = data.class end
         profile.droneRechargePerk = data.droneRechargePerk == true
+        for k,v in pairs(type(data.classPerks)=="table" and data.classPerks or {}) do if GameConfig.Classes[k] and type(v)=="table" then profile.classPerks[k]=v end end
+        for weaponName,items in pairs(type(data.attachments)=="table" and data.attachments or {}) do if WeaponConfig[weaponName] and type(items)=="table" then profile.attachments[weaponName]=items end end
+        for weaponName,items in pairs(type(data.weaponUpgrades)=="table" and data.weaponUpgrades or {}) do if WeaponConfig[weaponName] and type(items)=="table" then profile.weaponUpgrades[weaponName]=items end end
+        for skin,owned in pairs(type(data.ownedSkins)=="table" and data.ownedSkins or {}) do if ProgressionConfig.Skins[skin] and owned==true then profile.ownedSkins[skin]=true end end
+        if type(data.equippedSkin)=="string" and profile.ownedSkins[data.equippedSkin] then profile.equippedSkin=data.equippedSkin end
+        if type(data.equippedAttachments)=="table" then for weaponName,items in pairs(data.equippedAttachments) do if WeaponConfig[weaponName] and type(items)=="table" then profile.equippedAttachments[weaponName]=items end end end
+        if type(data.challengeStats)=="table" then profile.challengeStats=data.challengeStats end
     elseif loadError then
         warn("Zombie Survival load failed: " .. tostring(loadError))
     end
@@ -900,10 +917,12 @@ LobbyRemote.OnServerEvent:Connect(function(player, action)
         if not sessionLoadouts[player] then sessionLoadouts[player] = profiles[player] and profiles[player].equipped or DEFAULT_WEAPON end
         matchStats[player] = {kills=0, damage=0, waves=0}
         player:SetAttribute("InLobby", false)
+        player:SetAttribute("ChallengeUsedSupply",false)
         StateRemote:FireClient(player, {notice="Deployment approved. Survive the horde!"})
     elseif action == "Return" then
         if currentWave > 0 then StateRemote:FireClient(player, {notice="Headquarters access closes after Wave 1 begins"}); return end
         player:SetAttribute("InLobby", true)
+        player:SetAttribute("ChallengeMode",nil)
         stopDrone(player)
         StateRemote:FireClient(player, {notice="Returned to survivor headquarters"})
     end
@@ -946,6 +965,85 @@ ShopRemote.OnServerEvent:Connect(function(player, action, itemName)
         profile.damageLevel += 1
         profilePayload(player, "Damage upgraded")
         saveProfile(player)
+    end
+end)
+
+
+local function progressionLevel(xp) return math.floor(math.sqrt(math.max(0,tonumber(xp) or 0)/100))+1 end
+local function sendProgression(player,message)
+    local p=profiles[player]; if not p then return end
+    ProgressionRemote:FireClient(player,{profile=true,class=p.class,classLevel=progressionLevel((p.classXP or {})[p.class] or 0),
+        blueCoins=p.blueCoins or 0,classPerks=p.classPerks or {},attachments=p.attachments or {},
+        weaponUpgrades=p.weaponUpgrades or {},ownedSkins=p.ownedSkins or {},equippedSkin=p.equippedSkin or "FieldOlive",
+        equippedAttachments=p.equippedAttachments or {},weapon=p.equipped,challengeStats=p.challengeStats or {},
+        catalogue={ClassPerks=ProgressionConfig.ClassPerks,Attachments=ProgressionConfig.Attachments,
+        WeaponUpgrades=ProgressionConfig.WeaponUpgrades,Skins=ProgressionConfig.Skins,Challenges=ProgressionConfig.Challenges},message=message or ""})
+end
+local function getWeaponLevelForClass(p,className)
+    return progressionLevel(((p.classXP or {})[className]) or 0)
+end
+ProgressionRemote.OnServerEvent:Connect(function(player,action,a,b)
+    local p=profiles[player]; local stats=player:FindFirstChild("leaderstats")
+    if not p or not stats or type(action)~="string" then return end
+    if action=="Get" then sendProgression(player); return end
+    local coins=stats.Coins
+    if action=="UnlockPerk" then
+        local perkId=tostring(a or ""); local className=p.class
+        for _,perk in ipairs(ProgressionConfig.ClassPerks[className] or {}) do
+            if perk.Id==perkId then
+                local level=getWeaponLevelForClass(p,className)
+                if level<perk.Level then sendProgression(player,"Reach class level "..perk.Level.." to unlock this perk"); return end
+                p.classPerks[className]=p.classPerks[className] or {}
+                p.classPerks[className][perkId]=true; saveProfile(player); sendProgression(player,"Perk unlocked: "..perk.Name); return
+            end
+        end
+    elseif action=="BuyAttachment" or action=="EquipAttachment" then
+        local weaponName,attachmentId=tostring(a or ""),tostring(b or "")
+        if not WeaponConfig[weaponName] or not ProgressionConfig.Attachments[attachmentId] then return end
+        p.attachments[weaponName]=p.attachments[weaponName] or {}
+        if action=="BuyAttachment" then
+            local item=ProgressionConfig.Attachments[attachmentId]
+            if p.attachments[weaponName][attachmentId] then sendProgression(player,"Attachment already owned"); return end
+            if coins.Value<item.Cost then sendProgression(player,"Not enough Yellow Coins"); return end
+            coins.Value-=item.Cost; p.attachments[weaponName][attachmentId]=true
+        else
+            if not p.attachments[weaponName][attachmentId] then sendProgression(player,"Buy this attachment first"); return end
+            p.equippedAttachments[weaponName]=p.equippedAttachments[weaponName] or {}
+            p.equippedAttachments[weaponName][attachmentId]=not (p.equippedAttachments[weaponName][attachmentId]==true)
+        end
+        saveProfile(player); sendProgression(player,"Attachment updated"); return
+    elseif action=="UpgradeWeapon" then
+        local weaponName,upgradeId=tostring(a or ""),tostring(b or "")
+        local definition=ProgressionConfig.WeaponUpgrades[upgradeId]
+        if not WeaponConfig[weaponName] or not definition then return end
+        p.weaponUpgrades[weaponName]=p.weaponUpgrades[weaponName] or {}
+        local level=math.clamp(math.floor(tonumber(p.weaponUpgrades[weaponName][upgradeId]) or 0),0,definition.Max)
+        if level>=definition.Max then sendProgression(player,"Upgrade is at maximum"); return end
+        local cost=definition.BaseCost*(level+1)
+        if coins.Value<cost then sendProgression(player,"Not enough Yellow Coins"); return end
+        coins.Value-=cost; p.weaponUpgrades[weaponName][upgradeId]=level+1
+        saveProfile(player); sendProgression(player,definition.Name.." upgraded to "..(level+1)); return
+    elseif action=="BuySkin" or action=="EquipSkin" then
+        local skinId=tostring(a or ""); local skin=ProgressionConfig.Skins[skinId]
+        if not skin then return end
+        p.ownedSkins=p.ownedSkins or {FieldOlive=true}
+        if action=="BuySkin" then
+            if p.ownedSkins[skinId] then sendProgression(player,"Skin already owned"); return end
+            if coins.Value<skin.Cost then sendProgression(player,"Not enough Yellow Coins"); return end
+            coins.Value-=skin.Cost; p.ownedSkins[skinId]=true
+        else
+            if not p.ownedSkins[skinId] then sendProgression(player,"Skin is locked"); return end
+            p.equippedSkin=skinId
+        end
+        saveProfile(player); sendProgression(player,"Skin updated"); return
+    elseif action=="StartChallenge" then
+        local challengeId=tostring(a or "")
+        if not ProgressionConfig.Challenges[challengeId] then return end
+        if player:GetAttribute("InLobby")~=true or matchActive then sendProgression(player,"Start challenges from headquarters"); return end
+        player:SetAttribute("ChallengeMode",challengeId)
+        LobbyRemote:FireClient(player,{challengeReady=true,challenge=challengeId})
+        sendProgression(player,"Challenge selected: "..ProgressionConfig.Challenges[challengeId].Name)
+        return
     end
 end)
 
@@ -1164,7 +1262,14 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = {character}
-    local result = Workspace:Raycast(head.Position, direction.Unit * weapon.Range, params)
+    local upgrades=(profiles[player] and profiles[player].weaponUpgrades or {})[state.weapon] or {}
+    local attachments=(profiles[player] and profiles[player].equippedAttachments or {})[state.weapon] or {}
+    local damageScale=1+(tonumber(upgrades.Damage) or 0)*0.08
+    local rangeScale=1+(tonumber(upgrades.Range) or 0)*0.08
+    local rateScale=1-(tonumber(upgrades.Reload) or 0)*0.06
+    local attachmentRange,attachmentDamage,attachmentRate=1,1,1
+    for id,on in pairs(attachments) do if on and ProgressionConfig.Attachments[id] then local att=ProgressionConfig.Attachments[id]; attachmentRange*=att.Range or 1; attachmentDamage*=att.Damage or 1; attachmentRate*=att.FireRate or 1 end end
+    local result = Workspace:Raycast(head.Position, direction.Unit * weapon.Range * rangeScale * attachmentRange, params)
     local tracerEnd = result and result.Position or (head.Position + direction.Unit * weapon.Range)
     EffectsRemote:FireAllClients({kind="bullet",from=head.Position,to=tracerEnd})
     if result then
@@ -1180,10 +1285,13 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
             local classData = profile and GameConfig.Classes[profile.class] or GameConfig.Classes.Assault
             local classMultiplier = classData and classData.DamageMultiplier or 1
             local boost = state.damageBoostUntil and os.clock() < state.damageBoostUntil and 1.5 or 1
-            local dealt = math.min(targetHumanoid.Health, WeaponService.CalculateDamage(weapon, level, classMultiplier, boost))
+            local perks=(profile and profile.classPerks and profile.classPerks[profile.class]) or {}
+            local perkScale=(perks.DeadEye and 1.08 or 1)*(perks.CombatDrill and 1.05 or 1)*(perks.Veteran and 1.10 or 1)*(perks.Warrior and 1.08 or 1)
+            local dealt = math.min(targetHumanoid.Health, WeaponService.CalculateDamage(weapon, level, classMultiplier, boost) * damageScale * attachmentDamage * perkScale)
             targetHumanoid:TakeDamage(dealt)
             if matchStats[player] then matchStats[player].damage += dealt end
             EffectsRemote:FireAllClients({kind="blood",position=result.Position})
+            EffectsRemote:FireClient(player,{kind="hitmarker",headshot=result.Instance.Name=="Head",killed=targetHumanoid.Health<=0})
         end
     end
     StateRemote:FireClient(player, {ammo = state.ammo, reserve = state.reserve})
@@ -1249,6 +1357,15 @@ task.spawn(function()
                         local run = matchStats[player] or {kills=0, damage=0, waves=MAX_MATCH_WAVES}
                         if profile and state and stats then
                             local earnedCoins = 100 + run.kills * 3 + run.waves * 20
+                            local blueReward=0
+                            local challengeId=player:GetAttribute("ChallengeMode")
+                            if challengeId and ProgressionConfig.Challenges[challengeId] then
+                                local valid=challengeId=="LastStand" and player.Character and player.Character:FindFirstChildOfClass("Humanoid") and player.Character:FindFirstChildOfClass("Humanoid").Health>=player.Character:FindFirstChildOfClass("Humanoid").MaxHealth*0.75
+                                    or challengeId=="HeadHunter" and run.kills>=20
+                                    or challengeId=="NoSupply" and (player:GetAttribute("ChallengeUsedSupply")~=true)
+                                if valid then blueReward=ProgressionConfig.Challenges[challengeId].Reward; profile.blueCoins=(profile.blueCoins or 0)+blueReward end
+                                player:SetAttribute("ChallengeMode",nil); player:SetAttribute("ChallengeUsedSupply",false)
+                            end
                             stats.Coins.Value += earnedCoins
                             local className = profile.class or "Assault"
                             profile.classXP[className] = (profile.classXP[className] or 0) + run.kills * 2
@@ -1263,7 +1380,7 @@ task.spawn(function()
                             updateCharacterAppearance(player)
                             StateRemote:FireClient(player,{matchResults=true, waves=run.waves, kills=run.kills,
                                 classXP=profile.classXP[className], weaponXP=profile.weaponXP[usedWeapon],
-                                coins=earnedCoins, blueCoins=0, notice="SWARM RUSH COMPLETE • Field loot returned"})
+                                coins=earnedCoins, blueCoins=blueReward, notice="SWARM RUSH COMPLETE • Field loot returned"})
                             profilePayload(player,"Match rewards saved")
                             saveProfile(player)
                         end
