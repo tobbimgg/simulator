@@ -23,6 +23,12 @@ return {
     BossReward = 150,
     MissionKillTarget = 10,
     MissionReward = 100,
+    Classes = {
+        Assault = {DisplayName="Assault", Description="Weapon damage +10%", DamageMultiplier=1.10, WalkSpeed=16, Skill="Combat Focus"},
+        Medic = {DisplayName="Medic", Description="Heal yourself for 45 HP", DamageMultiplier=1, WalkSpeed=16, Skill="First Aid"},
+        Scout = {DisplayName="Scout", Description="Temporary sprint", DamageMultiplier=1, WalkSpeed=19, Skill="Sprint"},
+        Engineer = {DisplayName="Engineer", Description="Restore reserve ammo", DamageMultiplier=1, WalkSpeed=16, Skill="Ammo Supply"},
+    },
     ZombieTypes = {
         Walker = {HealthMultiplier=1, WalkSpeed=10, Damage=12, Color=Color3.fromRGB(82,105,73), HeadColor=Color3.fromRGB(128,151,105)},
         Runner = {HealthMultiplier=0.65, WalkSpeed=19, Damage=9, Color=Color3.fromRGB(145,92,65), HeadColor=Color3.fromRGB(190,125,88)},
