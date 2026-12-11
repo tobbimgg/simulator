@@ -332,12 +332,12 @@ local function buildMap()
     createEquipmentBag(map,Vector3.new(-65,2,45))
     createEquipmentBag(map,Vector3.new(95,2,70))
     createEquipmentBag(map,Vector3.new(155,2,-45))
-    local station=part(map,"HordeSupplyStation",Vector3.new(6,4,4),Vector3.new(0,2,-12),Color3.fromRGB(45,115,85),Enum.Material.Metal)
+    local station=part(map,"HordeSupplyStation",Vector3.new(6,4,4),GameConfig.HordeSupplyStationPosition or Vector3.new(0,2,-12),Color3.fromRGB(45,115,85),Enum.Material.Metal)
     local stationPrompt=Instance.new("ProximityPrompt"); stationPrompt.ActionText="Open Supply Store"; stationPrompt.ObjectText="Horde Supply Station"
     stationPrompt.KeyboardKeyCode=Enum.KeyCode.E; stationPrompt.HoldDuration=0.4; stationPrompt.MaxActivationDistance=10; stationPrompt.RequiresLineOfSight=false; stationPrompt.Parent=station
     stationPrompt.Triggered:Connect(function(player)
         local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-        if root and (root.Position-station.Position).Magnitude<=13 then StateRemote:FireClient(player,{openHordeShop=true,supplies=player:GetAttribute("Supplies") or 0}) end
+        if root and (root.Position-station.Position).Magnitude<=(GameConfig.HordeSupplyStationRadius or 16) then StateRemote:FireClient(player,{openHordeShop=true,supplies=player:GetAttribute("Supplies") or 0,droneClass=profiles[player] and profiles[player].class=="Dronemaster"}) end
     end)
     local spawn = Workspace:FindFirstChildOfClass("SpawnLocation") or Instance.new("SpawnLocation")
     spawn.Name = "SurvivorSpawn"
@@ -878,7 +878,8 @@ local function launchDrone(player)
     local charges=player:GetAttribute("DroneCharges") or 0
     if charges<=0 then droneStatus(player,"Drone battery empty. Find an Equipment Bag or buy a charge."); return end
     local character=player.Character; local root=character and character:FindFirstChild("HumanoidRootPart"); if not root then return end
-    stopDrone(player); player:SetAttribute("DroneCharges",charges-1)
+    if activeDrones[player] then StateRemote:FireClient(player,{notice="Drone is already deployed"}); return end
+    player:SetAttribute("DroneCharges",charges-1)
     local drone=Instance.new("Part"); drone.Name="DefenseDrone_"..player.UserId; drone.Shape=Enum.PartType.Ball; drone.Size=Vector3.new(2,1,2)
     drone.Material=Enum.Material.Metal; drone.Color=Color3.fromRGB(65,190,145); drone.Anchored=true; drone.CanCollide=false; drone.Position=root.Position+Vector3.new(0,5,0); drone.Parent=Workspace
     local light=Instance.new("PointLight"); light.Color=drone.Color; light.Range=12; light.Brightness=1.5; light.Parent=drone
@@ -903,8 +904,9 @@ local function launchDrone(player)
                     lastShot=os.clock(); local origin=drone.Position; local params=RaycastParams.new(); params.FilterType=Enum.RaycastFilterType.Exclude; params.FilterDescendantsInstances={drone,targetCharacter}
                     local hit=Workspace:Raycast(origin,nearestRoot.Position-origin,params)
                     if hit and hit.Instance:IsDescendantOf(nearest) then
+                        ammo-=1
                         local creator=nearestHumanoid:FindFirstChild("creator") or Instance.new("ObjectValue"); creator.Name="creator"; creator.Value=player; creator.Parent=nearestHumanoid
-                        nearestHumanoid:TakeDamage(18); ammo-=1; EffectsRemote:FireAllClients({kind="bullet",from=origin,to=hit.Position})
+                        nearestHumanoid:TakeDamage(18); EffectsRemote:FireAllClients({kind="bullet",from=origin,to=hit.Position})
                         if nearestHumanoid.Health>0 then EffectsRemote:FireAllClients({kind="blood",position=hit.Position}) end
                         StateRemote:FireClient(player,{droneAmmo=ammo})
                     end
@@ -915,24 +917,71 @@ local function launchDrone(player)
         if activeDrones[player]==record then stopDrone(player); droneStatus(player,ammo<=0 and "Drone ammo depleted" or "Drone returned") end
     end)
 end
+local function isNearHordeSupplyStation(player)
+    local character=player.Character
+    local root=character and character:FindFirstChild("HumanoidRootPart")
+    local stationPosition=GameConfig.HordeSupplyStationPosition or Vector3.new(0,2,-12)
+    local radius=GameConfig.HordeSupplyStationRadius or 16
+    return root~=nil and (root.Position-stationPosition).Magnitude<=radius
+end
+
 DroneRemote.OnServerEvent:Connect(function(player,action,targetUserId)
-    local profile=profiles[player]; if not profile or profile.class~="Dronemaster" then return end
-    if action=="Activate" then launchDrone(player)
+    local profile=profiles[player]
+    if not profile then return end
+    if action=="Activate" then
+        if profile.class~="Dronemaster" then StateRemote:FireClient(player,{notice="Only Dronemaster can deploy the drone"}); return end
+        launchDrone(player)
     elseif action=="Target" then
-        if type(targetUserId)~="number" then return end
-        local target=Players:GetPlayerByUserId(targetUserId); if not target or target.Parent~=Players then return end
-        player:SetAttribute("DroneTargetUserId",target.UserId); droneStatus(player,"Drone assigned to "..target.DisplayName)
-    elseif action=="BuyPerk" then
-        if profile.droneRechargePerk then droneStatus(player,"Auto-Recharge perk already unlocked"); return end
-        local supplies=player:GetAttribute("Supplies") or 0; local cost=GameConfig.DroneRechargePerkCost or 40
-        if supplies<cost then droneStatus(player,"Need "..cost.." Supplies to unlock Auto-Recharge"); return end
-        player:SetAttribute("Supplies",supplies-cost); profile.droneRechargePerk=true; saveProfile(player)
-        player:SetAttribute("DroneNextRecharge",os.clock()+(GameConfig.DroneAutoRechargeSeconds or 90)); droneStatus(player,"Auto-Recharge perk unlocked")
-    elseif action=="BuyCharge" then
-        local charges=player:GetAttribute("DroneCharges") or 0; if charges>=(GameConfig.DroneMaxCharges or 2) then droneStatus(player,"Drone battery is full"); return end
-        local supplies=player:GetAttribute("Supplies") or 0; local cost=GameConfig.DroneChargeCost or 10
-        if supplies<cost then droneStatus(player,"Need "..cost.." Supplies for a Drone charge"); return end
-        player:SetAttribute("Supplies",supplies-cost); player:SetAttribute("DroneCharges",charges+1); droneStatus(player,"Purchased 1 Drone charge")
+        if profile.class~="Dronemaster" or type(targetUserId)~="number" then return end
+        local target=Players:GetPlayerByUserId(targetUserId)
+        if not target or target.Parent~=Players then return end
+        player:SetAttribute("DroneTargetUserId",target.UserId)
+        droneStatus(player,"Drone assigned to "..target.DisplayName)
+    elseif action=="BuyAmmo" or action=="BuyHeal" or action=="BuyPerk" or action=="BuyCharge" then
+        if not isNearHordeSupplyStation(player) then StateRemote:FireClient(player,{notice="Move closer to the Horde Supply Station"}); return end
+        local supplies=player:GetAttribute("Supplies") or 0
+        if action=="BuyAmmo" then
+            local state=combatState[player]
+            local weapon=state and weaponData(player)
+            local cost=GameConfig.HordeAmmoCost or 5
+            if not state or not weapon then return end
+            if supplies<cost then droneStatus(player,"Need "..cost.." Supplies for ammo"); return end
+            player:SetAttribute("Supplies",supplies-cost)
+            state.ammo=weapon.MagazineSize
+            state.reserve=math.min(weapon.StartingReserve*2,math.max(state.reserve,weapon.StartingReserve))
+            state.reloading=false
+            StateRemote:FireClient(player,{ammo=state.ammo,reserve=state.reserve})
+            droneStatus(player,"Ammo restocked")
+        elseif action=="BuyHeal" then
+            local character=player.Character
+            local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+            local cost=GameConfig.HordeHealCost or 10
+            if not humanoid or humanoid.Health<=0 then return end
+            if humanoid.Health>=humanoid.MaxHealth then droneStatus(player,"Health is already full"); return end
+            if supplies<cost then droneStatus(player,"Need "..cost.." Supplies for medical kit"); return end
+            player:SetAttribute("Supplies",supplies-cost)
+            humanoid.Health=math.min(humanoid.MaxHealth,humanoid.Health+50)
+            droneStatus(player,"Medical kit used: +50 HP")
+        elseif action=="BuyPerk" then
+            if profile.class~="Dronemaster" then StateRemote:FireClient(player,{notice="Auto-Recharge is a Dronemaster perk"}); return end
+            if profile.droneRechargePerk then droneStatus(player,"Auto-Recharge perk already unlocked"); return end
+            local cost=GameConfig.DroneRechargePerkCost or 40
+            if supplies<cost then droneStatus(player,"Need "..cost.." Supplies to unlock Auto-Recharge"); return end
+            player:SetAttribute("Supplies",supplies-cost)
+            profile.droneRechargePerk=true
+            saveProfile(player)
+            player:SetAttribute("DroneNextRecharge",os.clock()+(GameConfig.DroneAutoRechargeSeconds or 90))
+            droneStatus(player,"Auto-Recharge perk unlocked")
+        elseif action=="BuyCharge" then
+            if profile.class~="Dronemaster" then StateRemote:FireClient(player,{notice="Drone charges are for Dronemaster"}); return end
+            local charges=player:GetAttribute("DroneCharges") or 0
+            if charges>=(GameConfig.DroneMaxCharges or 2) then droneStatus(player,"Drone battery is full"); return end
+            local cost=GameConfig.DroneChargeCost or 10
+            if supplies<cost then droneStatus(player,"Need "..cost.." Supplies for a Drone charge"); return end
+            player:SetAttribute("Supplies",supplies-cost)
+            player:SetAttribute("DroneCharges",charges+1)
+            droneStatus(player,"Purchased 1 Drone charge")
+        end
     end
 end)
 ClassRemote.OnServerEvent:Connect(function(player, action, className)
@@ -941,6 +990,7 @@ ClassRemote.OnServerEvent:Connect(function(player, action, className)
     if action == "Select" then
         if currentWave>0 then StateRemote:FireClient(player,{notice="Class selection locks after Wave 1"}); return end
         if type(className) ~= "string" or not GameConfig.Classes[className] then return end
+        if profile.class=="Dronemaster" and className~="Dronemaster" then stopDrone(player) end
         profile.class = className
         local character = player.Character
         local humanoid = character and character:FindFirstChildOfClass("Humanoid")
