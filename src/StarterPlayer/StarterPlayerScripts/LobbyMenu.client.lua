@@ -401,13 +401,22 @@ end)
 ShopRemote.OnClientEvent:Connect(function(data)
     if type(data) ~= "table" or data.profile ~= true then return end
     currentProfile = data
-    playerStats.Text = "SURVIVOR   •   "..tostring(data.coins or 0).." COINS   •   "..tostring(data.kills or 0).." KILLS"
+    playerStats.Text = "SURVIVOR   •   "..tostring(data.coins or 0).." YELLOW   •   "..tostring(data.blueCoins or 0).." BLUE   •   "..tostring(data.kills or 0).." KILLS"
     armoryCoins.Text = "COINS: "..tostring(data.coins or 0)
     if activePage == "ARMORY" then renderArmory() end
-    upgradeInfo.Text = "DAMAGE LEVEL "..tostring(data.damageLevel or 0).." / "..tostring(data.maxDamageLevel or 5).."   •   CLASS: "..string.upper(data.class or "ASSAULT")
+    upgradeInfo.Text = "DAMAGE "..tostring(data.damageLevel or 0).."/"..tostring(data.maxDamageLevel or 5).."  •  "..string.upper(data.class or "ASSAULT").." LV."..tostring(data.classLevel or 1).."  •  CLASS XP "..tostring((data.classXP or {})[data.class or "Assault"] or 0).."  •  WEAPON LV."..tostring(data.weaponLevel or 1).."  •  WEAPON XP "..tostring((data.weaponXP or {})[data.equipped or "Rifle"] or 0)
 end)
 StateRemote.OnClientEvent:Connect(function(data)
     if type(data) ~= "table" then return end
+    if data.matchResults then
+        missionText.Text = "SWARM RUSH COMPLETE\nWaves: "..tostring(data.waves or 0).."  •  Kills: "..tostring(data.kills or 0)
+            .."\n\nRewards: +"..tostring(data.coins or 0).." Yellow Coins\nClass XP: "..tostring(data.classXP or 0)
+            .."\nWeapon XP: "..tostring(data.weaponXP or 0).."\nBlue Coins: +"..tostring(data.blueCoins or 0)
+        root.Visible = true
+        returnButton.Visible = false
+        ShopRemote:FireServer("Get")
+        return
+    end
     if data.wave and data.wave > 0 then returnButton.Visible = false end
     if data.mission then
         local m=data.mission
