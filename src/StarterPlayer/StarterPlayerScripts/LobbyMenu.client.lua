@@ -32,6 +32,12 @@ gui.ResetOnSpawn = false
 gui.DisplayOrder = 1000
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
+player:GetAttributeChangedSignal("InLobby"):Connect(function()
+    gui.Enabled = player:GetAttribute("InLobby") == true
+end)
+task.defer(function()
+    if player:GetAttribute("InLobby") == false then gui.Enabled = false end
+end)
 
 local scale = Instance.new("UIScale")
 scale.Parent = gui
