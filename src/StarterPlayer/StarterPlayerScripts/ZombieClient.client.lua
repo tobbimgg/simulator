@@ -173,7 +173,21 @@ settingsToggle.Activated:Connect(function() settingsPanel.Visible=not settingsPa
 closeSettings.Activated:Connect(function() settingsPanel.Visible=false end)
 superLowQuality.Activated:Connect(function() setQuality("SuperLow") end)
 lowQuality.Activated:Connect(function() setQuality("Low") end)
-mediumQuality.Activated:Connect(function() setQuality("Medium") end)
+mediumQuality.Activated:Connect(function() local graphicsControl = player:WaitForChild("PlayerGui"):FindFirstChild("ZombieGraphicsControl") or Instance.new("BindableEvent")
+graphicsControl.Name = "ZombieGraphicsControl"
+graphicsControl.Parent = player:WaitForChild("PlayerGui")
+graphicsControl.Event:Connect(function(action, value)
+    if action == "Quality" and (value == "SuperLow" or value == "Low" or value == "Medium" or value == "High") then
+        setQuality(value)
+    elseif action == "BulletEffects" then
+        graphics.bullet = value == true; applyGraphics()
+    elseif action == "BloodEffects" then
+        graphics.blood = value == true; applyGraphics()
+    elseif action == "Shadows" then
+        graphics.shadows = value == true; applyGraphics()
+    end
+end)
+setQuality("Medium") end)
 highQuality.Activated:Connect(function() setQuality("High") end)
 bulletToggle.Activated:Connect(function() graphics.bullet=not graphics.bullet; applyGraphics() end)
 bloodToggle.Activated:Connect(function() graphics.blood=not graphics.blood; applyGraphics() end)
