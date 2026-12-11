@@ -1,39 +1,37 @@
 # Zombie Survival
 
-A mobile-friendly Roblox third-person co-op zombie survival prototype for 1-6 players.
+Roblox third-person co-op zombie survival prototype for 1-6 players, designed around simple Roblox parts and mobile controls.
 
-## V1 prototype
-- Procedural low-poly abandoned city blockout.
-- Third-person Roblox camera and default character movement.
-- Server-authoritative starter pistol, raycast damage, ammo and reload.
-- Touch-friendly FIRE and RELOAD controls.
-- Blocky zombie NPCs with chase/attack behavior and escalating waves.
-- Coins and kill counters.
+## V1 features
+- Procedural low-poly abandoned city map.
+- Third-person camera.
+- Starter rifle with server-side fire-rate and hit validation.
+- Touch-friendly FIRE and RELOAD buttons.
+- Zombie waves, basic chase/attack AI, escalating health and speed.
+- Kills and Coins leaderstats.
 
 ## Project structure
 ```
 src/
-├── ServerScriptService/
-│   ├── MapBuilder.server.lua
-│   ├── PlayerStats.server.lua
-│   ├── WeaponServer.server.lua
-│   └── ZombieWaves.server.lua
-├── StarterPlayer/StarterPlayerScripts/MobileCombat.client.lua
-└── ReplicatedStorage/Modules/WeaponConfig.lua
+├── ReplicatedStorage/Modules/
+│   ├── GameConfig.lua
+│   └── WeaponConfig.lua
+├── ServerScriptService/ZombieSurvival.server.lua
+└── StarterPlayer/StarterPlayerScripts/ZombieClient.client.lua
 docs/INSTALL.md
 ```
 
-## Setup
-Follow [docs/INSTALL.md](docs/INSTALL.md) to import scripts into Roblox Studio.
+## Installation
+Follow [docs/INSTALL.md](docs/INSTALL.md) to place each script in Roblox Studio.
 
 ## Android limitation
-Roblox Studio has no official Android version. Android is suitable for editing this repository; testing and publishing require Studio on Windows/macOS, locally or through a remote computer.
+Roblox Studio has no official Android app. Android can be used to edit the GitHub repository, but testing and publishing require Roblox Studio on Windows or macOS, locally or through a remote computer.
 
 ## Roadmap
-- V1: combat, zombie waves, city blockout and mobile HUD.
-- V2: weapon upgrades, multiple weapons, player progression and persistence.
-- V3: special zombie types, pathfinding, animations and boss encounters.
-- V4: missions, objectives, supply drops and additional maps.
-- V5: mobile optimization and co-op playtesting.
+- V1: city blockout, third-person combat, mobile HUD and zombie waves.
+- V2: weapon upgrades, additional weapons, player progression and saved data.
+- V3: special zombie classes, pathfinding, animations and boss encounters.
+- V4: campaign missions, objectives, supply drops and more maps.
+- V5: performance optimization and co-op playtesting.
 
-Inspired by co-op zombie survival games; no proprietary game assets or maps are copied.
+Inspired by co-op zombie survival games. No proprietary maps, models, or other game assets are copied.
