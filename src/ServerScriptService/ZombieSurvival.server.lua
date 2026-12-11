@@ -435,11 +435,13 @@ local function buildMap()
         part(map,"BaseGround",Vector3.new(520,2,520),Vector3.new(0,-1,0),Color3.fromRGB(76,82,70),Enum.Material.Grass)
         part(map,"Runway",Vector3.new(42,0.25,390),Vector3.new(0,0.15,0),Color3.fromRGB(45,48,48),Enum.Material.Asphalt)
         part(map,"Taxiway",Vector3.new(390,0.25,28),Vector3.new(0,0.17,0),Color3.fromRGB(45,48,48),Enum.Material.Asphalt)
+        -- Zombie entry lanes are deliberately OUTSIDE the base perimeter.
         createZombieSpawnPoints(map,{
-            Vector3.new(-190,2,-165),Vector3.new(190,2,-165),
-            Vector3.new(-190,2,165),Vector3.new(190,2,165),
-            Vector3.new(-150,2,0),Vector3.new(150,2,0),
-            Vector3.new(0,2,-205),Vector3.new(0,2,205),
+            Vector3.new(-255,2,-175),Vector3.new(255,2,-175),
+            Vector3.new(-255,2,175),Vector3.new(255,2,175),
+            Vector3.new(-255,2,0),Vector3.new(255,2,0),
+            Vector3.new(-120,2,-255),Vector3.new(120,2,-255),
+            Vector3.new(-120,2,255),Vector3.new(120,2,255),
         })
         -- Continuous perimeter with a wide vehicle gate on the south side.
         for _,spec in ipairs({
@@ -497,6 +499,7 @@ local function buildMap()
     part(map, "Ground", Vector3.new(480,2,480), Vector3.new(0,-1,0), Color3.fromRGB(72,83,70), Enum.Material.Grass)
     part(map, "MainRoad", Vector3.new(34,0.3,480), Vector3.new(0,0.15,0), Color3.fromRGB(42,44,46), Enum.Material.Asphalt)
     part(map, "CrossRoad", Vector3.new(480,0.3,30), Vector3.new(0,0.17,0), Color3.fromRGB(42,44,46), Enum.Material.Asphalt)
+    -- The city safe camp is a 54x54 stud defensive pocket; all lanes stay well outside it.
     createZombieSpawnPoints(map,{
         Vector3.new(-185,2,-185),Vector3.new(185,2,-185),
         Vector3.new(-185,2,185),Vector3.new(185,2,185),
@@ -598,6 +601,40 @@ local function buildMap()
     spawn.Parent = Workspace
 end
 
+local function isOutsideDefenseZone(position)
+    local map=Workspace:FindFirstChild("ZombieMilitaryMap")
+    if map then
+        -- The playable base lies inside the perimeter walls at roughly +/-246 studs.
+        return math.abs(position.X)>248 or math.abs(position.Z)>248
+    end
+    -- City Ruins safe camp: keep all spawns at least 55 studs from its center.
+    return Vector3.new(position.X-GameConfig.PlayerSpawn.X,0,position.Z-GameConfig.PlayerSpawn.Z).Magnitude>=55
+end
+
+local function getOutsideSpawnPosition(preferredPosition)
+    if isOutsideDefenseZone(preferredPosition) then return preferredPosition end
+    local map=Workspace:FindFirstChild("ZombieMilitaryMap") or Workspace:FindFirstChild("ZombieCityMap")
+    local folder=map and map:FindFirstChild("ZombieSpawnPoints")
+    local markers=folder and folder:GetChildren() or {}
+    local valid={}
+    for _,marker in ipairs(markers) do
+        if marker:IsA("BasePart") and isOutsideDefenseZone(marker.Position) then
+            table.insert(valid,marker.Position)
+        end
+    end
+    if #valid>0 then return valid[math.random(1,#valid)] end
+    if Workspace:FindFirstChild("ZombieMilitaryMap") then
+        local direction=Vector3.new(preferredPosition.X,0,preferredPosition.Z)
+        if direction.Magnitude<1 then direction=Vector3.new(1,0,0) end
+        direction=direction.Unit
+        local scale=258/math.max(math.abs(direction.X),math.abs(direction.Z),0.001)
+        return Vector3.new(direction.X*scale,2,direction.Z*scale)
+    end
+    local direction=Vector3.new(preferredPosition.X-GameConfig.PlayerSpawn.X,0,preferredPosition.Z-GameConfig.PlayerSpawn.Z)
+    if direction.Magnitude<1 then direction=Vector3.new(1,0,0) end
+    return GameConfig.PlayerSpawn+direction.Unit*105
+end
+
 local function sendState()
     StateRemote:FireAllClients({
         wave = currentWave,
@@ -609,6 +646,8 @@ local function sendState()
 end
 
 local function makeZombie(position, wave, zombieType)
+    -- Final server-side guard: no zombie creation is allowed inside the defense zone.
+    position=getOutsideSpawnPosition(position)
     zombieType = zombieType or "Walker"
     local variant = GameConfig.ZombieTypes[zombieType] or GameConfig.ZombieTypes.Walker
     local pool = zombiePool[zombieType] or {}; zombiePool[zombieType] = pool
@@ -914,13 +953,13 @@ local function spawnWave(wave)
                     local targetRoot=target and target:FindFirstChild("HumanoidRootPart")
                     if targetRoot then nearest=math.min(nearest,(targetRoot.Position-marker.Position).Magnitude) end
                 end
-                if nearest>=65 and nearest<=190 then table.insert(candidates,marker.Position) end
+                if isOutsideDefenseZone(marker.Position) and nearest>=65 and nearest<=340 then table.insert(candidates,marker.Position) end
             end
         end
         if #candidates>0 then return candidates[math.random(1,#candidates)] end
         local angle=math.atan2(fallbackSector.Y,fallbackSector.X)+math.rad(math.random(-35,35))
         local distance=GameConfig.ZombieSpawnRadius+math.random(0,24)
-        return fallbackCenter+Vector3.new(math.cos(angle)*distance,0,math.sin(angle)*distance)
+        return getOutsideSpawnPosition(fallbackCenter+Vector3.new(math.cos(angle)*distance,0,math.sin(angle)*distance))
     end
     local spawnSectors = {
         Vector2.new(-1, -1), Vector2.new(1, -1),
