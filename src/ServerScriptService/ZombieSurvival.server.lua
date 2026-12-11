@@ -1038,6 +1038,7 @@ ProgressionRemote.OnServerEvent:Connect(function(player,action,a,b)
             if not p.ownedSkins[skinId] then sendProgression(player,"Skin is locked"); return end
             p.equippedSkin=skinId
         end
+        updateCharacterAppearance(player)
         saveProfile(player); sendProgression(player,"Skin updated"); return
     elseif action=="StartChallenge" then
         local challengeId=tostring(a or "")
@@ -1272,9 +1273,8 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
     params.FilterDescendantsInstances = {character}
     local damageScale=1+(tonumber(upgrades.Damage) or 0)*0.08
     local rangeScale=1+(tonumber(upgrades.Range) or 0)*0.08
-    local rateScale=1-(tonumber(upgrades.Reload) or 0)*0.06
-    local attachmentRange,attachmentDamage,attachmentRate=1,1,1
-    for id,on in pairs(attachments) do if on and ProgressionConfig.Attachments[id] then local att=ProgressionConfig.Attachments[id]; attachmentRange*=att.Range or 1; attachmentDamage*=att.Damage or 1; attachmentRate*=att.FireRate or 1 end end
+    local attachmentRange,attachmentDamage=1,1
+    for id,on in pairs(attachments) do if on and ProgressionConfig.Attachments[id] then local att=ProgressionConfig.Attachments[id]; attachmentRange*=att.Range or 1; attachmentDamage*=att.Damage or 1 end end
     local result = Workspace:Raycast(head.Position, direction.Unit * weapon.Range * rangeScale * attachmentRange, params)
     local tracerEnd = result and result.Position or (head.Position + direction.Unit * weapon.Range)
     EffectsRemote:FireAllClients({kind="bullet",from=head.Position,to=tracerEnd})
@@ -1306,7 +1306,14 @@ end)
 ReloadRemote.OnServerEvent:Connect(function(player)
     local state = combatState[player]
     local weapon = weaponData(player)
-    if not state or state.reloading or state.ammo >= weapon.MagazineSize or state.reserve <= 0 then return end
+    if not state or state.reloading or state.reserve <= 0 then return end
+    local p=profiles[player]
+    local upgrades=p and p.weaponUpgrades and p.weaponUpgrades[state.weapon] or {}
+    local attachments=p and p.equippedAttachments and p.equippedAttachments[state.weapon] or {}
+    local magazineScale=1+(tonumber(upgrades.Magazine) or 0)*0.12
+    if attachments.Magazine then magazineScale*=ProgressionConfig.Attachments.Magazine.Magazine or 1 end
+    local capacity=math.floor(weapon.MagazineSize*magazineScale)
+    if state.ammo>=capacity then return end
     state.reloading = true
     StateRemote:FireClient(player, {reloading = true, ammo = state.ammo, reserve = state.reserve})
     local profile=profiles[player]
