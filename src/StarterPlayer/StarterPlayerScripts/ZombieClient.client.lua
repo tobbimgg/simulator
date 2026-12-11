@@ -375,7 +375,7 @@ if pcMode then
         end
         if processed or not combatActive then return end
         if input.UserInputType==Enum.UserInputType.MouseButton1 then startFire()
-        elseif input.UserInputType==keybinds.Aim then setAim(true)
+        elseif input.UserInputType==keybinds.Aim or input.KeyCode==keybinds.Aim then setAim(true)
         elseif input.KeyCode==keybinds.Reload then ReloadRemote:FireServer()
         elseif input.KeyCode==keybinds.Melee then utilityRemote:FireServer("Melee")
         elseif input.KeyCode==keybinds.Skill then ClassRemote:FireServer("Skill")
@@ -391,7 +391,7 @@ if pcMode then
     end)
     UserInputService.InputEnded:Connect(function(input)
         if input.UserInputType==Enum.UserInputType.MouseButton1 then stopFire()
-        elseif input.UserInputType==keybinds.Aim then setAim(false) end
+        elseif input.UserInputType==keybinds.Aim or input.KeyCode==keybinds.Aim then setAim(false) end
     end)
 else
     UserInputService.InputBegan:Connect(function(input,processed)
