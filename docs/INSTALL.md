@@ -1,35 +1,32 @@
-# Cài đặt Zombie Survival trong Roblox Studio
+# Zombie Survival - Android-friendly setup
 
-> Repository chứa source code. Để chạy game, cần import các Script/ModuleScript vào một Roblox place trong Roblox Studio trên Windows hoặc macOS. Android có thể dùng để xem/chỉnh sửa tệp GitHub, nhưng không chạy Roblox Studio chính thức.
+Roblox Studio has no official Android app. Use your Android phone to edit this GitHub repository, but import, test and publish with Roblox Studio on Windows/macOS (locally or through a remote computer). Avoid unofficial Studio APKs.
 
-## 1. Tạo cấu trúc trong Explorer
+## V1 installation
 
-- **ReplicatedStorage**
-  - Folder: `Modules`
-    - ModuleScript: `GameConfig` — dán `src/ReplicatedStorage/Modules/GameConfig.lua`
-    - ModuleScript: `WeaponConfig` — dán `src/ReplicatedStorage/Modules/WeaponConfig.lua`
-- **ServerScriptService**
-  - Script: `ZombieSurvival` — dán `src/ServerScriptService/ZombieSurvival.server.lua`
-- **StarterPlayer > StarterPlayerScripts**
-  - LocalScript: `ZombieClient` — dán `src/StarterPlayer/StarterPlayerScripts/ZombieClient.client.lua`
+Create a new Baseplate experience in Roblox Studio. Add these scripts in Explorer, matching the type and destination:
 
-Server tự tạo RemoteEvents, HUD và bản đồ khi chạy.
+| Repository path | Studio destination | Type |
+|---|---|---|
+| `src/ServerScriptService/MapBuilder.server.lua` | ServerScriptService | Script |
+| `src/ServerScriptService/PlayerStats.server.lua` | ServerScriptService | Script |
+| `src/ServerScriptService/WeaponServer.server.lua` | ServerScriptService | Script |
+| `src/ServerScriptService/ZombieWaves.server.lua` | ServerScriptService | Script |
+| `src/StarterPlayer/StarterPlayerScripts/MobileCombat.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
+| `src/ReplicatedStorage/Modules/WeaponConfig.lua` | ReplicatedStorage > Modules | ModuleScript |
 
-## 2. Chạy thử
-1. Mở Roblox Studio, tạo một Baseplate.
-2. Tạo đúng cấu trúc ở trên và dán source vào từng đối tượng.
-3. Chọn Test → Start với 1–2 clients.
-4. Kiểm tra Output để xem lỗi trước khi publish.
+Create the `Modules` Folder under ReplicatedStorage if it does not exist. Paste each repository file into its matching script. MapBuilder generates a simple city automatically. The zombie wave script generates basic NPCs during play.
 
-## 3. Điều khiển
-- Di chuyển: joystick mặc định của Roblox.
-- Bắn: nút BẮN trên màn hình; trên PC dùng chuột trái.
-- Nạp đạn: nút NẠP; trên PC dùng phím R.
-- Camera: góc nhìn thứ ba mặc định, có thể zoom.
+## Controls
+- Mobile: tap FIRE to shoot; tap RELOAD to reload. Use Roblox's default thumbstick and third-person camera.
+- PC testing: left mouse button to shoot; R to reload.
 
-## 4. Giới hạn prototype
-- Zombie hiện là NPC hình khối đơn giản, chưa có animation.
-- AI dùng Humanoid:MoveTo; chướng ngại vật phức tạp có thể khiến zombie bị kẹt.
-- Wave, ammo và damage do server xử lý; chưa có lưu dữ liệu, lobby hoặc matchmaking.
-- Đặt Max Players = 6 trong Game Settings.
-- Chưa được Studio kiểm thử trong phiên này. Hãy kiểm tra trước khi phát hành.
+## Experience settings
+- Set the maximum player count to 6 in the experience settings.
+- Test multiplayer with Studio's multi-client test.
+- Test on a low-end phone with low graphics quality before publishing.
+
+## V1 scope and limitations
+V1 includes a blockout city, starter pistol, ammo/reload HUD, raycast damage, basic zombie chase/attack AI and escalating waves. It does not yet include weapon upgrades, persistent saves, advanced animations, pathfinding around every building, boss fights or finished map art. Zombie count is capped for initial mobile testing.
+
+The scripts have been committed to GitHub but have not been executed in Roblox Studio in this workflow. Treat this as a prototype and test before publishing.
