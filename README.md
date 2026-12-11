@@ -221,3 +221,13 @@ PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-plat
 - Generated rooms receive four invisible, collidable corner filler blocks tucked into the interior wall corners. These flatten narrow V-shaped pockets where a humanoid could otherwise wedge itself.
 - These are navigation hints and anti-corner geometry; the current chase controller still uses Humanoid:MoveTo rather than a computed PathfindingService waypoint route. Verify all generated room clearances and player movement in Studio before publishing.
 - Zombie alive/pool caps are unchanged. No claim of 50 simultaneous active zombies is made; the current active cap remains 28.
+
+
+## V25 — Pathfinding AI and platform-specific horde limits
+
+- Zombie AI now computes navigation paths with PathfindingService, follows waypoints, supports jump waypoints, and refreshes paths on a per-platform interval. Failed/unavailable paths fall back to direct Humanoid:MoveTo.
+- Path computations are throttled per server: Mobile allows up to 3 concurrent computations with a 6-second refresh; PC allows up to 8 with a 4.5-second refresh. This is a bounded best-effort budget, not a guarantee of a fixed server frame rate.
+- Mobile profile: 28 active zombies, 20 per wave, 36 pooled.
+- PC profile: up to 200 active zombies, up to 200 per wave, 220 pooled. The five-wave match scales the requested horde from 40 zombies on wave 1 to 200 on wave 5 before difficulty modifiers.
+- A final server-side cap prevents reinforcements/bosses from exceeding the selected platform's active limit. Pool limits also follow the selected platform.
+- 200 active NPCs is a high-load PC target. Real performance depends on server hardware, map complexity, player count, physics, and replication; profile and stress-test in Roblox Studio before public release. Mobile remains separately capped.
