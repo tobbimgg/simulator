@@ -82,38 +82,138 @@ local function part(parent, name, size, position, color, material)
     return p
 end
 
+local supplyCooldowns = {}
+
+local function createSupply(parent, name, position, color, actionText)
+    local crate = part(parent, name, Vector3.new(5, 3, 4), position, color, Enum.Material.Metal)
+    local prompt = Instance.new("ProximityPrompt")
+    prompt.ActionText = actionText
+    prompt.ObjectText = name
+    prompt.KeyboardKeyCode = Enum.KeyCode.E
+    prompt.HoldDuration = 0.5
+    prompt.MaxActivationDistance = 10
+    prompt.RequiresLineOfSight = false
+    prompt.Parent = crate
+
+    prompt.Triggered:Connect(function(player)
+        local character = player.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if not root or not humanoid or humanoid.Health <= 0 or (root.Position-crate.Position).Magnitude > 13 then return end
+        supplyCooldowns[player] = supplyCooldowns[player] or {}
+        local now = os.clock()
+        if now - (supplyCooldowns[player][crate] or 0) < 20 then return end
+
+        if name == "Ammo Crate" then
+            local state = combatState[player]
+            if not state then return end
+            local weapon = weaponData(player)
+            local cap = weapon.StartingReserve * 2
+            if state.reserve >= cap then
+                StateRemote:FireClient(player, {notice="Ammo is already full"})
+                return
+            end
+            state.reserve = math.min(cap, state.reserve + weapon.MagazineSize * 2)
+            StateRemote:FireClient(player, {ammo=state.ammo, reserve=state.reserve, notice="Ammo collected"})
+        else
+            if humanoid.Health >= humanoid.MaxHealth then
+                StateRemote:FireClient(player, {notice="Health is already full"})
+                return
+            end
+            humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + 50)
+            StateRemote:FireClient(player, {notice="First aid used"})
+        end
+        supplyCooldowns[player][crate] = now
+    end)
+    return crate
+end
+
+local function buildRoom(parent, name, center, width, depth, height, wallColor)
+    local room = Instance.new("Folder")
+    room.Name = name
+    room.Parent = parent
+    local wall = 1.5
+    part(room, "Floor", Vector3.new(width, 1, depth), center + Vector3.new(0, 0, 0), Color3.fromRGB(88,88,82), Enum.Material.Concrete)
+    part(room, "BackWall", Vector3.new(width, height, wall), center + Vector3.new(0,height/2,-depth/2), wallColor, Enum.Material.Concrete)
+    part(room, "LeftWall", Vector3.new(wall,height,depth), center + Vector3.new(-width/2,height/2,0), wallColor, Enum.Material.Concrete)
+    part(room, "RightWall", Vector3.new(wall,height,depth), center + Vector3.new(width/2,height/2,0), wallColor, Enum.Material.Concrete)
+    -- Front wall is split to leave a walkable doorway.
+    part(room, "FrontLeft", Vector3.new(width*0.36,height,wall), center + Vector3.new(-width*0.32,height/2,depth/2), wallColor, Enum.Material.Concrete)
+    part(room, "FrontRight", Vector3.new(width*0.36,height,wall), center + Vector3.new(width*0.32,height/2,depth/2), wallColor, Enum.Material.Concrete)
+    part(room, "Lintel", Vector3.new(width*0.28,height*0.35,wall), center + Vector3.new(0,height*0.825,depth/2), wallColor, Enum.Material.Concrete)
+    part(room, "Roof", Vector3.new(width+2,1,depth+2), center + Vector3.new(0,height+0.5,0), Color3.fromRGB(45,48,50), Enum.Material.Metal)
+    return room
+end
+
 local function buildMap()
     if Workspace:FindFirstChild("ZombieCityMap") then return end
     local map = Instance.new("Folder")
     map.Name = "ZombieCityMap"
     map.Parent = Workspace
 
-    part(map, "Ground", Vector3.new(480, 2, 480), Vector3.new(0, -1, 0), Color3.fromRGB(72, 83, 70), Enum.Material.Grass)
-    part(map, "MainRoad", Vector3.new(34, 0.3, 480), Vector3.new(0, 0.15, 0), Color3.fromRGB(42, 44, 46), Enum.Material.Asphalt)
-    part(map, "CrossRoad", Vector3.new(480, 0.3, 30), Vector3.new(0, 0.17, 0), Color3.fromRGB(42, 44, 46), Enum.Material.Asphalt)
+    part(map, "Ground", Vector3.new(480,2,480), Vector3.new(0,-1,0), Color3.fromRGB(72,83,70), Enum.Material.Grass)
+    part(map, "MainRoad", Vector3.new(34,0.3,480), Vector3.new(0,0.15,0), Color3.fromRGB(42,44,46), Enum.Material.Asphalt)
+    part(map, "CrossRoad", Vector3.new(480,0.3,30), Vector3.new(0,0.17,0), Color3.fromRGB(42,44,46), Enum.Material.Asphalt)
 
-    local rng = Random.new(712)
-    for i = 1, 18 do
-        local x = (i % 2 == 0 and 1 or -1) * rng:NextNumber(48, 190)
-        local z = rng:NextNumber(-190, 190)
-        if math.abs(z) > 28 then
-            local w, d, h = rng:NextNumber(24, 42), rng:NextNumber(24, 40), rng:NextNumber(18, 48)
-            local building = part(map, "AbandonedBuilding", Vector3.new(w, h, d), Vector3.new(x, h/2, z), Color3.fromRGB(rng:NextInteger(75,115), rng:NextInteger(78,115), rng:NextInteger(78,115)), Enum.Material.Concrete)
-            building.Anchored = true
-            local roof = part(map, "Roof", Vector3.new(w+1, 1, d+1), Vector3.new(x, h+0.5, z), Color3.fromRGB(45,48,50), Enum.Material.Metal)
-            roof.Parent = map
+    for i=-5,5 do
+        if i ~= 0 then
+            part(map,"RoadMarking",Vector3.new(1,0.08,12),Vector3.new(0,0.35,i*38),Color3.fromRGB(220,210,160),Enum.Material.Neon)
+            part(map,"CrossMarking",Vector3.new(12,0.08,1),Vector3.new(i*38,0.35,0),Color3.fromRGB(220,210,160),Enum.Material.Neon)
         end
     end
 
-    for i = -5, 5 do
-        if i ~= 0 then
-            part(map, "RoadMarking", Vector3.new(1, 0.08, 12), Vector3.new(0, 0.35, i*38), Color3.fromRGB(220, 210, 160), Enum.Material.Neon)
+    -- Safe survivor camp around the spawn point.
+    local safe = Instance.new("Folder")
+    safe.Name = "SafeZone"
+    safe.Parent = map
+    for _,spec in ipairs({
+        {Vector3.new(52,8,2),Vector3.new(0,4,-27)},
+        {Vector3.new(52,8,2),Vector3.new(0,4,27)},
+        {Vector3.new(2,8,52),Vector3.new(-27,4,0)},
+        {Vector3.new(2,8,52),Vector3.new(27,4,0)},
+    }) do
+        local fence = part(safe,"Barricade",spec[1],spec[2],Color3.fromRGB(105,75,48),Enum.Material.WoodPlanks)
+        fence.Transparency = 0.12
+    end
+    part(safe,"CampLight",Vector3.new(2,14,2),Vector3.new(0,7,-18),Color3.fromRGB(65,65,60),Enum.Material.Metal)
+    local light = Instance.new("PointLight")
+    light.Brightness, light.Range, light.Color = 2, 30, Color3.fromRGB(255,220,155)
+    light.Parent = safe.CampLight
+
+    -- Hospital, with an open entrance and first-aid supply.
+    local hospital = buildRoom(map,"AbandonedHospital",Vector3.new(-105,0,-100),54,46,20,Color3.fromRGB(190,195,185))
+    part(hospital,"HospitalSign",Vector3.new(24,5,1),Vector3.new(-105,15,-123),Color3.fromRGB(165,45,45),Enum.Material.SmoothPlastic)
+    local cross = part(hospital,"MedicalCross",Vector3.new(3,12,1.2),Vector3.new(-105,15,-122),Color3.fromRGB(245,245,235),Enum.Material.Neon)
+    cross.CanCollide = false
+    createSupply(hospital,"First Aid Kit",Vector3.new(-105,2,-92),Color3.fromRGB(170,55,55),"Heal +50")
+
+    -- Military outpost with ammo.
+    local base = buildRoom(map,"MilitaryOutpost",Vector3.new(110,0,-100),58,48,22,Color3.fromRGB(88,105,85))
+    part(base,"MilitarySign",Vector3.new(28,4,1),Vector3.new(110,16,-124),Color3.fromRGB(55,75,55),Enum.Material.Metal)
+    createSupply(base,"Ammo Crate",Vector3.new(110,2,-92),Color3.fromRGB(70,95,65),"Restock ammo")
+
+    -- Small enterable houses along the outer streets.
+    local houseSpots = {
+        Vector3.new(-100,0,85), Vector3.new(105,0,95),
+        Vector3.new(-175,0,15), Vector3.new(175,0,25),
+        Vector3.new(-165,0,165), Vector3.new(165,0,165),
+    }
+    for index,position in ipairs(houseSpots) do
+        local house = buildRoom(map,"AbandonedHouse_"..index,position,30,28,14,Color3.fromRGB(105,105,100))
+        if index == 2 or index == 5 then
+            createSupply(house,"Ammo Crate",position+Vector3.new(0,2,0),Color3.fromRGB(70,95,65),"Restock ammo")
         end
+    end
+
+    -- Simple road-side cover and low barricades.
+    for i=1,10 do
+        local z = -190 + i*38
+        part(map,"StreetBarricade",Vector3.new(14,3,3),Vector3.new((i%2==0 and -30 or 30),1.5,z),Color3.fromRGB(105,75,48),Enum.Material.WoodPlanks)
     end
 
     local spawn = Workspace:FindFirstChildOfClass("SpawnLocation") or Instance.new("SpawnLocation")
     spawn.Name = "SurvivorSpawn"
-    spawn.Size = Vector3.new(12, 1, 12)
+    spawn.Size = Vector3.new(12,1,12)
     spawn.Position = GameConfig.PlayerSpawn
     spawn.Anchored = true
     spawn.Neutral = true
@@ -328,6 +428,7 @@ Players.PlayerRemoving:Connect(function(player)
     saveProfile(player)
     combatState[player] = nil
     profiles[player] = nil
+    supplyCooldowns[player] = nil
 end)
 
 task.spawn(function()
