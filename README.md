@@ -148,3 +148,14 @@ Follow [docs/INSTALL.md](docs/INSTALL.md). Android can edit this repository, but
 - Added a client hit marker for confirmed zombie hits, head hits and kills. Existing tracer and impact visuals remain independently controlled by graphics settings.
 - Added an audio catalogue hook with empty safe defaults. Sound playback is not enabled until verified Roblox audio asset IDs are supplied; no unverified IDs are shipped.
 - Weapon skins currently recolor the simple blocky weapon model; they are not full character outfits.
+
+
+## V18 - Swarm performance and server-side validation
+- Zombie models now reuse dead instances from a ServerStorage pool (up to 40 cached models) rather than destroying and rebuilding every zombie each wave.
+- Zombie body parts no longer collide with players or other geometry, and all zombies share a non-self-colliding `ZombieGroup`. Head and torso remain queryable for server raycast hits.
+- Unneeded Humanoid states (climbing, swimming, seated, falling, ragdoll, flying and getting up) are disabled on zombies.
+- Spawn pacing is configurable at 0.45 seconds; the safe active-zombie cap remains 28 for mobile stability. Zombie AI thinks every 0.8 seconds instead of 0.6.
+- Client-only tracer, blood and hit marker visuals remain client rendered; server keeps authoritative health, damage, kills, rewards and wave state.
+- Added per-player server rate limits for firing, reload, shop, class, lobby, progression, bot and difficulty remotes. Purchase ownership and currency checks remain server authoritative.
+- Pooled zombie generation tokens prevent old AI tasks from restarting when a model is reused. Creator tags are cleared on reuse to prevent stale kill attribution.
+- These are conservative mobile-first settings, not a claim of a measured FPS percentage. Actual performance must be profiled in Roblox Studio on target devices.
