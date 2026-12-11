@@ -31,6 +31,8 @@ local StateRemote = getRemote("State")
 local ShopRemote = getRemote("Shop")
 local ClassRemote = getRemote("Class")
 local DifficultyRemote = getRemote("Difficulty")
+local BotRemote = getRemote("Bots")
+local EffectsRemote = getRemote("Effects")
 
 local zombiesFolder = Workspace:FindFirstChild("Zombies") or Instance.new("Folder")
 zombiesFolder.Name = "Zombies"
@@ -41,6 +43,10 @@ local currentWave, aliveZombies = 0, 0
 local missions = {}
 local classCooldowns = {}
 local difficultyVotes = {}
+local botCountByOwner = {}
+local botsFolder = Workspace:FindFirstChild("SurvivorBots") or Instance.new("Folder")
+botsFolder.Name = "SurvivorBots"
+botsFolder.Parent = Workspace
 local currentDifficulty = "Normal"
 
 local function weaponData(player)
@@ -134,6 +140,34 @@ local function createSupply(parent, name, position, color, actionText)
     return crate
 end
 
+local function createWeaponPickup(parent, weaponName, position, color)
+    local pickup = part(parent, "WeaponPickup_"..weaponName, Vector3.new(3,1.5,2), position, color, Enum.Material.Metal)
+    local prompt = Instance.new("ProximityPrompt")
+    prompt.ActionText = "Take "..(WeaponConfig[weaponName].DisplayName or weaponName)
+    prompt.ObjectText = "Weapon Supply"
+    prompt.KeyboardKeyCode = Enum.KeyCode.E
+    prompt.HoldDuration = 0.6
+    prompt.MaxActivationDistance = 9
+    prompt.RequiresLineOfSight = false
+    prompt.Parent = pickup
+    prompt.Triggered:Connect(function(player)
+        local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        local state = combatState[player]
+        local profile = profiles[player]
+        if not root or not state or not profile or (root.Position-pickup.Position).Magnitude > 12 then return end
+        local item = WeaponConfig[weaponName]
+        if not item then return end
+        profile.unlocked[weaponName] = true
+        profile.equipped, state.weapon = weaponName, weaponName
+        state.ammo, state.reserve, state.reloading = item.MagazineSize, item.StartingReserve, false
+        StateRemote:FireClient(player, {ammo=state.ammo, reserve=state.reserve, notice="Collected "..item.DisplayName})
+        profilePayload(player, "Weapon collected: "..item.DisplayName)
+        saveProfile(player)
+        pickup:Destroy()
+    end)
+    return pickup
+end
+
 local function buildRoom(parent, name, center, width, depth, height, wallColor)
     local room = Instance.new("Folder")
     room.Name = name
@@ -197,11 +231,14 @@ local function buildMap()
     local base = buildRoom(map,"MilitaryOutpost",Vector3.new(110,0,-100),58,48,22,Color3.fromRGB(88,105,85))
     part(base,"MilitarySign",Vector3.new(28,4,1),Vector3.new(110,16,-124),Color3.fromRGB(55,75,55),Enum.Material.Metal)
     createSupply(base,"Ammo Crate",Vector3.new(110,2,-92),Color3.fromRGB(70,95,65),"Restock ammo")
+    createWeaponPickup(base,"Shotgun",Vector3.new(120,2,-90),Color3.fromRGB(90,75,55))
 
     -- Survivor armory: a dedicated room with an ammunition supply point.
     local armory = buildRoom(map,"WeaponArmory",Vector3.new(0,0,-175),52,38,18,Color3.fromRGB(75,85,92))
     part(armory,"ArmorySign",Vector3.new(24,4,1),Vector3.new(0,13,-195),Color3.fromRGB(55,75,95),Enum.Material.Metal)
     createSupply(armory,"Ammo Crate",Vector3.new(0,2,-165),Color3.fromRGB(70,95,65),"Restock ammo")
+    createWeaponPickup(armory,"Rifle",Vector3.new(-10,2,-165),Color3.fromRGB(70,85,105))
+    createWeaponPickup(armory,"SMG",Vector3.new(10,2,-165),Color3.fromRGB(80,95,75))
 
     -- Small enterable houses along the outer streets.
     local houseSpots = {
@@ -348,10 +385,21 @@ local function makeZombie(position, wave, zombieType)
                     end
                 end
             end
+            for _, bot in ipairs(botsFolder:GetChildren()) do
+                local targetRoot = bot:FindFirstChild("HumanoidRootPart")
+                local targetHumanoid = bot:FindFirstChildOfClass("Humanoid")
+                if targetRoot and targetHumanoid and targetHumanoid.Health > 0 then
+                    local distance = (targetRoot.Position-root.Position).Magnitude
+                    if not nearestDistance or distance < nearestDistance then
+                        nearest, nearestDistance = bot, distance
+                    end
+                end
+            end
 
-            if nearest and nearest.Character then
-                local targetRoot = nearest.Character:FindFirstChild("HumanoidRootPart")
-                local targetHumanoid = nearest.Character:FindFirstChildOfClass("Humanoid")
+            if nearest then
+                local targetCharacter = nearest:IsA("Player") and nearest.Character or nearest
+                local targetRoot = targetCharacter and targetCharacter:FindFirstChild("HumanoidRootPart")
+                local targetHumanoid = targetCharacter and targetCharacter:FindFirstChildOfClass("Humanoid")
                 if targetRoot and targetHumanoid then
                     humanoid:MoveTo(targetRoot.Position)
                     local attackDistance = zombieType == "Exploder" and GameConfig.ExploderDetonateDistance or GameConfig.ZombieAttackDistance
@@ -394,6 +442,120 @@ local function makeZombie(position, wave, zombieType)
     return model
 end
 
+local function removeBots(owner)
+    for _,bot in ipairs(botsFolder:GetChildren()) do
+        if bot:GetAttribute("OwnerUserId") == owner.UserId then bot:Destroy() end
+    end
+end
+
+local function spawnBots(owner, count)
+    removeBots(owner)
+    botCountByOwner[owner] = count
+    local character = owner.Character
+    local ownerRoot = character and character:FindFirstChild("HumanoidRootPart")
+    if not ownerRoot then return false end
+    for index=1,count do
+        local model = Instance.new("Model")
+        model.Name = owner.Name.."_SupportBot_"..index
+        model:SetAttribute("IsSurvivorBot", true)
+        model:SetAttribute("OwnerUserId", owner.UserId)
+        local root = Instance.new("Part")
+        root.Name = "HumanoidRootPart"
+        root.Size = Vector3.new(2,2,1)
+        root.Position = ownerRoot.Position + Vector3.new((index-3)*4,2,6)
+        root.Transparency = 1
+        root.CanCollide = false
+        root.Parent = model
+        local torso = Instance.new("Part")
+        torso.Name = "Torso"
+        torso.Size = Vector3.new(2,2,1)
+        torso.Position = root.Position
+        torso.Color = Color3.fromRGB(65,95,125)
+        torso.Parent = model
+        local head = Instance.new("Part")
+        head.Name = "Head"
+        head.Shape = Enum.PartType.Ball
+        head.Size = Vector3.new(1.2,1.2,1.2)
+        head.Position = root.Position + Vector3.new(0,1.6,0)
+        head.Color = Color3.fromRGB(205,175,145)
+        head.Parent = model
+        local weldA = Instance.new("WeldConstraint"); weldA.Part0=root; weldA.Part1=torso; weldA.Parent=root
+        local weldB = Instance.new("WeldConstraint"); weldB.Part0=root; weldB.Part1=head; weldB.Parent=root
+        local humanoid = Instance.new("Humanoid")
+        humanoid.MaxHealth = 120
+        humanoid.Health = 120
+        humanoid.WalkSpeed = 14
+        humanoid.DisplayName = "Survivor "..index
+        humanoid.Parent = model
+        model.PrimaryPart = root
+        model.Parent = botsFolder
+        pcall(function() root:SetNetworkOwner(nil) end)
+        task.spawn(function()
+            local lastShot = 0
+            while model.Parent and humanoid.Health > 0 and owner.Parent do
+                local currentOwnerRoot = owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
+                if not currentOwnerRoot then break end
+                local nearest, nearestDistance
+                for _,zombie in ipairs(zombiesFolder:GetChildren()) do
+                    local zroot = zombie:FindFirstChild("HumanoidRootPart")
+                    local zhum = zombie:FindFirstChildOfClass("Humanoid")
+                    if zroot and zhum and zhum.Health > 0 then
+                        local distance = (zroot.Position-root.Position).Magnitude
+                        if distance < 110 and (not nearestDistance or distance < nearestDistance) then
+                            nearest, nearestDistance = zombie, distance
+                        end
+                    end
+                end
+                if nearest and nearestDistance then
+                    local targetRoot = nearest:FindFirstChild("HumanoidRootPart")
+                    local targetHumanoid = nearest:FindFirstChildOfClass("Humanoid")
+                    if targetRoot and targetHumanoid then
+                        if nearestDistance > 24 then humanoid:MoveTo(currentOwnerRoot.Position + Vector3.new((index-3)*3,0,5)) end
+                        if os.clock()-lastShot >= 0.85 then
+                            lastShot = os.clock()
+                            local origin = head.Position
+                            local delta = targetRoot.Position-origin
+                            local params = RaycastParams.new()
+                            params.FilterType = Enum.RaycastFilterType.Exclude
+                            params.FilterDescendantsInstances = {model, owner.Character}
+                            local hit = Workspace:Raycast(origin, delta, params)
+                            if hit and hit.Instance:IsDescendantOf(nearest) then
+                                targetHumanoid:TakeDamage(9)
+                                EffectsRemote:FireAllClients({kind="bullet",from=origin,to=hit.Position})
+                                if targetHumanoid.Health > 0 then
+                                    EffectsRemote:FireAllClients({kind="blood",position=hit.Position})
+                                end
+                            end
+                        end
+                    end
+                else
+                    humanoid:MoveTo(currentOwnerRoot.Position + Vector3.new((index-3)*3,0,5))
+                end
+                task.wait(1)
+            end
+        end)
+    end
+    StateRemote:FireClient(owner,{notice="Support team deployed: "..count.." bots"})
+    return true
+end
+
+BotRemote.OnServerEvent:Connect(function(player, requestedCount)
+    if #Players:GetPlayers() ~= 1 then
+        StateRemote:FireClient(player,{notice="Bots are only available when you play solo"})
+        return
+    end
+    if type(requestedCount) ~= "number" or requestedCount % 1 ~= 0 then return end
+    local count = math.clamp(requestedCount,0,5)
+    if count + #Players:GetPlayers() > 6 then return end
+    if currentWave > 0 then
+        StateRemote:FireClient(player,{notice="Choose your bot team before Wave 1"})
+        return
+    end
+    if count == 0 then removeBots(player); botCountByOwner[player]=0
+    else spawnBots(player,count) end
+    StateRemote:FireClient(player,{botCount=count,notice="Team size: "..(count+1).."/6"})
+end)
+
 local function spawnWave(wave)
     local difficultyData = GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
     local baseCount = GameConfig.BaseZombiesPerWave + (wave - 1) * GameConfig.ZombiesPerWaveIncrease
@@ -401,6 +563,10 @@ local function spawnWave(wave)
     count = math.min(count, GameConfig.MaxZombiesPerWave or 24)
     local activePlayers = Players:GetPlayers()
     if #activePlayers == 0 then return end
+    local spawnTargets = {}
+    for _,p in ipairs(activePlayers) do if p.Character then table.insert(spawnTargets,p.Character) end end
+    for _,bot in ipairs(botsFolder:GetChildren()) do if bot:FindFirstChildOfClass("Humanoid") and bot:FindFirstChildOfClass("Humanoid").Health>0 then table.insert(spawnTargets,bot) end end
+    if #spawnTargets == 0 then return end
     local spawnSectors = {
         Vector2.new(-1, -1), Vector2.new(1, -1),
         Vector2.new(-1, 1), Vector2.new(1, 1),
@@ -409,8 +575,7 @@ local function spawnWave(wave)
     }
     for i = 1, count do
         while aliveZombies >= (GameConfig.MaxAliveZombies or 28) do task.wait(0.5) end
-        local target = activePlayers[((i - 1) % #activePlayers) + 1]
-        local character = target.Character
+        local character = spawnTargets[((i - 1) % #spawnTargets) + 1]
         local root = character and character:FindFirstChild("HumanoidRootPart")
         local center = root and root.Position or GameConfig.PlayerSpawn
         local sector = spawnSectors[((i - 1) % #spawnSectors) + 1]
@@ -486,6 +651,8 @@ Players.PlayerRemoving:Connect(function(player)
     classCooldowns[player] = nil
     difficultyVotes[player] = nil
     supplyCooldowns[player] = nil
+    removeBots(player)
+    botCountByOwner[player] = nil
 end)
 
 task.spawn(function()
@@ -630,6 +797,8 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = {character}
     local result = Workspace:Raycast(head.Position, direction.Unit * weapon.Range, params)
+    local tracerEnd = result and result.Position or (head.Position + direction.Unit * weapon.Range)
+    EffectsRemote:FireAllClients({kind="bullet",from=head.Position,to=tracerEnd})
     if result then
         local targetModel = result.Instance:FindFirstAncestorOfClass("Model")
         local targetHumanoid = targetModel and targetModel:FindFirstChildOfClass("Humanoid")
@@ -644,6 +813,7 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
             local classMultiplier = classData and classData.DamageMultiplier or 1
             local boost = state.damageBoostUntil and os.clock() < state.damageBoostUntil and 1.5 or 1
             targetHumanoid:TakeDamage(math.floor(weapon.Damage * (1 + level * 0.15) * classMultiplier * boost))
+            EffectsRemote:FireAllClients({kind="blood",position=result.Position})
         end
     end
     StateRemote:FireClient(player, {ammo = state.ammo, reserve = state.reserve})
