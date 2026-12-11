@@ -29,6 +29,12 @@ Roblox co-op zombie survival prototype for 1-6 players, designed for third-perso
 - Military outpost and ammo crates (restock reserve ammunition).
 - Server-side prompt distance checks and per-player supply cooldowns.
 
+## V5
+- Personal kill mission: eliminate 10 zombies for a Coins reward.
+- Boss encounter every 5 waves: Mutated Brute with greatly increased health and damage.
+- Boss defeat grants a larger Coins reward to the player credited with the final hit.
+- Mission progress is tracked per player during the current server session.
+
 ## Source layout
 ```
 src/
