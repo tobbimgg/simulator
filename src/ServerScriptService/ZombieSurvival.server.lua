@@ -33,6 +33,7 @@ local ClassRemote = getRemote("Class")
 local DifficultyRemote = getRemote("Difficulty")
 local BotRemote = getRemote("Bots")
 local EffectsRemote = getRemote("Effects")
+local DroneRemote = getRemote("Drone")
 
 local zombiesFolder = Workspace:FindFirstChild("Zombies") or Instance.new("Folder")
 zombiesFolder.Name = "Zombies"
@@ -73,7 +74,7 @@ local function saveProfile(player)
     local stats = player:FindFirstChild("leaderstats")
     if not profile or not stats then return end
     local data = {coins=stats.Coins.Value, kills=stats.Kills.Value, unlocked=profile.unlocked,
-        equipped=profile.equipped, damageLevel=profile.damageLevel, class=profile.class or "Assault"}
+        equipped=profile.equipped, damageLevel=profile.damageLevel, class=profile.class or "Assault", droneRechargePerk=profile.droneRechargePerk==true}
     local ok, err = pcall(function()
         PlayerStore:SetAsync("player_" .. player.UserId, data)
     end)
@@ -145,6 +146,21 @@ local function createSupply(parent, name, position, color, actionText)
     return crate
 end
 
+local function createEquipmentBag(parent, position)
+    local bag=part(parent,"EquipmentBag",Vector3.new(2.5,2,2.5),position,Color3.fromRGB(70,190,115),Enum.Material.Neon)
+    bag:SetAttribute("Collected",false)
+    local prompt=Instance.new("ProximityPrompt"); prompt.ActionText="Refill Drone charge"; prompt.ObjectText="Equipment Bag"
+    prompt.KeyboardKeyCode=Enum.KeyCode.E; prompt.HoldDuration=0.6; prompt.MaxActivationDistance=9; prompt.RequiresLineOfSight=false; prompt.Parent=bag
+    prompt.Triggered:Connect(function(player)
+        local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        if not root or (root.Position-bag.Position).Magnitude>12 or bag:GetAttribute("Collected") then return end
+        local charges=player:GetAttribute("DroneCharges") or 0
+        if charges>=(GameConfig.DroneMaxCharges or 2) then StateRemote:FireClient(player,{notice="Drone battery is already full"}); return end
+        bag:SetAttribute("Collected",true); player:SetAttribute("DroneCharges",charges+1)
+        StateRemote:FireClient(player,{droneCharges=charges+1,notice="Equipment Bag: +1 Drone charge"}); bag:Destroy()
+    end)
+    return bag
+end
 local function createWeaponPickup(parent, weaponName, position, color)
     local pickup = part(parent, "WeaponPickup_"..weaponName, Vector3.new(3,1.5,2), position, color, Enum.Material.Metal)
     local prompt = Instance.new("ProximityPrompt")
@@ -313,6 +329,16 @@ local function buildMap()
         part(map,"StreetBarricade",Vector3.new(14,3,3),Vector3.new((i%2==0 and -30 or 30),1.5,z),Color3.fromRGB(105,75,48),Enum.Material.WoodPlanks)
     end
 
+    createEquipmentBag(map,Vector3.new(-65,2,45))
+    createEquipmentBag(map,Vector3.new(95,2,70))
+    createEquipmentBag(map,Vector3.new(155,2,-45))
+    local station=part(map,"HordeSupplyStation",Vector3.new(6,4,4),Vector3.new(0,2,-12),Color3.fromRGB(45,115,85),Enum.Material.Metal)
+    local stationPrompt=Instance.new("ProximityPrompt"); stationPrompt.ActionText="Open Supply Store"; stationPrompt.ObjectText="Horde Supply Station"
+    stationPrompt.KeyboardKeyCode=Enum.KeyCode.E; stationPrompt.HoldDuration=0.4; stationPrompt.MaxActivationDistance=10; stationPrompt.RequiresLineOfSight=false; stationPrompt.Parent=station
+    stationPrompt.Triggered:Connect(function(player)
+        local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        if root and (root.Position-station.Position).Magnitude<=13 then StateRemote:FireClient(player,{openHordeShop=true,supplies=player:GetAttribute("Supplies") or 0}) end
+    end)
     local spawn = Workspace:FindFirstChildOfClass("SpawnLocation") or Instance.new("SpawnLocation")
     spawn.Name = "SurvivorSpawn"
     spawn.Size = Vector3.new(12,1,12)
@@ -672,6 +698,9 @@ local function setupPlayer(player)
     end
     player:SetAttribute("Bandages", GameConfig.StartingBandages or 6)
     player:SetAttribute("BreachingCharges",0)
+    player:SetAttribute("DroneCharges",GameConfig.DroneMaxCharges or 2)
+    player:SetAttribute("Supplies",0)
+    player:SetAttribute("DroneTargetUserId",player.UserId)
     local stats = Instance.new("Folder")
     stats.Name = "leaderstats"
     stats.Parent = player
@@ -682,7 +711,7 @@ local function setupPlayer(player)
     coins.Name = "Coins"
     coins.Parent = stats
 
-    local profile = {unlocked={[DEFAULT_WEAPON]=true}, equipped=DEFAULT_WEAPON, damageLevel=0, class="Assault"}
+    local profile = {unlocked={[DEFAULT_WEAPON]=true}, equipped=DEFAULT_WEAPON, damageLevel=0, class="Assault", droneRechargePerk=false}
     local ok, data = pcall(function() return PlayerStore:GetAsync("player_" .. player.UserId) end)
     if ok and type(data) == "table" then
         coins.Value = math.max(0, tonumber(data.coins) or 0)
@@ -695,6 +724,7 @@ local function setupPlayer(player)
         if type(data.equipped) == "string" and profile.unlocked[data.equipped] then profile.equipped = data.equipped end
         profile.damageLevel = math.clamp(math.floor(tonumber(data.damageLevel) or 0), 0, MAX_DAMAGE_LEVEL)
         if type(data.class) == "string" and GameConfig.Classes[data.class] then profile.class = data.class end
+        profile.droneRechargePerk = data.droneRechargePerk == true
     elseif not ok then
         warn("Zombie Survival load failed: " .. tostring(data))
     end
@@ -755,6 +785,7 @@ Players.PlayerAdded:Connect(function(player)
 end)
 for _, player in ipairs(Players:GetPlayers()) do setupPlayer(player) end
 Players.PlayerRemoving:Connect(function(player)
+    stopDrone(player)
     saveProfile(player)
     combatState[player] = nil
     profiles[player] = nil
@@ -834,6 +865,76 @@ DifficultyRemote.OnServerEvent:Connect(function(player, selectedDifficulty)
         notice="Difficulty vote: " .. currentDifficulty})
 end)
 
+local activeDrones = {}
+local function droneStatus(player,message)
+    StateRemote:FireClient(player,{droneCharges=player:GetAttribute("DroneCharges") or 0,supplies=player:GetAttribute("Supplies") or 0,droneTarget=player:GetAttribute("DroneTargetUserId") or player.UserId,dronePerk=profiles[player] and profiles[player].droneRechargePerk or false,notice=message})
+end
+local function stopDrone(player)
+    local record=activeDrones[player]
+    if record then record.running=false; if record.model then record.model:Destroy() end; activeDrones[player]=nil end
+end
+local function launchDrone(player)
+    if not profiles[player] or profiles[player].class~="Dronemaster" then StateRemote:FireClient(player,{notice="Only Dronemaster can deploy the drone"}); return end
+    local charges=player:GetAttribute("DroneCharges") or 0
+    if charges<=0 then droneStatus(player,"Drone battery empty. Find an Equipment Bag or buy a charge."); return end
+    local character=player.Character; local root=character and character:FindFirstChild("HumanoidRootPart"); if not root then return end
+    stopDrone(player); player:SetAttribute("DroneCharges",charges-1)
+    local drone=Instance.new("Part"); drone.Name="DefenseDrone_"..player.UserId; drone.Shape=Enum.PartType.Ball; drone.Size=Vector3.new(2,1,2)
+    drone.Material=Enum.Material.Metal; drone.Color=Color3.fromRGB(65,190,145); drone.Anchored=true; drone.CanCollide=false; drone.Position=root.Position+Vector3.new(0,5,0); drone.Parent=Workspace
+    local light=Instance.new("PointLight"); light.Color=drone.Color; light.Range=12; light.Brightness=1.5; light.Parent=drone
+    local record={model=drone,running=true}; activeDrones[player]=record
+    local ammo=GameConfig.DroneAmmo or 20; local expires=os.clock()+(GameConfig.DroneDuration or 25)
+    droneStatus(player,"Defense Drone deployed: "..ammo.." shots")
+    task.spawn(function()
+        local lastShot=0
+        while record.running and drone.Parent and os.clock()<expires and ammo>0 and player.Parent do
+            local targetId=player:GetAttribute("DroneTargetUserId") or player.UserId
+            local targetPlayer=Players:GetPlayerByUserId(targetId); if not targetPlayer or not targetPlayer.Parent then targetPlayer=player end
+            local targetCharacter=targetPlayer.Character; local targetRoot=targetCharacter and targetCharacter:FindFirstChild("HumanoidRootPart")
+            local targetHumanoid=targetCharacter and targetCharacter:FindFirstChildOfClass("Humanoid")
+            if targetRoot and targetHumanoid and targetHumanoid.Health>0 then
+                drone.Position=drone.Position:Lerp(targetRoot.Position+Vector3.new(0,5,3),0.22)
+                local nearest,nearestRoot,nearestHumanoid,nearestDistance
+                for _,zombie in ipairs(zombiesFolder:GetChildren()) do
+                    local zr=zombie:FindFirstChild("HumanoidRootPart"); local zh=zombie:FindFirstChildOfClass("Humanoid")
+                    if zr and zh and zh.Health>0 then local distance=(zr.Position-drone.Position).Magnitude; if distance<=85 and (not nearestDistance or distance<nearestDistance) then nearest,nearestRoot,nearestHumanoid,nearestDistance=zombie,zr,zh,distance end end
+                end
+                if nearest and os.clock()-lastShot>=0.65 then
+                    lastShot=os.clock(); local origin=drone.Position; local params=RaycastParams.new(); params.FilterType=Enum.RaycastFilterType.Exclude; params.FilterDescendantsInstances={drone,targetCharacter}
+                    local hit=Workspace:Raycast(origin,nearestRoot.Position-origin,params)
+                    if hit and hit.Instance:IsDescendantOf(nearest) then
+                        local creator=nearestHumanoid:FindFirstChild("creator") or Instance.new("ObjectValue"); creator.Name="creator"; creator.Value=player; creator.Parent=nearestHumanoid
+                        nearestHumanoid:TakeDamage(18); ammo-=1; EffectsRemote:FireAllClients({kind="bullet",from=origin,to=hit.Position})
+                        if nearestHumanoid.Health>0 then EffectsRemote:FireAllClients({kind="blood",position=hit.Position}) end
+                        StateRemote:FireClient(player,{droneAmmo=ammo})
+                    end
+                end
+            end
+            task.wait(0.15)
+        end
+        if activeDrones[player]==record then stopDrone(player); droneStatus(player,ammo<=0 and "Drone ammo depleted" or "Drone returned") end
+    end)
+end
+DroneRemote.OnServerEvent:Connect(function(player,action,targetUserId)
+    local profile=profiles[player]; if not profile or profile.class~="Dronemaster" then return end
+    if action=="Activate" then launchDrone(player)
+    elseif action=="Target" then
+        if type(targetUserId)~="number" then return end
+        local target=Players:GetPlayerByUserId(targetUserId); if not target or target.Parent~=Players then return end
+        player:SetAttribute("DroneTargetUserId",target.UserId); droneStatus(player,"Drone assigned to "..target.DisplayName)
+    elseif action=="BuyPerk" then
+        if profile.droneRechargePerk then droneStatus(player,"Auto-Recharge perk already unlocked"); return end
+        local supplies=player:GetAttribute("Supplies") or 0; local cost=GameConfig.DroneRechargePerkCost or 40
+        if supplies<cost then droneStatus(player,"Need "..cost.." Supplies to unlock Auto-Recharge"); return end
+        player:SetAttribute("Supplies",supplies-cost); profile.droneRechargePerk=true; saveProfile(player)
+        player:SetAttribute("DroneNextRecharge",os.clock()+(GameConfig.DroneAutoRechargeSeconds or 90)); droneStatus(player,"Auto-Recharge perk unlocked")
+    elseif action=="BuyCharge" then
+        local charges=player:GetAttribute("DroneCharges") or 0; if charges>=(GameConfig.DroneMaxCharges or 2) then droneStatus(player,"Drone battery is full"); return end
+        local supplies=player:GetAttribute("Supplies") or 0; local cost=GameConfig.DroneChargeCost or 10
+        if supplies<cost then droneStatus(player,"Need "..cost.." Supplies for a Drone charge"); return end
+        player:SetAttribute("Supplies",supplies-cost); player:SetAttribute("DroneCharges",charges+1); droneStatus(player,"Purchased 1 Drone charge")
+    end
+end)
 ClassRemote.OnServerEvent:Connect(function(player, action, className)
     local profile = profiles[player]
     if not profile then return end
@@ -875,7 +976,7 @@ ClassRemote.OnServerEvent:Connect(function(player, action, className)
         for _,z in ipairs(zombiesFolder:GetChildren()) do local zr=z:FindFirstChild("HumanoidRootPart"); local zh=z:FindFirstChildOfClass("Humanoid"); if zr and zh and zh.Health>0 and (zr.Position-root.Position).Magnitude<=radius then local tag=zh:FindFirstChild("creator") or Instance.new("ObjectValue"); tag.Name="creator"; tag.Value=player; tag.Parent=zh; zh:TakeDamage(damage) end end
         StateRemote:FireClient(player,{notice=classData.Skill.." activated!"})
     elseif profile.class=="Dronemaster" then
-        player:SetAttribute("DamageReductionUntil",now+10); StateRemote:FireClient(player,{notice="Damage reduced for 10 seconds"})
+        launchDrone(player)
     elseif profile.class=="Vanguard" then
         local shield=Instance.new("ForceField"); shield.Visible=true; shield.Parent=character; Debris:AddItem(shield,6); StateRemote:FireClient(player,{notice="Vanguard shield active"})
     elseif profile.class=="Slasher" then
@@ -952,6 +1053,21 @@ end)
 buildMap()
 task.spawn(function()
     while true do
+        task.wait(1)
+        for player,profile in pairs(profiles) do
+            if player.Parent and profile.droneRechargePerk then
+                local now=os.clock(); local nextAt=player:GetAttribute("DroneNextRecharge") or (now+(GameConfig.DroneAutoRechargeSeconds or 90))
+                if now>=nextAt then
+                    local charges=player:GetAttribute("DroneCharges") or 0
+                    if charges<(GameConfig.DroneMaxCharges or 2) then player:SetAttribute("DroneCharges",charges+1); StateRemote:FireClient(player,{droneCharges=charges+1,notice="Auto-Recharge: +1 Drone charge"}) end
+                    player:SetAttribute("DroneNextRecharge",now+(GameConfig.DroneAutoRechargeSeconds or 90))
+                end
+            end
+        end
+    end
+end)
+task.spawn(function()
+    while true do
         task.wait(GameConfig.IntermissionSeconds)
         if #Players:GetPlayers() > 0 then
             currentWave += 1
@@ -959,6 +1075,11 @@ task.spawn(function()
             spawnWave(currentWave)
             while aliveZombies > 0 and #Players:GetPlayers() > 0 do
                 task.wait(1)
+            end
+            for _,player in ipairs(Players:GetPlayers()) do
+                local supplies=player:GetAttribute("Supplies") or 0
+                player:SetAttribute("Supplies",supplies+(GameConfig.HordeWaveSupplies or 15))
+                StateRemote:FireClient(player,{supplies=player:GetAttribute("Supplies"),notice="Wave cleared: +"..(GameConfig.HordeWaveSupplies or 15).." Supplies"})
             end
             task.wait(4)
         end
