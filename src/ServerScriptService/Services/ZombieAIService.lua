@@ -11,6 +11,11 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
     local generation=model:GetAttribute("PoolGeneration") or 0
     task.spawn(function()
         local lastAttack = 0
+        local lastMoveCommand = 0
+        -- Each zombie gets a stable lateral lane offset so a horde fans out
+        -- instead of stacking into one straight line behind the target.
+        local lateralJitter = math.random(-45,45) / 10
+        local forwardJitter = math.random(-20,20) / 10
         while model.Parent and humanoid.Health > 0 and model:GetAttribute("PoolGeneration")==generation do
             local nearest, nearestDistance
 
@@ -51,10 +56,23 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                         and config.ExploderDetonateDistance or config.ZombieAttackDistance
                     if zombieType == "Charger" and distance > 7 and distance < 38 then
                         humanoid.WalkSpeed = 25
-                        humanoid:MoveTo(targetRoot.Position)
                     else
                         humanoid.WalkSpeed = variant.WalkSpeed
-                        humanoid:MoveTo(targetRoot.Position)
+                    end
+                    -- Refresh the destination periodically, not every AI tick,
+                    -- to keep the offset stable and avoid erratic steering.
+                    if now - lastMoveCommand >= 1.6 then
+                        lastMoveCommand = now
+                        local flatDirection = Vector3.new(targetRoot.Position.X-root.Position.X,0,targetRoot.Position.Z-root.Position.Z)
+                        if flatDirection.Magnitude > 0.1 then
+                            local forward = flatDirection.Unit
+                            local right = Vector3.new(-forward.Z,0,forward.X)
+                            local jitteredWaypoint = targetRoot.Position
+                                + right*lateralJitter + forward*forwardJitter
+                            humanoid:MoveTo(jitteredWaypoint)
+                        else
+                            humanoid:MoveTo(targetRoot.Position)
+                        end
                     end
                     if zombieType == "Stalker" and distance > 9 and distance < 28 and now-lastAttack >= 4 then
                         lastAttack = now
