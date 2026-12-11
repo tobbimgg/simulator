@@ -267,36 +267,69 @@ inventoryButton.Activated:Connect(function() showPage("ARMORY") end)
 local playPage = makePage("PLAY")
 label(playPage, "SELECT OPERATION", UDim2.new(1, -32, 0, 48), UDim2.fromOffset(18, 12), 31, COLORS.gold)
 label(playPage, "Choose how your squad will enter the quarantine zone.", UDim2.new(1, -32, 0, 32), UDim2.fromOffset(20, 58), 18, COLORS.muted)
-local hordeButton = button(playPage, "HORDE MODE  /  SURVIVAL", UDim2.new(1, -40, 0, 58), UDim2.fromOffset(20, 112), COLORS.red)
-hordeButton.TextSize = 24
-label(playPage, "Endless waves • Up to 6 survivors • Solo support bots", UDim2.new(1, -44, 0, 30), UDim2.fromOffset(22, 174), 17, COLORS.parchment)
-local campaignButton = button(playPage, "CAMPAIGN MODE  /  CLASSIFIED", UDim2.new(1, -40, 0, 52), UDim2.fromOffset(20, 224), COLORS.panelLight)
-campaignButton.TextSize = 22
-label(playPage, "Campaign chapters are planned for a future update.", UDim2.new(1, -44, 0, 28), UDim2.fromOffset(22, 279), 16, COLORS.muted)
-local backFromPlay = button(playPage, "← BACK TO HEADQUARTERS", UDim2.new(0, 230, 0, 38), UDim2.fromOffset(20, 330), COLORS.green)
+local selectedMapId="CityRuins"
+local roomState=nil
+local roomCache={}
+local mapCityButton=button(playPage,"CITY RUINS  •  ĐÔ THỊ ĐỔ NÁT",UDim2.new(0.49,-12,0,42),UDim2.fromOffset(20,100),COLORS.green)
+local mapBaseButton=button(playPage,"MILITARY BASE  •  CĂN CỨ",UDim2.new(0.49,-12,0,42),UDim2.new(0.51,2,0,100),COLORS.panelLight)
+mapCityButton.TextSize=16; mapBaseButton.TextSize=16
+local function selectMap(id)
+    selectedMapId=id
+    mapCityButton.BackgroundColor3=id=="CityRuins" and COLORS.green or COLORS.panelLight
+    mapBaseButton.BackgroundColor3=id=="MilitaryBase" and COLORS.green or COLORS.panelLight
+end
+mapCityButton.Activated:Connect(function() selectMap("CityRuins") end)
+mapBaseButton.Activated:Connect(function() selectMap("MilitaryBase") end)
+local createRoomButton=button(playPage,"＋  CREATE ROOM / TẠO PHÒNG",UDim2.new(0.48,-12,0,42),UDim2.fromOffset(20,151),COLORS.red)
+local refreshRoomsButton=button(playPage,"↻  REFRESH / LÀM MỚI",UDim2.new(0.48,-12,0,42),UDim2.new(0.52,2,0,151),COLORS.panelLight)
+createRoomButton.TextSize=17; refreshRoomsButton.TextSize=17
+local roomStatus=label(playPage,"Chọn bản đồ rồi tạo phòng hoặc tham gia phòng đang mở.",UDim2.new(1,-40,0,28),UDim2.fromOffset(20,195),16,COLORS.gold)
+local roomList=Instance.new("ScrollingFrame")
+roomList.Name="RoomBrowser"; roomList.Size=UDim2.new(1,-40,0,150); roomList.Position=UDim2.fromOffset(20,226)
+roomList.BackgroundColor3=COLORS.background; roomList.BorderSizePixel=0; roomList.ScrollBarThickness=5; roomList.CanvasSize=UDim2.new(); roomList.Parent=playPage
+corner(roomList,4)
+local roomLayout=Instance.new("UIListLayout"); roomLayout.Padding=UDim.new(0,5); roomLayout.Parent=roomList
+roomLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() roomList.CanvasSize=UDim2.new(0,0,0,roomLayout.AbsoluteContentSize.Y+8) end)
+local roomActions=Instance.new("Frame"); roomActions.BackgroundTransparency=1; roomActions.Size=UDim2.new(1,-40,0,42); roomActions.Position=UDim2.fromOffset(20,384); roomActions.Parent=playPage
+local readyButton=button(roomActions,"READY / SẴN SÀNG",UDim2.new(0.32,-5,1,0),UDim2.new(),COLORS.green)
+local startRoomButton=button(roomActions,"START / BẮT ĐẦU",UDim2.new(0.32,-5,1,0),UDim2.new(0.34,0,0,0),COLORS.red)
+local leaveRoomButton=button(roomActions,"LEAVE / RỜI PHÒNG",UDim2.new(0.32,-5,1,0),UDim2.new(0.68,0,0,0),COLORS.panelLight)
+readyButton.TextSize=15; startRoomButton.TextSize=15; leaveRoomButton.TextSize=15
+local backFromPlay=button(playPage,"← BACK TO HEADQUARTERS",UDim2.new(0,230,0,34),UDim2.fromOffset(20,432),COLORS.panelLight)
+backFromPlay.TextSize=16
 backFromPlay.Activated:Connect(function() showPage("HOME") end)
-hordeButton.Text = "CREATE HORDE MATCH"
-hordeButton.Activated:Connect(function()
-    hordeButton.Active = false
-    hordeButton.Text = "CREATING MATCH..."
-    local platform = (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) and "Mobile" or "PC"
-    MatchmakingRemote:FireServer("Create", platform)
-    task.delay(4, function()
-        if hordeButton and hordeButton.Parent then
-            hordeButton.Active = true
-            hordeButton.Text = "CREATE HORDE MATCH"
-        end
-    end)
-end)
-StateRemote.OnClientEvent:Connect(function(data)
-    if type(data) == "table" and data.notice and hordeButton and hordeButton.Parent then
-        hordeButton.Active = true
-        hordeButton.Text = "CREATE HORDE MATCH"
+local function renderRooms()
+    for _,child in ipairs(roomList:GetChildren()) do if child:IsA("TextButton") or child.Name=="EmptyRooms" then child:Destroy() end end
+    if #roomCache==0 then
+        local empty=label(roomList,"No open rooms / Chưa có phòng nào.",UDim2.new(1,-16,0,42),UDim2.fromOffset(8,4),17,COLORS.muted)
+        empty.Name="EmptyRooms"; empty.Parent=roomList
     end
+    for _,room in ipairs(roomCache) do
+        local mapName=room.mapId=="MilitaryBase" and "MILITARY BASE" or "CITY RUINS"
+        local line=string.format("%s  •  %s  •  %d/%d  •  READY %d",room.leader,mapName,room.count,room.max,room.ready)
+        local b=button(roomList,line,UDim2.new(1,-10,0,38),UDim2.new(),COLORS.panelLight)
+        b.TextSize=15
+        b.Activated:Connect(function() if not roomState then MatchmakingRemote:FireServer("JoinRoom",room.id) end end)
+    end
+end
+createRoomButton.Activated:Connect(function()
+    MatchmakingRemote:FireServer("CreateRoom",selectedMapId)
+    roomStatus.Text="Đang tạo phòng..."
 end)
-campaignButton.Activated:Connect(function()
-    campaignButton.Text = "CLASSIFIED  /  COMING SOON"
+refreshRoomsButton.Activated:Connect(function() MatchmakingRemote:FireServer("Refresh") end)
+readyButton.Activated:Connect(function() MatchmakingRemote:FireServer("Ready") end)
+startRoomButton.Activated:Connect(function() MatchmakingRemote:FireServer("StartRoom") end)
+leaveRoomButton.Activated:Connect(function() MatchmakingRemote:FireServer("LeaveRoom") end)
+MatchmakingRemote.OnClientEvent:Connect(function(data)
+    if type(data)~="table" then return end
+    if type(data.rooms)=="table" then roomCache=data.rooms; renderRooms() end
+    if data.roomJoined then roomState=data.roomJoined; roomStatus.Text="Đã vào phòng "..tostring(roomState)..". Chờ đồng đội sẵn sàng." end
+    if data.roomLeft then roomState=nil; roomStatus.Text="Bạn đã rời phòng." end
+    if data.notice then roomStatus.Text=data.notice end
 end)
+StateRemote.OnClientEvent:Connect(function(data) if type(data)=="table" and data.notice then roomStatus.Text=data.notice end end)
+selectMap("CityRuins")
+MatchmakingRemote:FireServer("Refresh")
 
 local armory = makePage("ARMORY")
 label(armory, "WEAPON LOCKER", UDim2.new(1, -32, 0, 48), UDim2.fromOffset(18, 12), 31, COLORS.gold)
