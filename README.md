@@ -1,32 +1,39 @@
 # Zombie Survival
 
-Dự án Roblox co-op zombie survival, thiết kế ưu tiên điều khiển cảm ứng và thiết bị di động.
+A mobile-friendly Roblox third-person co-op zombie survival prototype for 1-6 players.
 
-## Cấu hình
-- Góc nhìn thứ ba mặc định (có thể bổ sung chuyển FPS/TPS ở giai đoạn sau).
-- 1–6 người chơi.
-- Đồ họa Roblox tối ưu mobile.
-- Tên trải nghiệm: **Zombie Survival**.
+## V1 prototype
+- Procedural low-poly abandoned city blockout.
+- Third-person Roblox camera and default character movement.
+- Server-authoritative starter pistol, raycast damage, ammo and reload.
+- Touch-friendly FIRE and RELOAD controls.
+- Blocky zombie NPCs with chase/attack behavior and escalating waves.
+- Coins and kill counters.
 
-## Giai đoạn 1 — Prototype nền tảng
-- Bản đồ thành phố đơn giản được dựng tự động bằng Parts.
-- Zombie đuổi theo người chơi và gây sát thương khi đến gần.
-- Hệ thống wave tăng dần.
-- Súng trường, đạn, nạp đạn và sát thương được xác thực ở server.
-- HUD cảm ứng có nút BẮN/NẠP, hiển thị wave và số zombie.
-- Bảng Kills/Coins.
+## Project structure
+```
+src/
+├── ServerScriptService/
+│   ├── MapBuilder.server.lua
+│   ├── PlayerStats.server.lua
+│   ├── WeaponServer.server.lua
+│   └── ZombieWaves.server.lua
+├── StarterPlayer/StarterPlayerScripts/MobileCombat.client.lua
+└── ReplicatedStorage/Modules/WeaponConfig.lua
+docs/INSTALL.md
+```
 
-## Cài đặt
-Làm theo [docs/INSTALL.md](docs/INSTALL.md). Các tệp trong repository là mã nguồn; chúng chưa tự động được Roblox Studio đưa vào một place hoặc publish.
+## Setup
+Follow [docs/INSTALL.md](docs/INSTALL.md) to import scripts into Roblox Studio.
+
+## Android limitation
+Roblox Studio has no official Android version. Android is suitable for editing this repository; testing and publishing require Studio on Windows/macOS, locally or through a remote computer.
 
 ## Roadmap
-1. Prototype chiến đấu, zombie AI và wave.
-2. Thêm vũ khí, animation, âm thanh và hiệu ứng trúng đạn.
-3. Thêm nhiều loại zombie, loot và nhiệm vụ.
-4. Thiết kế map thành phố/metro/military base chi tiết hơn.
-5. Co-op, lobby, matchmaking và tối ưu hiệu năng cho điện thoại.
+- V1: combat, zombie waves, city blockout and mobile HUD.
+- V2: weapon upgrades, multiple weapons, player progression and persistence.
+- V3: special zombie types, pathfinding, animations and boss encounters.
+- V4: missions, objectives, supply drops and additional maps.
+- V5: mobile optimization and co-op playtesting.
 
-## Ghi chú
-- Gameplay cũ của Simulator được thay bằng nền tảng Zombie Survival.
-- Chưa có DataStore, matchmaking hoặc asset 3D tùy chỉnh trong giai đoạn 1.
-- Cần kiểm thử trong Roblox Studio trước khi phát hành.
+Inspired by co-op zombie survival games; no proprietary game assets or maps are copied.
