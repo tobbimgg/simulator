@@ -4,6 +4,9 @@ return {
     GameName = "Zombie Survival",
     MaxPlayers = 6,
     IntermissionSeconds = 12,
+    ZombieThinkInterval = 0.6,
+    MaxAliveZombies = 28,
+    MaxZombiesPerWave = 24,
     BaseZombiesPerWave = 5,
     ZombiesPerWaveIncrease = 2,
     ZombieHealth = 100,
@@ -23,6 +26,12 @@ return {
     BossReward = 150,
     MissionKillTarget = 10,
     MissionReward = 100,
+    CampaignChapters = {
+        {Id="CityFall", Name="Thành phố thất thủ", Objective="Tìm đường vào khu an toàn và kích hoạt tín hiệu cứu hộ."},
+        {Id="MilitaryBase", Name="Căn cứ quân sự", Objective="Mở kho vũ khí, khôi phục điện và phòng thủ căn cứ."},
+        {Id="QuarantineZone", Name="Vùng cách ly", Objective="Thu thập dữ liệu virus và thoát khỏi phòng thí nghiệm."},
+        {Id="Evacuation", Name="Cuộc di tản", Objective="Bảo vệ điểm sơ tán cho đến khi đội cứu hộ đến."},
+    },
     Difficulties = {
         Easy = {HealthMultiplier=0.8, DamageMultiplier=0.75, ZombieCountMultiplier=0.8, RewardMultiplier=0.8, DisplayName="Easy"},
         Normal = {HealthMultiplier=1, DamageMultiplier=1, ZombieCountMultiplier=1, RewardMultiplier=1, DisplayName="Normal"},
