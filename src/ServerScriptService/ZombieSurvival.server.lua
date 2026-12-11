@@ -568,6 +568,38 @@ local function makeZombie(position, wave, zombieType)
     model:SetAttribute("PoolGeneration",(model:GetAttribute("PoolGeneration") or 0)+1)
 
     model.PrimaryPart = root
+    local function visualPart(name,size,color,offset,material)
+        local part=model:FindFirstChild(name)
+        if not part then
+            part=Instance.new("Part"); part.Name=name; part.Size=size; part.Parent=model
+            part.Anchored=false; part.CanCollide=false; part.CanTouch=false; part.CanQuery=false
+            local weld=Instance.new("WeldConstraint"); weld.Part0=root; weld.Part1=part; weld.Parent=part
+        end
+        part.Size=size; part.Color=color; part.Material=material or Enum.Material.Metal
+        part.Transparency=0; part.CFrame=root.CFrame*CFrame.new(offset)
+        return part
+    end
+    if zombieType=="Charger" then
+        visualPart("FrontArmor",Vector3.new(2.2,1.7,0.45),Color3.fromRGB(55,65,75),Vector3.new(0,0.4,-0.72))
+    elseif zombieType=="Spitter" then
+        visualPart("HazmatTank",Vector3.new(1.15,1.25,0.65),Color3.fromRGB(185,170,45),Vector3.new(0,0.2,0.72))
+    elseif zombieType=="Bomber" then
+        local pack=visualPart("ExplosivePack",Vector3.new(1.1,1.1,0.45),Color3.fromRGB(80,45,38),Vector3.new(0,0.1,0.75))
+        local lamp=pack:FindFirstChild("WarningLamp")
+        if not lamp then
+            lamp=Instance.new("PointLight"); lamp.Name="WarningLamp"; lamp.Color=Color3.fromRGB(255,25,15); lamp.Range=7; lamp.Parent=pack
+        end
+        local generation=model:GetAttribute("PoolGeneration")
+        task.spawn(function()
+            while model.Parent==zombiesFolder and model:GetAttribute("PoolGeneration")==generation and humanoid.Health>0 do
+                lamp.Enabled=not lamp.Enabled
+                task.wait(0.22)
+            end
+            lamp.Enabled=false
+        end)
+    elseif zombieType=="Screamer" then
+        visualPart("ScreamerCollar",Vector3.new(1.5,0.35,1.2),Color3.fromRGB(175,165,125),Vector3.new(0,-0.65,0))
+    end
     ZombieService.Tag(model, zombieType, isBoss)
     model.Parent = zombiesFolder
     root:SetNetworkOwner(nil)
