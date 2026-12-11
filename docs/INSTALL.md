@@ -1,4 +1,4 @@
-# Zombie Survival - Roblox Studio setup (V15)
+# Zombie Survival - Roblox Studio setup (V16)
 
 Roblox Studio has no official Android app. Android can edit this repository, but importing, testing and publishing require Roblox Studio on Windows/macOS or a remote computer. Avoid unofficial Studio APKs.
 
@@ -90,3 +90,10 @@ The repository now maps these additional Roblox instances:
 - Add `src/ServerScriptService/Services/ZombieAIService.lua` as a ModuleScript under `ServerScriptService > Services`.
 - Zombie target selection, chasing, normal attacks and Exploder area damage now run through this service. Kill rewards and mission tracking remain in the main server script.
 - Players still in the headquarters lobby are ignored by zombie targeting. Deploy to Horde Mode to become a valid target.
+
+
+## V16 - Swarm Rush progression and run-only loot
+- Swarm Rush currently ends after five cleared waves. The target duration is 5-10 minutes; actual duration varies with player count, difficulty and combat pace.
+- Add no extra inventory persistence for map pickups. Weapons found in field caches are temporary; ammo, bandages, Breaching Charges, Drone charges and Supplies reset with the server session and are not written to the permanent profile.
+- Persistent profile data includes Yellow Coins (legacy `Coins` stat), Blue Coins, per-class XP and per-weapon XP. Blue Coins are saved but are not yet earned until Challenge Mode is added.
+- End-of-run rewards are shown in the lobby. Full class perk trees, weapon attachments, cosmetics and Challenge Mode reward shop are not yet implemented.
