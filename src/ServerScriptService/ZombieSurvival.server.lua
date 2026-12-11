@@ -1056,7 +1056,8 @@ task.spawn(function()
         task.wait(1)
         for player,profile in pairs(profiles) do
             if player.Parent and profile.droneRechargePerk then
-                local now=os.clock(); local nextAt=player:GetAttribute("DroneNextRecharge") or (now+(GameConfig.DroneAutoRechargeSeconds or 90))
+                local now=os.clock(); local nextAt=player:GetAttribute("DroneNextRecharge")
+                if not nextAt then nextAt=now+(GameConfig.DroneAutoRechargeSeconds or 90); player:SetAttribute("DroneNextRecharge",nextAt) end
                 if now>=nextAt then
                     local charges=player:GetAttribute("DroneCharges") or 0
                     if charges<(GameConfig.DroneMaxCharges or 2) then player:SetAttribute("DroneCharges",charges+1); StateRemote:FireClient(player,{droneCharges=charges+1,notice="Auto-Recharge: +1 Drone charge"}) end
