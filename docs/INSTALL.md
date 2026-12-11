@@ -4,29 +4,29 @@ Roblox Studio has no official Android app. Use your Android phone to edit this G
 
 ## V1 installation
 
-Create a new Baseplate experience in Roblox Studio. Add these scripts in Explorer, matching the type and destination:
+Create a new Baseplate experience in Roblox Studio. In Explorer, create the following instances and paste in each repository file:
 
-| Repository path | Studio destination | Type |
+| Repository path | Studio destination | Instance type |
 |---|---|---|
-| `src/ServerScriptService/MapBuilder.server.lua` | ServerScriptService | Script |
-| `src/ServerScriptService/PlayerStats.server.lua` | ServerScriptService | Script |
-| `src/ServerScriptService/WeaponServer.server.lua` | ServerScriptService | Script |
-| `src/ServerScriptService/ZombieWaves.server.lua` | ServerScriptService | Script |
-| `src/StarterPlayer/StarterPlayerScripts/MobileCombat.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
+| `src/ReplicatedStorage/Modules/GameConfig.lua` | ReplicatedStorage > Modules | ModuleScript |
 | `src/ReplicatedStorage/Modules/WeaponConfig.lua` | ReplicatedStorage > Modules | ModuleScript |
+| `src/ServerScriptService/ZombieSurvival.server.lua` | ServerScriptService | Script |
+| `src/StarterPlayer/StarterPlayerScripts/ZombieClient.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
 
-Create the `Modules` Folder under ReplicatedStorage if it does not exist. Paste each repository file into its matching script. MapBuilder generates a simple city automatically. The zombie wave script generates basic NPCs during play.
+Create a Folder named `Modules` inside ReplicatedStorage if it does not already exist.
+
+The server script builds the city, creates zombie NPCs, runs waves, validates shooting and awards rewards. The client script creates the touch HUD and configures the third-person camera.
 
 ## Controls
-- Mobile: tap FIRE to shoot; tap RELOAD to reload. Use Roblox's default thumbstick and third-person camera.
-- PC testing: left mouse button to shoot; R to reload.
+- Mobile: use Roblox's thumbstick to move; tap BẮN to shoot and NẠP to reload; drag the screen to aim the camera.
+- PC test: left mouse button to shoot; R to reload.
 
 ## Experience settings
-- Set the maximum player count to 6 in the experience settings.
-- Test multiplayer with Studio's multi-client test.
-- Test on a low-end phone with low graphics quality before publishing.
+- Set Max Players to 6 in the experience settings.
+- Test multiplayer using Studio's multi-client test.
+- Test on a lower-end phone with reduced graphics before publishing.
 
 ## V1 scope and limitations
-V1 includes a blockout city, starter pistol, ammo/reload HUD, raycast damage, basic zombie chase/attack AI and escalating waves. It does not yet include weapon upgrades, persistent saves, advanced animations, pathfinding around every building, boss fights or finished map art. Zombie count is capped for initial mobile testing.
+V1 includes a simple blockout city, one rifle, basic zombie chase/attack behavior, waves, ammo/reload HUD and kill/coin counters. It does not yet include weapon upgrades, saved progression, advanced animations, robust pathfinding through buildings, special zombies, bosses or finished environment art.
 
-The scripts have been committed to GitHub but have not been executed in Roblox Studio in this workflow. Treat this as a prototype and test before publishing.
+The repository source has not been executed in Roblox Studio in this workflow. Test and fix any Studio output errors before publishing.
