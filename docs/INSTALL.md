@@ -15,6 +15,12 @@ Create a Baseplate experience. Add a Folder named `Modules` under ReplicatedStor
 
 Use only these four current scripts; do not also add older experimental V1 scripts. RemoteEvents are created automatically.
 
+## V10 team rescue and performance
+- In Creator Dashboard / Configure Experience, set Max Players to 6. The server also rejects players beyond the configured cap as a safety check.
+- Each player starts with 6 bandages. When a teammate is at 35 HP or lower, approach and hold the RESCUE prompt; 1 bandage restores them to at least 60 HP.
+- Solo bots each carry 6 bandages and can automatically rescue their owner when nearby and at critical health.
+- SETTINGS now includes SUPER LOW. It disables most game-created visual effects, lighting, post-processing, shadows and surface textures client-side. It cannot force Roblox's global device graphics quality slider, so users should also lower Roblox graphics in the in-game menu if needed.
+
 ## Controls and shop
 - Mobile: BẮN, NẠP and SHOP buttons.
 - Desktop: left mouse to shoot, R to reload, B to open shop.
