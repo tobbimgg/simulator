@@ -58,6 +58,13 @@ Roblox co-op zombie survival prototype for 1-6 players, designed for third-perso
 - Performance options are local to each player and reset to Medium when the client rejoins. Existing prototype does not yet render dedicated bullet or blood particles, so those switches prepare the effects pipeline rather than remove existing visible effects.
 - PC shortcut: P opens graphics settings; mobile uses SETTINGS.
 
+## V9 - Solo support bots, weapon supplies and combat effects
+- Solo players can request 0-5 allied support bots before Wave 1; total team size is capped at six including the human player. Bots are only enabled when exactly one real player is in the server.
+- Bots follow the owner, target nearby zombies and fire server-side hits; zombies can attack and down bots. Bots are lightweight prototype NPCs, not full player-like AI.
+- Added weapon pickup prompts at the Weapon Armory and Military Outpost. Collecting a weapon unlocks and equips it, and refills its magazine and reserve.
+- Added client-rendered bullet tracers and hit blood particles. Each player independently toggles bullet and blood effects in Settings; settings default OFF at Medium quality.
+- PC shortcut O opens the solo bot panel. Mobile uses BOTS.
+
 ## Source layout
 ```
 src/
