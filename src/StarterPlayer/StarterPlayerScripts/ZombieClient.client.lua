@@ -87,9 +87,9 @@ end)
 StateRemote.OnClientEvent:Connect(function(state)
     if state.wave then waveLabel.Text = "WAVE " .. tostring(state.wave) end
     if state.alive ~= nil then aliveLabel.Text = "ZOMBIES: " .. tostring(state.alive) end
-    if state.ammo ~= nil then ammoLabel.Text = tostring(state.ammo) .. " / 120" end
+    if state.ammo ~= nil then ammoLabel.Text = tostring(state.ammo) .. " / " .. tostring(state.reserve or 0) end
     if state.empty then ammoLabel.Text = "HẾT ĐẠN - NẠP" end
-    if state.reloaded then ammoLabel.Text = "30 / 120" end
+    if state.reloading then ammoLabel.Text = "ĐANG NẠP..." end
 end)
 
 local function updateHealth()
