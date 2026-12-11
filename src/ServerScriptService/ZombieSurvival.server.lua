@@ -802,6 +802,16 @@ local function spawnWave(wave)
             zombieType = "Tank"
         elseif wave >= 4 and i % 13 == 0 then
             zombieType = "Exploder"
+        elseif wave >= 3 and i % 17 == 0 then
+            zombieType = "Charger"
+        elseif wave >= 3 and i % 19 == 0 then
+            zombieType = "Stalker"
+        elseif wave >= 4 and i % 23 == 0 then
+            zombieType = "Spitter"
+        elseif wave >= 5 and i % 29 == 0 then
+            zombieType = "Screamer"
+        elseif wave >= 4 and i % 31 == 0 then
+            zombieType = "Bomber"
         end
         makeZombie(spawnPosition, wave, zombieType)
         task.wait(GameConfig.ZombieSpawnInterval or 0.45)
