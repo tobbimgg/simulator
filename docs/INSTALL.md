@@ -163,3 +163,13 @@ PC hiện có tâm ngắm động và camera recoil nhẹ. Ragdoll xác zombie, 
 - A final server-side guard in `makeZombie` also corrects special spawns (including boss and Screamer reinforcements), so callers cannot accidentally create zombies inside the defensive area.
 - Existing mobile zombie caps and pooling limits are unchanged.
 - Studio runtime testing is still required to verify that zombies can navigate from the outside lanes through gates and around map obstacles.
+
+## V23 — Concealed spawn gates and safe visibility checks
+
+- Replaced scattered outer spawn markers with four main approach gates on each map to keep enemy entry lanes easier to read.
+- Zombie wave spawns now require a valid point at least 30 and at most 250 studs from the active survivor/support formation.
+- Server raycasts from every active survivor toward each candidate. A candidate is rejected if any survivor has a clear line of sight, so the system does not intentionally pop a zombie into view.
+- If all four gates are visible or outside the safe distance, the server samples concealed fallback positions. If none pass the checks, that spawn is skipped rather than appearing in front of a player.
+- Boss wave spawning uses the same concealed-position selection. Existing zombie pooling and mobile alive caps remain unchanged.
+- This pass implements the concealed spawn selection and four-lane layout. Dormant ambush zombies, breach-room guard groups, gunshot-hearing activation, and stuck-zombie despawn/respawn-ahead are separate follow-up systems and are not claimed as complete.
+- Verify marker occlusion, gate access and zombie pathfinding in Roblox Studio before publishing.
