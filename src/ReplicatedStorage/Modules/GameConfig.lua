@@ -82,6 +82,11 @@ return {
         Runner = {HealthMultiplier=0.65, WalkSpeed=19, Damage=9, Color=Color3.fromRGB(145,92,65), HeadColor=Color3.fromRGB(190,125,88)},
         Tank = {HealthMultiplier=3.5, WalkSpeed=6, Damage=28, Color=Color3.fromRGB(65,75,95), HeadColor=Color3.fromRGB(105,120,145)},
         Exploder = {HealthMultiplier=0.8, WalkSpeed=13, Damage=0, Color=Color3.fromRGB(145,75,35), HeadColor=Color3.fromRGB(230,110,35)},
+        Charger = {HealthMultiplier=2.4, WalkSpeed=9, Damage=30, Color=Color3.fromRGB(65,72,78), HeadColor=Color3.fromRGB(115,125,130)},
+        Stalker = {HealthMultiplier=0.85, WalkSpeed=17, Damage=20, Color=Color3.fromRGB(35,42,39), HeadColor=Color3.fromRGB(90,105,85)},
+        Spitter = {HealthMultiplier=1.15, WalkSpeed=8, Damage=14, Color=Color3.fromRGB(155,145,65), HeadColor=Color3.fromRGB(195,180,75)},
+        Screamer = {HealthMultiplier=0.9, WalkSpeed=7, Damage=8, Color=Color3.fromRGB(125,125,105), HeadColor=Color3.fromRGB(210,205,170)},
+        Bomber = {HealthMultiplier=0.75, WalkSpeed=16, Damage=0, Color=Color3.fromRGB(90,65,55), HeadColor=Color3.fromRGB(175,65,55)},
         Boss = {HealthMultiplier=1, WalkSpeed=8, Damage=40, Color=Color3.fromRGB(75,45,45), HeadColor=Color3.fromRGB(145,55,55)},
     },
 }
