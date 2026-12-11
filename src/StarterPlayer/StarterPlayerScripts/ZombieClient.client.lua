@@ -54,21 +54,23 @@ local bloodToggle=button(settingsPanel,"BloodEffects","BLOOD FX: OFF",UDim2.new(
 local shadowToggle=button(settingsPanel,"Shadows","SHADOWS: OFF",UDim2.new(1,-20,0,34),UDim2.fromOffset(10,202),Color3.fromRGB(65,70,80))
 local closeSettings=button(settingsPanel,"CloseSettings","CLOSE",UDim2.new(1,-20,0,30),UDim2.fromOffset(10,258),Color3.fromRGB(95,55,55))
 local graphics={quality="Medium",bullet=false,blood=false,shadows=false}
+local function applyVisualObject(object)
+    local low=graphics.quality=="Low"
+    local high=graphics.quality=="High"
+    if object:IsA("ParticleEmitter") or object:IsA("Trail") or object:IsA("Beam") or object:IsA("Smoke") or object:IsA("Fire") or object:IsA("Sparkles") then
+        object.Enabled = high or (not low and graphics.bullet)
+        if object.Name:lower():find("blood") then object.Enabled = graphics.blood and high end
+    elseif object:IsA("PointLight") or object:IsA("SpotLight") or object:IsA("SurfaceLight") then
+        object.Enabled = high
+    end
+end
 local function applyGraphics()
     local low=graphics.quality=="Low"
     local high=graphics.quality=="High"
     local lighting=game:GetService("Lighting")
     lighting.GlobalShadows=graphics.shadows and not low
-    local function applyTo(object)
-        if object:IsA("ParticleEmitter") or object:IsA("Trail") or object:IsA("Beam") or object:IsA("Smoke") or object:IsA("Fire") or object:IsA("Sparkles") then
-            object.Enabled = high or (not low and graphics.bullet)
-            if object.Name:lower():find("blood") then object.Enabled = graphics.blood and high end
-        elseif object:IsA("PointLight") or object:IsA("SpotLight") or object:IsA("SurfaceLight") then
-            object.Enabled = high
-        end
-    end
-    for _,object in ipairs(workspace:GetDescendants()) do applyTo(object) end
-    for _,object in ipairs(lighting:GetDescendants()) do applyTo(object) end
+    for _,object in ipairs(workspace:GetDescendants()) do applyVisualObject(object) end
+    for _,object in ipairs(lighting:GetDescendants()) do applyVisualObject(object) end
     qualityLabel.Text="QUALITY: "..string.upper(graphics.quality) .. (graphics.quality=="Medium" and " (DEFAULT)" or "")
     bulletToggle.Text="BULLET FX: "..(graphics.bullet and "ON" or "OFF")
     bloodToggle.Text="BLOOD FX: "..(graphics.blood and "ON" or "OFF")
@@ -89,8 +91,8 @@ highQuality.Activated:Connect(function() setQuality("High") end)
 bulletToggle.Activated:Connect(function() graphics.bullet=not graphics.bullet; applyGraphics() end)
 bloodToggle.Activated:Connect(function() graphics.blood=not graphics.blood; applyGraphics() end)
 shadowToggle.Activated:Connect(function() graphics.shadows=not graphics.shadows; applyGraphics() end)
-workspace.DescendantAdded:Connect(function(object) task.defer(function() if object.Parent then applyGraphics() end end) end)
-game:GetService("Lighting").DescendantAdded:Connect(function(object) task.defer(function() if object.Parent then applyGraphics() end end) end)
+workspace.DescendantAdded:Connect(function(object) applyVisualObject(object) end)
+game:GetService("Lighting").DescendantAdded:Connect(function(object) applyVisualObject(object) end)
 setQuality("Medium")
 
 local difficultyPanel=Instance.new("Frame"); difficultyPanel.Name="DifficultyPanel"; difficultyPanel.Size=UDim2.fromOffset(250,205)
