@@ -895,7 +895,29 @@ local function setupPlayer(player)
     player.CharacterAdded:Connect(function(character)
         local humanoid = character:WaitForChild("Humanoid", 10)
         local root = character:WaitForChild("HumanoidRootPart", 10)
-        if humanoid then humanoid.WalkSpeed = ClassService.GetWalkSpeed(GameConfig.Classes, profile.class) end
+        if humanoid then
+            humanoid.WalkSpeed = ClassService.GetWalkSpeed(GameConfig.Classes, profile.class)
+            task.spawn(function()
+                while character.Parent and humanoid.Health > 0 and player.Parent do
+                    local maxWalk = math.max(32, ClassService.GetWalkSpeed(GameConfig.Classes, profile.class) + 12)
+                    if humanoid.WalkSpeed > maxWalk then
+                        warn("Movement speed validation: "..player.UserId)
+                        humanoid.WalkSpeed = ClassService.GetWalkSpeed(GameConfig.Classes, profile.class)
+                    end
+                    if root and root.Parent then
+                        local velocity = root.AssemblyLinearVelocity
+                        if velocity.Magnitude > 125 then
+                            root.AssemblyLinearVelocity = Vector3.new(
+                                math.clamp(velocity.X,-90,90),
+                                math.clamp(velocity.Y,-100,100),
+                                math.clamp(velocity.Z,-90,90)
+                            )
+                        end
+                    end
+                    task.wait(0.5)
+                end
+            end)
+        end
         task.wait(0.25)
         updateCharacterAppearance(player)
         if root and not root:FindFirstChild("RescuePrompt") then
