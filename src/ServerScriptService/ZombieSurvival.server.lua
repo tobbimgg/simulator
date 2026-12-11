@@ -251,6 +251,21 @@ local function part(parent, name, size, position, color, material)
     p.Color = color
     p.Material = material or Enum.Material.Concrete
     p.Parent = parent
+    -- Low clutter should not force a navigation detour when a path is computed.
+    -- Keep collision unchanged; PassThrough is a pathfinding hint, not noclip.
+    local passThroughNames = {
+        StreetBarricade=true, ConcreteBarrier=true, RoadMarking=true, CrossMarking=true,
+        BarracksSign=true, HospitalSign=true, MilitarySign=true, ArmorySign=true,
+        MedicalMark=true, MedicalCross=true, TowerPlatform=true,
+    }
+    if passThroughNames[name] or (size.Y <= 3 and size.X <= 16 and size.Z <= 16
+        and (string.find(name,"Barrier") or string.find(name,"Marking"))) then
+        local modifier = Instance.new("PathfindingModifier")
+        modifier.Name = "ZombiePassThrough"
+        modifier.Label = "ZombiePassThrough"
+        modifier.PassThrough = true
+        modifier.Parent = p
+    end
     return p
 end
 
@@ -405,6 +420,25 @@ local function buildRoom(parent, name, center, width, depth, height, wallColor)
     part(room, "FrontRight", Vector3.new(width*0.36,height,wall), center + Vector3.new(width*0.32,height/2,depth/2), wallColor, Enum.Material.Concrete)
     part(room, "Lintel", Vector3.new(width*0.28,height*0.35,wall), center + Vector3.new(0,height*0.825,depth/2), wallColor, Enum.Material.Concrete)
     part(room, "Roof", Vector3.new(width+2,1,depth+2), center + Vector3.new(0,height+0.5,0), Color3.fromRGB(45,48,50), Enum.Material.Metal)
+    -- Invisible corner fillers flatten tiny V-shaped pockets behind interior walls.
+    -- They are deliberately tucked into the wall corners, outside the doorway.
+    local trapFolder = Instance.new("Folder")
+    trapFolder.Name = "AntiTrapGeometry"
+    trapFolder.Parent = room
+    for _,sx in ipairs({-1,1}) do
+        for _,sz in ipairs({-1,1}) do
+            local blocker = Instance.new("Part")
+            blocker.Name = "InvisibleCornerBlock"
+            blocker.Size = Vector3.new(2.2, math.max(4,height-2), 2.2)
+            blocker.Position = center + Vector3.new(sx*(width/2-1.4), math.max(2,(height-2)/2), sz*(depth/2-1.4))
+            blocker.Anchored = true
+            blocker.Transparency = 1
+            blocker.CanCollide = true
+            blocker.CanTouch = false
+            blocker.CanQuery = true
+            blocker.Parent = trapFolder
+        end
+    end
     return room
 end
 
