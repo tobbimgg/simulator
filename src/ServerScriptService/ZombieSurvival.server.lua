@@ -161,6 +161,14 @@ local function updateCharacterAppearance(player)
     end
 end
 
+local function getClassLevel(xp)
+    return math.floor(math.sqrt(math.max(0, xp or 0) / 100)) + 1
+end
+
+local function getWeaponLevel(xp)
+    return math.floor(math.sqrt(math.max(0, xp or 0) / 150)) + 1
+end
+
 local function profilePayload(player, message)
     local profile = profiles[player]
     local stats = player:FindFirstChild("leaderstats")
@@ -180,14 +188,6 @@ local function profilePayload(player, message)
         weaponLevel=getWeaponLevel((profile.weaponXP or {})[profile.equipped] or 0),
         bandages=player:GetAttribute("Bandages") or 0,
         breachingCharges=player:GetAttribute("BreachingCharges") or 0, message=message or ""})
-end
-
-local function getClassLevel(xp)
-    return math.floor(math.sqrt(math.max(0, xp or 0) / 100)) + 1
-end
-
-local function getWeaponLevel(xp)
-    return math.floor(math.sqrt(math.max(0, xp or 0) / 150)) + 1
 end
 
 local function saveProfile(player)
