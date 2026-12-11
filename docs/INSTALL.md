@@ -1,4 +1,4 @@
-# Zombie Survival - V8 setup
+# Zombie Survival - Roblox Studio setup (V13)
 
 Roblox Studio has no official Android app. Android can edit this repository, but importing, testing and publishing require Roblox Studio on Windows/macOS or a remote computer. Avoid unofficial Studio APKs.
 
