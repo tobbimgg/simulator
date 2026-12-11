@@ -13,43 +13,7 @@ local platformName, profile = PlatformConfig.Get(isMobile and "Mobile" or "PC")
 player:SetAttribute("DevicePlatform", platformName)
 player:SetAttribute("PlatformGraphicsDefault", profile.Graphics)
 
--- Responsive scaling for the two primary screens without changing their layout.
-local function updateScale(gui)
-    if not gui or not gui:IsA("ScreenGui") then return end
-    local scale = gui:FindFirstChild("PlatformResponsiveScale")
-    if not scale then
-        scale = Instance.new("UIScale")
-        scale.Name = "PlatformResponsiveScale"
-        scale.Parent = gui
-    end
-    local camera = workspace.CurrentCamera
-    if not camera then return end
-    local view = camera.ViewportSize
-    local base = platformName == "PC" and math.min(view.X / 1050, view.Y / 720) or math.min(view.X / 430, view.Y / 650)
-    scale.Scale = math.clamp(base, platformName == "PC" and 0.78 or 0.72, 1.12)
-end
-
-local function updateAllGui()
-    local playerGui = player:FindFirstChildOfClass("PlayerGui")
-    if not playerGui then return end
-    for _, name in ipairs({"ZombieHUD", "ZombieSurvivalLobby"}) do
-        updateScale(playerGui:FindFirstChild(name))
-    end
-end
-task.defer(updateAllGui)
-player:WaitForChild("PlayerGui").ChildAdded:Connect(function(child)
-    if child:IsA("ScreenGui") then task.defer(function() updateScale(child) end) end
-end)
-workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
-    task.defer(updateAllGui)
-    local camera = workspace.CurrentCamera
-    if camera then camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateAllGui) end
-end)
-if workspace.CurrentCamera then
-    workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateAllGui)
-end
-
--- Conservative local defaults: Mobile disables costly local lighting; PC starts at Medium.
+-- Existing LobbyMenu and ZombieHUD UIScale controllers handle viewport resizing.\n\n-- Conservative local defaults: Mobile disables costly local lighting; PC starts at Medium.
 Lighting.GlobalShadows = platformName == "PC"
 if platformName == "PC" then
     pcall(function() Lighting.Technology = Enum.Technology.ShadowMap end)
