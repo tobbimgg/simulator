@@ -113,6 +113,9 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                             end
                             targetHumanoid:TakeDamage( (variant.Damage or config.ZombieDamage)
                                 * difficulty.DamageMultiplier * reduction)
+                            if zombieType == "Charger" then
+                                targetRoot.AssemblyLinearVelocity = root.CFrame.LookVector*58 + Vector3.new(0,26,0)
+                            end
                         end
                     end
                 end
