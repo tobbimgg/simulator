@@ -5,6 +5,7 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("ZombieRemotes")
 local FireRemote, ReloadRemote, StateRemote, ShopRemote, ClassRemote, DifficultyRemote = remotes:WaitForChild("Fire"), remotes:WaitForChild("Reload"), remotes:WaitForChild("State"), remotes:WaitForChild("Shop"), remotes:WaitForChild("Class"), remotes:WaitForChild("Difficulty")
+local BotRemote, EffectsRemote = remotes:WaitForChild("Bots"), remotes:WaitForChild("Effects")
 player.CameraMode = Enum.CameraMode.Classic
 player.CameraMinZoomDistance, player.CameraMaxZoomDistance = 8, 16
 
@@ -36,6 +37,27 @@ local shopToggle=button(gui,"ShopToggle","SHOP",UDim2.fromOffset(86,42),UDim2.ne
 local classToggle=button(gui,"ClassToggle","CLASS",UDim2.fromOffset(86,42),UDim2.new(0,108,1,-58),Color3.fromRGB(65,95,135))
 local skillButton=button(gui,"ClassSkill","SKILL",UDim2.fromOffset(82,72),UDim2.new(1,-112,1,-155),Color3.fromRGB(105,75,150))
 local difficultyToggle=button(gui,"DifficultyToggle","MODE",UDim2.fromOffset(82,42),UDim2.new(0,204,1,-58),Color3.fromRGB(115,75,45))
+local botToggle=button(gui,"BotToggle","BOTS",UDim2.fromOffset(82,42),UDim2.new(0,300,1,-58),Color3.fromRGB(75,105,75))
+local botPanel=Instance.new("Frame"); botPanel.Name="BotTeamPanel"; botPanel.Size=UDim2.fromOffset(260,220)
+botPanel.Position=UDim2.new(0.5,-130,0.5,-110); botPanel.BackgroundColor3=Color3.fromRGB(22,27,31)
+botPanel.Visible=false; botPanel.Parent=gui; rounded(botPanel,16)
+local botTitle=Instance.new("TextLabel"); botTitle.Size=UDim2.new(1,-16,0,38); botTitle.Position=UDim2.fromOffset(8,8)
+botTitle.BackgroundTransparency=1; botTitle.Text="SOLO SUPPORT TEAM (MAX 6 TOTAL)"; botTitle.TextColor3=Color3.new(1,1,1)
+botTitle.Font=Enum.Font.GothamBlack; botTitle.TextScaled=true; botTitle.Parent=botPanel
+local botStatus=Instance.new("TextLabel"); botStatus.Size=UDim2.new(1,-16,0,28); botStatus.Position=UDim2.fromOffset(8,48)
+botStatus.BackgroundTransparency=1; botStatus.Text="Choose 0-5 bots"; botStatus.TextColor3=Color3.new(1,1,1)
+botStatus.Font=Enum.Font.GothamBold; botStatus.TextScaled=true; botStatus.Parent=botPanel
+local botButtons={}
+for n=0,5 do
+    local col=n%3; local row=math.floor(n/3)
+    local b=button(botPanel,"Bots"..n,tostring(n).." BOT"..(n==1 and "" or "S"),UDim2.new(0,74,0,42),UDim2.fromOffset(10+col*82,88+row*50),Color3.fromRGB(55,85,75))
+    b.Activated:Connect(function() BotRemote:FireServer(n) end)
+    botButtons[n]=b
+end
+local botClose=button(botPanel,"BotClose","CLOSE",UDim2.new(1,-20,0,30),UDim2.fromOffset(10,188),Color3.fromRGB(95,55,55))
+botToggle.Activated:Connect(function() botPanel.Visible=not botPanel.Visible end)
+botClose.Activated:Connect(function() botPanel.Visible=false end)
+
 local settingsToggle=button(gui,"SettingsToggle","SETTINGS",UDim2.fromOffset(96,42),UDim2.new(1,-108,0,12),Color3.fromRGB(75,85,95))
 local settingsPanel=Instance.new("Frame"); settingsPanel.Name="PerformanceSettings"; settingsPanel.Size=UDim2.fromOffset(300,300)
 settingsPanel.Position=UDim2.new(0.5,-150,0.5,-150); settingsPanel.BackgroundColor3=Color3.fromRGB(22,27,31)
@@ -94,6 +116,38 @@ shadowToggle.Activated:Connect(function() graphics.shadows=not graphics.shadows;
 workspace.DescendantAdded:Connect(function(object) applyVisualObject(object) end)
 game:GetService("Lighting").DescendantAdded:Connect(function(object) applyVisualObject(object) end)
 setQuality("Medium")
+
+local function drawTracer(fromPosition,toPosition)
+    if not graphics.bullet then return end
+    local beamPart=Instance.new("Part")
+    beamPart.Name="LocalBulletTracer"; beamPart.Anchored=true; beamPart.CanCollide=false
+    beamPart.CanQuery=false; beamPart.CanTouch=false; beamPart.Material=Enum.Material.Neon
+    beamPart.Color=Color3.fromRGB(255,220,125); beamPart.Size=Vector3.new(0.07,0.07,(toPosition-fromPosition).Magnitude)
+    beamPart.CFrame=CFrame.lookAt((fromPosition+toPosition)/2,toPosition)
+    beamPart.Parent=workspace
+    game:GetService("Debris"):AddItem(beamPart,0.055)
+end
+local function drawBlood(position)
+    if not graphics.blood then return end
+    local anchor=Instance.new("Part")
+    anchor.Name="BloodEffectAnchor"; anchor.Size=Vector3.new(0.2,0.2,0.2)
+    anchor.Transparency=1; anchor.Anchored=true; anchor.CanCollide=false
+    anchor.CanQuery=false; anchor.CanTouch=false; anchor.Position=position; anchor.Parent=workspace
+    local emitter=Instance.new("ParticleEmitter")
+    emitter.Name="BloodEffect"; emitter.Texture="rbxasset://textures/particles/sparkles_main.dds"
+    emitter.Color=ColorSequence.new(Color3.fromRGB(150,20,20))
+    emitter.Lifetime=NumberRange.new(0.12,0.22); emitter.Speed=NumberRange.new(2,5)
+    emitter.SpreadAngle=Vector2.new(70,70); emitter.Rate=0; emitter:Emit(5); emitter.Parent=anchor
+    game:GetService("Debris"):AddItem(anchor,0.35)
+end
+EffectsRemote.OnClientEvent:Connect(function(data)
+    if type(data)~="table" then return end
+    if data.kind=="bullet" and typeof(data.from)=="Vector3" and typeof(data.to)=="Vector3" then
+        drawTracer(data.from,data.to)
+    elseif data.kind=="blood" and typeof(data.position)=="Vector3" then
+        drawBlood(data.position)
+    end
+end)
 
 local difficultyPanel=Instance.new("Frame"); difficultyPanel.Name="DifficultyPanel"; difficultyPanel.Size=UDim2.fromOffset(250,205)
 difficultyPanel.Position=UDim2.new(0.5,-125,0.5,-102); difficultyPanel.BackgroundColor3=Color3.fromRGB(25,30,34)
@@ -169,10 +223,12 @@ UserInputService.InputBegan:Connect(function(input,processed)
     elseif input.KeyCode==Enum.KeyCode.B then shop.Visible=not shop.Visible; if shop.Visible then request("Get") end
     elseif input.KeyCode==Enum.KeyCode.G then ClassRemote:FireServer("Skill")
     elseif input.KeyCode==Enum.KeyCode.M then difficultyPanel.Visible=not difficultyPanel.Visible
-    elseif input.KeyCode==Enum.KeyCode.P then settingsPanel.Visible=not settingsPanel.Visible end
+    elseif input.KeyCode==Enum.KeyCode.P then settingsPanel.Visible=not settingsPanel.Visible
+    elseif input.KeyCode==Enum.KeyCode.O then botPanel.Visible=not botPanel.Visible end
 end)
 StateRemote.OnClientEvent:Connect(function(data)
     if data.wave then wave.Text="WAVE "..tostring(data.wave) end
+    if data.botCount~=nil then botStatus.Text="YOUR TEAM: "..tostring(data.botCount+1).."/6" end
     if data.difficulty then difficultyToggle.Text=string.upper(data.difficulty) end
     if data.alive~=nil then alive.Text="ZOMBIES: "..tostring(data.alive) end
     if data.ammo~=nil then ammo.Text=tostring(data.ammo).." / "..tostring(data.reserve or 0) end
