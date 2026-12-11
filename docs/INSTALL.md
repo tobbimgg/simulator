@@ -97,7 +97,7 @@ The repository now maps these additional Roblox instances:
 ## V16 - Swarm Rush progression and run-only loot
 - Swarm Rush currently ends after five cleared waves. The target duration is 5-10 minutes; actual duration varies with player count, difficulty and combat pace.
 - Add no extra inventory persistence for map pickups. Weapons found in field caches are temporary; ammo, bandages, Breaching Charges, Drone charges and Supplies reset with the server session and are not written to the permanent profile.
-- Persistent profile data includes Yellow Coins (legacy `Coins` stat), Blue Coins, per-class XP and per-weapon XP. Blue Coins are saved but are not yet earned until Challenge Mode is added.
+- Persistent profile data includes Yellow Coins (legacy `Coins` stat), Blue Coins, per-class XP and per-weapon XP. Blue Coins are earned through the V17 Challenge contracts.
 - End-of-run rewards are shown in the lobby. Full class perk trees, weapon attachments, cosmetics and Challenge Mode reward shop are not yet implemented.
 
 
@@ -109,3 +109,13 @@ The repository now maps these additional Roblox instances:
 - Select one Challenge contract before deploying. A completed five-wave run awards its Blue Coins only if the contract condition is met.
 - Hit markers display only for confirmed zombie hits. Audio catalogue entries are intentionally blank until verified audio asset IDs are added; this build does not yet play unique weapon/zombie audio.
 - Current skins recolor the blocky weapon model only. Test all purchases, DataStore persistence, mobile UI scaling, reload capacity and match challenge conditions in a separate Studio test experience before publishing.
+
+
+## V18 swarm performance and anti-exploit notes
+- No extra Roblox objects need to be created manually for pooling or collision groups. The server creates `ZombiePool` in ServerStorage and registers `ZombieGroup` automatically.
+- Dead zombies are hidden and moved into ServerStorage after a short delay. Reused models have their health, parts, tags and AI generation reset. The pool is capped at 40 stored models.
+- Active zombie count stays capped at 28 and spawns are spaced by 0.45 seconds. Do not raise these caps for mobile servers without profiling memory, server heartbeat and client FPS first.
+- Zombie collision is disabled between zombie body parts and world geometry; server raycasts still query the torso/head. Humanoid states unrelated to running and attacking are disabled.
+- All purchase prices, unlock ownership, rewards and damage remain server controlled. Remote spam is rate limited per player; a client request cannot choose its own price or directly grant currency.
+- Client visuals are cosmetic only. The server remains authoritative for zombie health, kill credit, ammo, damage, challenge completion and persistent data.
+- Studio test checklist: deploy and clear multiple waves; confirm a pooled zombie respawns with full health and correct color/type; confirm old kill credit is not reused; test torso/head hits; spam shop and upgrade buttons; leave/rejoin and verify profile persistence; profile server and mobile client performance with 10, 20 and 28 active zombies.
