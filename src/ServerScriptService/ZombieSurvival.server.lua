@@ -438,8 +438,8 @@ local function buildMap()
         -- Zombie entry lanes are deliberately OUTSIDE the base perimeter.
         -- Four primary approach gates. The perimeter itself blocks sight from defenders.
         createZombieSpawnPoints(map,{
-            Vector3.new(-255,2,-180),Vector3.new(255,2,-180),
-            Vector3.new(-255,2,180),Vector3.new(255,2,180),
+            Vector3.new(-249,2,0),Vector3.new(249,2,0),
+            Vector3.new(0,2,-249),Vector3.new(0,2,249),
         })
         -- Continuous perimeter with a wide vehicle gate on the south side.
         for _,spec in ipairs({
@@ -500,8 +500,8 @@ local function buildMap()
     -- The city safe camp is a 54x54 stud defensive pocket; all lanes stay well outside it.
     -- Four main approach lanes around the city blocks; buildings provide visual cover.
     createZombieSpawnPoints(map,{
-        Vector3.new(-185,2,-185),Vector3.new(185,2,-185),
-        Vector3.new(-185,2,185),Vector3.new(185,2,185),
+        Vector3.new(-105,2,-145),Vector3.new(105,2,-145),
+        Vector3.new(-165,2,90),Vector3.new(165,2,90),
     })
 
     for i=-5,5 do
