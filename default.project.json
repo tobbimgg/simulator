@@ -22,6 +22,9 @@
         },
         "LobbyMenu": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/LobbyMenu.client.lua"
+        },
+        "ProgressionMenu": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/ProgressionMenu.client.lua"
         }
       }
     }
