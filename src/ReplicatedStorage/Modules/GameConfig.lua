@@ -58,6 +58,13 @@ return {
     LootTiers={Tier1={"Rifle","SMG","Shotgun"},Tier2={"BattleRifle","AutoShotgun","LMG"},Tier3={"DMR","Sniper","GrenadeLauncher"},Heavy={"HeavyMG","RocketLauncher","Flamethrower"}},
     AmmoCrateUses=5,
     BreachingChargeMax=3,
+    DroneMaxCharges=2,
+    DroneDuration=25,
+    DroneAmmo=20,
+    DroneAutoRechargeSeconds=90,
+    DroneRechargePerkCost=40,
+    DroneChargeCost=10,
+    HordeWaveSupplies=15,
     ZombieTypes = {
         Walker = {HealthMultiplier=1, WalkSpeed=10, Damage=12, Color=Color3.fromRGB(82,105,73), HeadColor=Color3.fromRGB(128,151,105)},
         Runner = {HealthMultiplier=0.65, WalkSpeed=19, Damage=9, Color=Color3.fromRGB(145,92,65), HeadColor=Color3.fromRGB(190,125,88)},
