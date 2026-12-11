@@ -874,6 +874,11 @@ local function setupPlayer(player)
         end
         StateRemote:FireClient(player,{bandages=player:GetAttribute("Bandages") or 6})
     end)
+    if player.Character then
+        local currentHumanoid = player.Character:FindFirstChildOfClass("Humanoid")
+        if currentHumanoid then currentHumanoid.WalkSpeed = ClassService.GetWalkSpeed(GameConfig.Classes, profile.class) end
+        task.defer(updateCharacterAppearance, player)
+    end
     profilePayload(player, "Welcome back")
     StateRemote:FireClient(player, {mission={type="KillZombies", progress=0, target=GameConfig.MissionKillTarget, completed=false}})
 end
