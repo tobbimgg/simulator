@@ -65,6 +65,13 @@ Roblox co-op zombie survival prototype for 1-6 players, designed for third-perso
 - Added client-rendered bullet tracers and hit blood particles. Each player independently toggles bullet and blood effects in Settings; settings default OFF at Medium quality.
 - PC shortcut O opens the solo bot panel. Mobile uses BOTS.
 
+## V10 - Team rescue and Super Low performance mode
+- Experience server capacity is intended to be 6 real players; the server rejects a seventh player if the Creator Dashboard capacity was not set correctly.
+- Solo support remains limited to 5 bots, and bots are only available when exactly one real player is in the server.
+- Each human player starts with 6 bandages. Rescue a teammate at critical health (35 HP or lower) by holding the rescue prompt; it consumes 1 bandage and restores health to at least 60 HP.
+- Each support bot carries 6 bandages and can automatically rescue its owner when nearby and critically injured. This is a critical-health rescue prototype, not a full downed/bleed-out system.
+- Added Super Low client graphics preset: disables particles, lights, post-processing, shadows, decals and textures where possible; Low/Medium/High remain available.
+
 ## Source layout
 ```
 src/
