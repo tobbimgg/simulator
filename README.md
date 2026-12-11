@@ -181,3 +181,13 @@ PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-plat
 - Added Charger, Stalker, Spitter, Screamer and Bomber archetypes with distinct server-side attack behaviors and basic visual identifiers.
 
 **Not yet implemented in V20:** buildable Defense Kits (barbed wire, electric traps, reloadable Auto Turret, player-operated stationary machine gun), persistent client-side ragdolls/blood decals, special zombie audio cues and directional Screamer warning UI. These need a separate tested placement/interaction and effects pass.
+
+
+## V21 — Rooms, party matchmaking and playable map selection
+
+- Added a server-owned room browser in headquarters: create, join, ready, leave and leader-only start.
+- Rooms support up to 6 real players. The leader selects the map; every non-leader member must be ready before launch.
+- Starting a room reserves one Combat server and teleports the full party together with platform and map metadata.
+- Added a second procedural map: **Military Base**, with perimeter walls, runway/taxiway, barracks, field hospital, aircraft hangar, cargo lanes, watchtowers, cover and supplies.
+- **City Ruins** remains the default city map. Map selection is carried in TeleportData and built by the Combat server.
+- Room lists are scoped to the current public lobby server, not a global cross-server browser. Roblox Studio multi-client and teleport testing are still required.
