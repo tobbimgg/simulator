@@ -2,6 +2,8 @@
 -- Place in ServerScriptService. Server owns waves, zombie damage, ammo and rewards.
 
 local Players = game:GetService("Players")
+local PhysicsService = game:GetService("PhysicsService")
+local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Debris = game:GetService("Debris")
@@ -49,8 +51,23 @@ local ProgressionRemote = getRemote("Progression")
 local zombiesFolder = Workspace:FindFirstChild("Zombies") or Instance.new("Folder")
 zombiesFolder.Name = "Zombies"
 zombiesFolder.Parent = Workspace
+local zombiePoolFolder = ServerStorage:FindFirstChild("ZombiePool") or Instance.new("Folder")
+zombiePoolFolder.Name = "ZombiePool"; zombiePoolFolder.Parent = ServerStorage
+local zombiePool, zombieDiedConnections = {}, {}
+local MAX_POOLED_ZOMBIES = GameConfig.MaxPooledZombies or 40
+local ZOMBIE_COLLISION_GROUP = "ZombieGroup"
+pcall(function() PhysicsService:RegisterCollisionGroup(ZOMBIE_COLLISION_GROUP) end)
+pcall(function() PhysicsService:CollisionGroupSetCollidable(ZOMBIE_COLLISION_GROUP,ZOMBIE_COLLISION_GROUP,false) end)
+local function allowRemote(player,key,interval)
+    if not player or not player:IsA("Player") then return false end
+    local now=os.clock(); local bucket=remoteLimits[player]
+    if not bucket then bucket={}; remoteLimits[player]=bucket end
+    if now-(bucket[key] or 0)<interval then return false end
+    bucket[key]=now; return true
+end
 
 local combatState, profiles = {}, {}
+local remoteLimits = {}
 local currentWave, aliveZombies = 0, 0
 local MAX_MATCH_WAVES = 5
 local matchActive = false
@@ -499,49 +516,49 @@ end
 local function makeZombie(position, wave, zombieType)
     zombieType = zombieType or "Walker"
     local variant = GameConfig.ZombieTypes[zombieType] or GameConfig.ZombieTypes.Walker
-    local model = Instance.new("Model")
+    local pool = zombiePool[zombieType] or {}; zombiePool[zombieType] = pool
+    local model = table.remove(pool)
+    if not model then model = Instance.new("Model") end
     local isBoss = zombieType == "Boss"
     model.Name = isBoss and "Mutated Brute Boss" or zombieType
 
-    local root = Instance.new("Part")
-    root.Name = "HumanoidRootPart"
-    root.Size = isBoss and Vector3.new(3.5, 3.5, 2) or Vector3.new(2, 2, 1)
-    root.Position = Vector3.new(position.X, 1, position.Z)
-    root.Transparency = 1
-    root.CanCollide = false
-    root.Parent = model
+    local root = model:FindFirstChild("HumanoidRootPart")
+    if not root then root=Instance.new("Part"); root.Name="HumanoidRootPart"; root.Parent=model end
+    root.Size = isBoss and Vector3.new(3.5,3.5,2) or Vector3.new(2,2,1)
+    root.CFrame = CFrame.new(position.X,1,position.Z); root.Transparency=1; root.Anchored=false
+    root.CanCollide=false; root.CanTouch=false; root.CanQuery=false; root.CollisionGroup=ZOMBIE_COLLISION_GROUP
 
-    local torso = Instance.new("Part")
-    torso.Name = "Torso"
-    torso.Size = isBoss and Vector3.new(4, 4.5, 2) or Vector3.new(2, 2, 1)
-    torso.Position = root.Position
-    torso.Color = variant.Color
-    torso.Material = Enum.Material.SmoothPlastic
-    torso.Parent = model
+    local torso = model:FindFirstChild("Torso")
+    if not torso then torso=Instance.new("Part"); torso.Name="Torso"; torso.Parent=model end
+    torso.Size=isBoss and Vector3.new(4,4.5,2) or Vector3.new(2,2,1); torso.Position=root.Position
+    torso.Color=variant.Color; torso.Material=Enum.Material.SmoothPlastic; torso.Anchored=false
+    torso.CanCollide=false; torso.CanTouch=false; torso.CanQuery=false; torso.CollisionGroup=ZOMBIE_COLLISION_GROUP
 
-    local head = Instance.new("Part")
-    head.Name = "Head"
-    head.Shape = Enum.PartType.Ball
-    head.Size = isBoss and Vector3.new(2.2, 2.2, 2.2) or Vector3.new(1.25, 1.25, 1.25)
-    head.Position = root.Position + Vector3.new(0, isBoss and 3.1 or 1.6, 0)
-    head.Color = variant.HeadColor
-    head.Parent = model
+    local head = model:FindFirstChild("Head")
+    if not head then head=Instance.new("Part"); head.Name="Head"; head.Shape=Enum.PartType.Ball; head.Parent=model end
+    head.Size=isBoss and Vector3.new(2.2,2.2,2.2) or Vector3.new(1.25,1.25,1.25)
+    head.Position=root.Position+Vector3.new(0,isBoss and 3.1 or 1.6,0); head.Color=variant.HeadColor; head.Anchored=false
+    head.CanCollide=false; head.CanTouch=false; head.CanQuery=true; head.CollisionGroup=ZOMBIE_COLLISION_GROUP
 
     local function weld(a, b)
         local w = Instance.new("WeldConstraint")
         w.Part0, w.Part1 = a, b
         w.Parent = a
     end
-    weld(root, torso)
-    weld(root, head)
+    if not root:FindFirstChildOfClass("WeldConstraint") then weld(root,torso); weld(root,head) end
 
-    local humanoid = Instance.new("Humanoid")
+    local humanoid = model:FindFirstChildOfClass("Humanoid")
+    if not humanoid then humanoid=Instance.new("Humanoid") end
     local difficultyData = GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
     humanoid.MaxHealth = (GameConfig.ZombieHealth + (wave - 1) * GameConfig.ZombieHealthPerWave) * variant.HealthMultiplier * (isBoss and GameConfig.BossHealthMultiplier or 1) * difficultyData.HealthMultiplier
     humanoid.Health = humanoid.MaxHealth
     humanoid.WalkSpeed = variant.WalkSpeed
     if isBoss then humanoid.DisplayName = "MUTATED BRUTE" end
     if not isBoss then humanoid.DisplayName = zombieType end
+    humanoid.AutoRotate=true; humanoid.BreakJointsOnDeath=false
+    for _,stateType in ipairs({Enum.HumanoidStateType.Climbing,Enum.HumanoidStateType.Swimming,Enum.HumanoidStateType.Seated,Enum.HumanoidStateType.FallingDown,Enum.HumanoidStateType.Ragdoll,Enum.HumanoidStateType.Flying,Enum.HumanoidStateType.GettingUp}) do
+        pcall(function() humanoid:SetStateEnabled(stateType,false) end)
+    end
     humanoid.Parent = model
 
     model.PrimaryPart = root
@@ -551,8 +568,10 @@ local function makeZombie(position, wave, zombieType)
     aliveZombies += 1
     sendState()
 
+    local oldDied=zombieDiedConnections[model]
+    if oldDied then oldDied:Disconnect(); zombieDiedConnections[model]=nil end
     local counted = false
-    humanoid.Died:Connect(function()
+    zombieDiedConnections[model]=humanoid.Died:Connect(function()
         if counted then return end
         counted = true
         aliveZombies = math.max(0, aliveZombies - 1)
@@ -588,7 +607,13 @@ local function makeZombie(position, wave, zombieType)
             end
         end
         sendState()
-        Debris:AddItem(model, 2)
+        task.delay(2,function()
+            if not model.Parent or humanoid.Health>0 then return end
+            model.Parent=nil
+            for _,piece in ipairs({root,torso,head}) do piece.Anchored=true; piece.Transparency=1 end
+            local bucket=zombiePool[zombieType] or {}; zombiePool[zombieType]=bucket
+            if #bucket<MAX_POOLED_ZOMBIES then model.Parent=zombiePoolFolder; table.insert(bucket,model) else model:Destroy() end
+        end)
     end)
 
     ZombieAIService.Start(
@@ -760,7 +785,7 @@ local function spawnWave(wave)
             zombieType = "Exploder"
         end
         makeZombie(spawnPosition, wave, zombieType)
-        task.wait(0.35)
+        task.wait(GameConfig.ZombieSpawnInterval or 0.45)
     end
     if WaveService.IsBossWave(wave, GameConfig.BossWaveInterval) then
         local bossPosition = GameConfig.PlayerSpawn + Vector3.new(GameConfig.ZombieSpawnRadius + 25, 0, 0)
@@ -885,6 +910,7 @@ for _, player in ipairs(Players:GetPlayers()) do setupPlayer(player) end
 Players.PlayerRemoving:Connect(function(player)
     stopDrone(player)
     saveProfile(player)
+    remoteLimits[player] = nil
     combatState[player] = nil
     profiles[player] = nil
     missions[player] = nil
