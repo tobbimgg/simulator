@@ -4,7 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("ZombieRemotes")
-local FireRemote, ReloadRemote, StateRemote, ShopRemote = remotes:WaitForChild("Fire"), remotes:WaitForChild("Reload"), remotes:WaitForChild("State"), remotes:WaitForChild("Shop")
+local FireRemote, ReloadRemote, StateRemote, ShopRemote, ClassRemote = remotes:WaitForChild("Fire"), remotes:WaitForChild("Reload"), remotes:WaitForChild("State"), remotes:WaitForChild("Shop"), remotes:WaitForChild("Class")
 player.CameraMode = Enum.CameraMode.Classic
 player.CameraMinZoomDistance, player.CameraMaxZoomDistance = 8, 16
 
@@ -33,6 +33,8 @@ local missionLabel=label("Mission","MISSION: KILL 10 ZOMBIES (0/10)",UDim2.fromO
 local fire=button(gui,"Fire","BẮN",UDim2.fromOffset(88,88),UDim2.new(1,-24,1,-155),Color3.fromRGB(170,55,45))
 local reload=button(gui,"Reload","NẠP",UDim2.fromOffset(72,52),UDim2.new(1,-34,1,-72),Color3.fromRGB(45,90,140))
 local shopToggle=button(gui,"ShopToggle","SHOP",UDim2.fromOffset(86,42),UDim2.new(0,12,1,-58),Color3.fromRGB(145,105,35))
+local classToggle=button(gui,"ClassToggle","CLASS",UDim2.fromOffset(86,42),UDim2.new(0,108,1,-58),Color3.fromRGB(65,95,135))
+local skillButton=button(gui,"ClassSkill","SKILL",UDim2.fromOffset(82,72),UDim2.new(1,-112,1,-155),Color3.fromRGB(105,75,150))
 
 local shop=Instance.new("Frame"); shop.Name="WeaponShop"; shop.Size=UDim2.fromOffset(280,300)
 shop.Position=UDim2.new(0.5,-140,0.5,-150); shop.BackgroundColor3=Color3.fromRGB(25,30,34); shop.Visible=false; shop.Parent=gui; rounded(shop,16)
@@ -46,7 +48,19 @@ local shotgunBtn=row("Shotgun","SHOTGUN - 350 COINS",124)
 local smgBtn=row("SMG","SMG - 500 COINS",172)
 local upgradeBtn=row("Upgrade","UPGRADE DAMAGE - 100",220)
 local closeBtn=button(shop,"Close","CLOSE",UDim2.new(1,-24,0,30),UDim2.fromOffset(12,266),Color3.fromRGB(95,55,55))
-local profile={unlocked={"Rifle"},equipped="Rifle",damageLevel=0,coins=0}
+local classPanel=Instance.new("Frame"); classPanel.Name="ClassPanel"; classPanel.Size=UDim2.fromOffset(270,250)
+classPanel.Position=UDim2.new(0.5,-135,0.5,-125); classPanel.BackgroundColor3=Color3.fromRGB(25,30,34)
+classPanel.Visible=false; classPanel.Parent=gui; rounded(classPanel,16)
+local classTitle=Instance.new("TextLabel"); classTitle.Size=UDim2.new(1,-16,0,34); classTitle.Position=UDim2.fromOffset(8,6)
+classTitle.BackgroundTransparency=1; classTitle.Text="CHOOSE SURVIVOR CLASS"; classTitle.TextColor3=Color3.new(1,1,1)
+classTitle.Font=Enum.Font.GothamBlack; classTitle.TextScaled=true; classTitle.Parent=classPanel
+local function classButton(name,text,y) return button(classPanel,name,text,UDim2.new(1,-20,0,38),UDim2.fromOffset(10,y),Color3.fromRGB(55,75,90)) end
+local assaultClass=classButton("AssaultClass","ASSAULT - DAMAGE +10%",46)
+local medicClass=classButton("MedicClass","MEDIC - HEAL 45 HP",88)
+local scoutClass=classButton("ScoutClass","SCOUT - FAST SPRINT",130)
+local engineerClass=classButton("EngineerClass","ENGINEER - AMMO",172)
+local classClose=button(classPanel,"ClassClose","CLOSE",UDim2.new(1,-20,0,30),UDim2.fromOffset(10,214),Color3.fromRGB(95,55,55))
+local profile={unlocked={"Rifle"},equipped="Rifle",damageLevel=0,coins=0,class="Assault"}
 local function owns(name) for _,v in ipairs(profile.unlocked or {}) do if v==name then return true end end return false end
 local function refresh()
     shopCoins.Text="Coins: "..tostring(profile.coins or 0)
@@ -56,6 +70,14 @@ local function refresh()
     local lv=profile.damageLevel or 0; upgradeBtn.Text=lv >= (profile.maxDamageLevel or 5) and "DAMAGE - MAX" or ("DAMAGE LV."..lv.." - "..((lv+1)*100).." COINS")
 end
 local function request(action,item) ShopRemote:FireServer(action,item) end
+local function chooseClass(name) ClassRemote:FireServer("Select",name) end
+classToggle.Activated:Connect(function() classPanel.Visible=not classPanel.Visible end)
+classClose.Activated:Connect(function() classPanel.Visible=false end)
+assaultClass.Activated:Connect(function() chooseClass("Assault") end)
+medicClass.Activated:Connect(function() chooseClass("Medic") end)
+scoutClass.Activated:Connect(function() chooseClass("Scout") end)
+engineerClass.Activated:Connect(function() chooseClass("Engineer") end)
+skillButton.Activated:Connect(function() ClassRemote:FireServer("Skill") end)
 shopToggle.Activated:Connect(function() shop.Visible=not shop.Visible; if shop.Visible then request("Get") end end)
 closeBtn.Activated:Connect(function() shop.Visible=false end)
 rifleBtn.Activated:Connect(function() request("Equip","Rifle") end)
@@ -68,7 +90,8 @@ UserInputService.InputBegan:Connect(function(input,processed)
     if processed then return end
     if input.UserInputType==Enum.UserInputType.MouseButton1 then shoot()
     elseif input.KeyCode==Enum.KeyCode.R then ReloadRemote:FireServer()
-    elseif input.KeyCode==Enum.KeyCode.B then shop.Visible=not shop.Visible; if shop.Visible then request("Get") end end
+    elseif input.KeyCode==Enum.KeyCode.B then shop.Visible=not shop.Visible; if shop.Visible then request("Get") end
+    elseif input.KeyCode==Enum.KeyCode.G then ClassRemote:FireServer("Skill") end
 end)
 StateRemote.OnClientEvent:Connect(function(data)
     if data.wave then wave.Text="WAVE "..tostring(data.wave) end
@@ -85,6 +108,7 @@ end)
 ShopRemote.OnClientEvent:Connect(function(data)
     if not data.profile then return end
     profile=data; coins.Text="COINS: "..tostring(data.coins or 0); kills.Text="KILLS: "..tostring(data.kills or 0); refresh()
+    skillButton.Text=string.upper(tostring(data.class or "Assault")).." SKILL"
     if data.message and data.message~="" then hint.Text=data.message; task.delay(2,function() if hint.Parent then hint.Text="" end end) end
 end)
 request("Get")
