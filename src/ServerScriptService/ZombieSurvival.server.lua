@@ -30,7 +30,7 @@ local zombiesFolder = Workspace:FindFirstChild("Zombies") or Instance.new("Folde
 zombiesFolder.Name = "Zombies"
 zombiesFolder.Parent = Workspace
 
-local ammoByPlayer, lastShot, reloading = {}, {}, {}
+local combatState = {}
 local currentWave, aliveZombies = 0, 0
 
 local function part(parent, name, size, position, color, material)
@@ -223,7 +223,7 @@ local function setupPlayer(player)
     coins.Name = "Coins"
     coins.Value = 0
     coins.Parent = stats
-    ammoByPlayer[player] = Rifle.MagazineSize
+    combatState[player] = {ammo = Rifle.MagazineSize, reserve = 120, lastShot = 0, reloading = false}
     player.CharacterAdded:Connect(function(character)
         local humanoid = character:WaitForChild("Humanoid", 10)
         if humanoid then humanoid.WalkSpeed = 16 end
@@ -233,26 +233,27 @@ end
 Players.PlayerAdded:Connect(setupPlayer)
 for _, player in ipairs(Players:GetPlayers()) do setupPlayer(player) end
 Players.PlayerRemoving:Connect(function(player)
-    ammoByPlayer[player], lastShot[player], reloading[player] = nil, nil, nil
+    combatState[player] = nil
 end)
 
 FireRemote.OnServerEvent:Connect(function(player, direction)
-    if typeof(direction) ~= "Vector3" or direction.Magnitude < 0.5 or direction.Magnitude > 1.5 then return end
-    if reloading[player] then return end
+    local state = combatState[player]
+    if not state or typeof(direction) ~= "Vector3" or direction.Magnitude < 0.5 or direction.Magnitude > 1.5 then return end
+    if state.reloading then return end
     local now = os.clock()
-    if lastShot[player] and now - lastShot[player] < Rifle.FireRate then return end
-    lastShot[player] = now
-    local ammo = ammoByPlayer[player] or Rifle.MagazineSize
-    if ammo <= 0 then
-        StateRemote:FireClient(player, {empty = true})
+    if now - state.lastShot < Rifle.FireRate then return end
+    if state.ammo <= 0 then
+        StateRemote:FireClient(player, {empty = true, ammo = state.ammo, reserve = state.reserve})
         return
     end
-    ammo -= 1
-    ammoByPlayer[player] = ammo
 
     local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local head = character and character:FindFirstChild("Head")
-    if not head then return end
+    if not humanoid or humanoid.Health <= 0 or not head then return end
+
+    state.lastShot = now
+    state.ammo -= 1
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = {character}
@@ -260,7 +261,7 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
     if result then
         local targetModel = result.Instance:FindFirstAncestorOfClass("Model")
         local targetHumanoid = targetModel and targetModel:FindFirstChildOfClass("Humanoid")
-        if targetHumanoid and targetModel:GetAttribute("IsZombie") then
+        if targetHumanoid and targetModel:GetAttribute("IsZombie") == true and targetHumanoid.Health > 0 then
             local creator = targetHumanoid:FindFirstChild("creator") or Instance.new("ObjectValue")
             creator.Name = "creator"
             creator.Value = player
@@ -268,20 +269,21 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
             targetHumanoid:TakeDamage(Rifle.Damage)
         end
     end
-    StateRemote:FireClient(player, {ammo = ammo, reserve = 120})
+    StateRemote:FireClient(player, {ammo = state.ammo, reserve = state.reserve})
 end)
 
 ReloadRemote.OnServerEvent:Connect(function(player)
-    if reloading[player] then return end
-    local current = ammoByPlayer[player] or 0
-    if current >= Rifle.MagazineSize then return end
-    reloading[player] = true
+    local state = combatState[player]
+    if not state or state.reloading or state.ammo >= Rifle.MagazineSize or state.reserve <= 0 then return end
+    state.reloading = true
+    StateRemote:FireClient(player, {reloading = true, ammo = state.ammo, reserve = state.reserve})
     task.delay(Rifle.ReloadSeconds, function()
-        if player.Parent then
-            ammoByPlayer[player] = Rifle.MagazineSize
-            StateRemote:FireClient(player, {ammo = Rifle.MagazineSize, reserve = 120, reloaded = true})
-        end
-        reloading[player] = nil
+        if not player.Parent or combatState[player] ~= state then return end
+        local amount = math.min(Rifle.MagazineSize - state.ammo, state.reserve)
+        state.ammo += amount
+        state.reserve -= amount
+        state.reloading = false
+        StateRemote:FireClient(player, {ammo = state.ammo, reserve = state.reserve, reloaded = true})
     end)
 end)
 
