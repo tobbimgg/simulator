@@ -7,7 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local ZombieAIService = {}
 
-function ZombieAIService.Start(model, humanoid, root, zombieType, variant, config, botsFolder, getDifficulty)
+function ZombieAIService.Start(model, humanoid, root, zombieType, variant, config, botsFolder, getDifficulty, onScream)
     local generation=model:GetAttribute("PoolGeneration") or 0
     task.spawn(function()
         local lastAttack = 0
@@ -44,14 +44,37 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                 local targetRoot = targetCharacter and targetCharacter:FindFirstChild("HumanoidRootPart")
                 local targetHumanoid = targetCharacter and targetCharacter:FindFirstChildOfClass("Humanoid")
                 if targetRoot and targetHumanoid then
-                    humanoid:MoveTo(targetRoot.Position)
-                    local attackDistance = zombieType == "Exploder"
+                    local now = os.clock()
+                    local difficulty = getDifficulty()
+                    local distance = nearestDistance or math.huge
+                    local attackDistance = (zombieType == "Exploder" or zombieType == "Bomber")
                         and config.ExploderDetonateDistance or config.ZombieAttackDistance
-                    if nearestDistance and nearestDistance <= attackDistance
-                        and os.clock() - lastAttack >= config.ZombieAttackCooldown then
-                        lastAttack = os.clock()
-                        local difficulty = getDifficulty()
-                        if zombieType == "Exploder" then
+                    if zombieType == "Charger" and distance > 7 and distance < 38 then
+                        humanoid.WalkSpeed = 25
+                        humanoid:MoveTo(targetRoot.Position)
+                    else
+                        humanoid.WalkSpeed = variant.WalkSpeed
+                        humanoid:MoveTo(targetRoot.Position)
+                    end
+                    if zombieType == "Stalker" and distance > 9 and distance < 28 and now-lastAttack >= 4 then
+                        lastAttack = now
+                        root.AssemblyLinearVelocity = (targetRoot.Position-root.Position).Unit*48 + Vector3.new(0,22,0)
+                    elseif zombieType == "Spitter" and distance > 12 and distance < 58 and now-lastAttack >= 4 then
+                        lastAttack = now
+                        targetHumanoid:TakeDamage(18*difficulty.DamageMultiplier)
+                        local acid = Instance.new("Part")
+                        acid.Name="AcidSplash"; acid.Shape=Enum.PartType.Ball; acid.Size=Vector3.new(2,2,2)
+                        acid.Material=Enum.Material.Neon; acid.Color=Color3.fromRGB(160,205,55)
+                        acid.Anchored=true; acid.CanCollide=false; acid.Position=targetRoot.Position; acid.Parent=Workspace
+                        Debris:AddItem(acid,0.5)
+                    elseif zombieType == "Screamer" and distance < 100 and now-lastAttack >= 14 then
+                        lastAttack = now
+                        if onScream then onScream(root.Position) end
+                    end
+                    if distance <= attackDistance
+                        and now - lastAttack >= (config.ZombieAttackCooldown or 1.25) then
+                        lastAttack = now
+                        if zombieType == "Exploder" or zombieType == "Bomber" then
                             local blast = Instance.new("Part")
                             blast.Name = "ExploderBlast"
                             blast.Shape = Enum.PartType.Ball
@@ -76,7 +99,10 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                                 if victim:GetAttribute("InLobby") ~= true and victimRoot and victimHumanoid
                                     and victimHumanoid.Health > 0
                                     and (victimRoot.Position - root.Position).Magnitude <= config.ExploderRadius then
-                                    victimHumanoid:TakeDamage(config.ExploderDamage * difficulty.DamageMultiplier)
+                                    victimHumanoid:TakeDamage((zombieType == "Bomber" and 75 or config.ExploderDamage) * difficulty.DamageMultiplier)
+                                    if zombieType == "Charger" then
+                                        victimRoot.AssemblyLinearVelocity = root.CFrame.LookVector*58 + Vector3.new(0,26,0)
+                                    end
                                 end
                             end
                             humanoid.Health = 0
