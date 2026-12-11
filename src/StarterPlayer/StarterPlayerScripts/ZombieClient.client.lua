@@ -57,6 +57,14 @@ end
 local botClose=button(botPanel,"BotClose","CLOSE",UDim2.new(1,-20,0,30),UDim2.fromOffset(10,188),Color3.fromRGB(95,55,55))
 botToggle.Activated:Connect(function() botPanel.Visible=not botPanel.Visible end)
 botClose.Activated:Connect(function() botPanel.Visible=false end)
+local function updateBotAvailability()
+    local solo = #Players:GetPlayers() == 1
+    botToggle.Visible = solo
+    if not solo then botPanel.Visible = false end
+end
+Players.PlayerAdded:Connect(function() task.defer(updateBotAvailability) end)
+Players.PlayerRemoving:Connect(function() task.defer(updateBotAvailability) end)
+updateBotAvailability()
 
 local settingsToggle=button(gui,"SettingsToggle","SETTINGS",UDim2.fromOffset(96,42),UDim2.new(1,-108,0,12),Color3.fromRGB(75,85,95))
 local settingsPanel=Instance.new("Frame"); settingsPanel.Name="PerformanceSettings"; settingsPanel.Size=UDim2.fromOffset(300,300)
