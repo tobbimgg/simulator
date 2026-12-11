@@ -295,7 +295,7 @@ upgradeBtn.Activated:Connect(function() request("UpgradeDamage") end)
 local pcMode = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled
 local utilityRemote = remotes:WaitForChild("Utility")
 local keybinds = {
-    Aim=Enum.KeyCode.Unknown, Fire=Enum.UserInputType.MouseButton1, Reload=Enum.KeyCode.R,
+    Aim=Enum.UserInputType.MouseButton2, Fire=Enum.UserInputType.MouseButton1, Reload=Enum.KeyCode.R,
     Melee=Enum.KeyCode.V, Skill=Enum.KeyCode.F, Grenade=Enum.KeyCode.G,
     Flashlight=Enum.KeyCode.T, Slot1=Enum.KeyCode.One, Slot2=Enum.KeyCode.Two, Slot3=Enum.KeyCode.Three,
 }
