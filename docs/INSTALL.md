@@ -119,3 +119,15 @@ The repository now maps these additional Roblox instances:
 - All purchase prices, unlock ownership, rewards and damage remain server controlled. Remote spam is rate limited per player; a client request cannot choose its own price or directly grant currency.
 - Client visuals are cosmetic only. The server remains authoritative for zombie health, kill credit, ammo, damage, challenge completion and persistent data.
 - Studio test checklist: deploy and clear multiple waves; confirm a pooled zombie respawns with full health and correct color/type; confirm old kill credit is not reused; test torso/head hits; spam shop and upgrade buttons; leave/rejoin and verify profile persistence; profile server and mobile client performance with 10, 20 and 28 active zombies.
+ 
+## V19 — Thiết lập máy chủ Mobile / PC
+
+1. Trong cùng Roblox Experience, tạo Place thứ hai tên **Combat**.
+2. Publish Place Combat, sao chép Place ID.
+3. Mở `src/ReplicatedStorage/Modules/PlatformConfig.lua`, thay `MatchPlaceId = 0` bằng Place ID vừa sao chép.
+4. Đưa cùng project Rojo vào Place Combat và publish cả hai Place.
+5. Bật quyền truy cập API khi kiểm thử trong Studio. Teleport chỉ hoạt động sau khi Experience có Place Combat đã publish.
+
+Sảnh dùng nút **CREATE HORDE MATCH** để đặt trước máy chủ riêng. Thiết bị Mobile tự chọn profile Mobile (Low, giới hạn zombie thấp hơn); PC chọn profile PC (Medium, mật độ zombie cao hơn). Nếu chưa điền Place ID, game sẽ hiện hướng dẫn cấu hình thay vì giả vờ chuyển map.
+
+PC hiện có tâm ngắm động và camera recoil nhẹ. Ragdoll xác zombie, blood decals lưu lại, muzzle flash chiếu sáng môi trường và Streaming radius riêng vẫn là các hạng mục tiếp theo, chưa được bật trong bản này.
