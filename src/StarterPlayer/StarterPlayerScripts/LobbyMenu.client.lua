@@ -96,93 +96,80 @@ root.BackgroundTransparency = 0.06
 root.Active = true
 root.Parent = gui
 
--- 2D Roblox-style illustrated quarantine base backdrop (built from flat GUI shapes).
+-- Simple, classic 2D Roblox-style military base backdrop.
 local scene = Instance.new("Frame")
 scene.Name = "Illustrated2DBackground"
 scene.Size = UDim2.fromScale(1, 1)
-scene.BackgroundColor3 = Color3.fromRGB(83, 66, 62)
+scene.BackgroundColor3 = Color3.fromRGB(92, 86, 72)
 scene.BorderSizePixel = 0
 scene.ZIndex = 1
 scene.Parent = root
-local skyGradient = Instance.new("UIGradient")
-skyGradient.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(42, 49, 48)),
-    ColorSequenceKeypoint.new(0.55, Color3.fromRGB(137, 75, 62)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(38, 35, 32)),
-})
-skyGradient.Rotation = 90
-skyGradient.Parent = scene
-local function artRect(name, x, y, w, h, color, z, parent)
-    local r = Instance.new("Frame")
-    r.Name = name
-    r.Position = UDim2.fromScale(x, y)
-    r.Size = UDim2.fromScale(w, h)
-    r.BackgroundColor3 = color
-    r.BorderSizePixel = 0
-    r.ZIndex = z or 1
-    r.Parent = parent or scene
-    return r
+
+local function artRect(name, x, y, w, h, color, rounded)
+    local item = Instance.new("Frame")
+    item.Name = name
+    item.Position = UDim2.fromScale(x, y)
+    item.Size = UDim2.fromScale(w, h)
+    item.BackgroundColor3 = color
+    item.BorderSizePixel = 0
+    item.ZIndex = 1
+    item.Parent = scene
+    if rounded then
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(1, 0)
+        corner.Parent = item
+    end
+    return item
 end
-local function artCircle(name, x, y, w, h, color, z)
-    local r = artRect(name, x, y, w, h, color, z)
-    local round = Instance.new("UICorner")
-    round.CornerRadius = UDim.new(1, 0)
-    round.Parent = r
-    return r
-end
--- Sunset and distant ruined skyline.
-artCircle("BloodMoon", 0.70, 0.13, 0.16, 0.27, Color3.fromRGB(222, 133, 94), 1)
-local skyline = {
-    {0.48,0.28,0.09,0.38},{0.57,0.36,0.08,0.30},{0.66,0.25,0.10,0.42},
-    {0.77,0.33,0.08,0.34},{0.86,0.24,0.11,0.43},{0.96,0.39,0.07,0.28},
+
+-- Plain evening sky and simple city blocks.
+artRect("Sunset", 0.72, 0.18, 0.13, 0.22, Color3.fromRGB(183, 126, 83), true)
+local buildings = {
+    {0.48,0.39,0.10,0.36},{0.60,0.31,0.10,0.44},
+    {0.73,0.42,0.09,0.33},{0.84,0.34,0.11,0.41},
+    {0.96,0.47,0.05,0.28},
 }
-for i, b in ipairs(skyline) do
-    local building = artRect("RuinedBuilding"..i,b[1],b[2],b[3],b[4],Color3.fromRGB(49+i%2*7,48,48),1)
-    for row = 1, 4 do
-        for col = 1, 3 do
-            if (row+col+i)%3 ~= 0 then
-                artRect("DarkWindow",b[1]+0.012+(col-1)*0.024,b[2]+0.035+(row-1)*0.065,0.012,0.027,Color3.fromRGB(25,29,29),2)
-            end
+for i, b in ipairs(buildings) do
+    artRect("CityBlock"..i,b[1],b[2],b[3],b[4],Color3.fromRGB(55,57,51))
+    for row=1,3 do
+        for col=1,2 do
+            artRect("Window",b[1]+0.02+(col-1)*0.045,b[2]+0.05+(row-1)*0.09,0.018,0.035,Color3.fromRGB(34,38,34))
         end
     end
 end
--- Military watchtower, fence and sandbag line.
-artRect("TowerLegL",0.42,0.30,0.012,0.43,Color3.fromRGB(27,31,29),2)
-artRect("TowerLegR",0.53,0.30,0.012,0.43,Color3.fromRGB(27,31,29),2)
-artRect("TowerDeck",0.405,0.29,0.15,0.025,Color3.fromRGB(35,39,34),3)
-artRect("TowerCabin",0.43,0.19,0.10,0.10,Color3.fromRGB(48,54,45),3)
-artRect("TowerRoof",0.415,0.175,0.13,0.018,Color3.fromRGB(24,29,26),3)
-artRect("Ground",0,0.78,1,0.22,Color3.fromRGB(39,39,33),2)
-artRect("FenceRail",0.30,0.64,0.70,0.012,Color3.fromRGB(26,30,27),3)
-for i=0,24 do artRect("FencePost",0.30+i*0.029,0.61,0.004,0.18,Color3.fromRGB(29,33,29),3) end
-for i=0,10 do artRect("Sandbag"..i,0.35+i*0.055,0.76,0.06,0.045,Color3.fromRGB(92,91,68),4) end
--- Blocky Roblox-style survivor silhouette, intentionally flat 2D.
-artRect("SoldierBoots",0.57,0.82,0.045,0.12,Color3.fromRGB(24,27,26),5)
-artRect("SoldierBoots2",0.64,0.82,0.045,0.12,Color3.fromRGB(24,27,26),5)
-artRect("SoldierLegs",0.575,0.68,0.10,0.17,Color3.fromRGB(43,48,39),5)
-artRect("SoldierTorso",0.55,0.48,0.15,0.22,Color3.fromRGB(69,79,54),5)
-artRect("SoldierArmL",0.52,0.51,0.045,0.17,Color3.fromRGB(69,79,54),5)
-artRect("SoldierArmR",0.69,0.51,0.045,0.16,Color3.fromRGB(69,79,54),5)
-artRect("SoldierFace",0.585,0.37,0.08,0.12,Color3.fromRGB(205,158,111),6)
-artRect("SoldierHelmet",0.575,0.345,0.10,0.045,Color3.fromRGB(39,48,37),7)
-artRect("SoldierHelmetBrim",0.565,0.38,0.12,0.018,Color3.fromRGB(29,36,29),7)
-artRect("RifleStock",0.60,0.58,0.18,0.018,Color3.fromRGB(26,28,27),8)
-artRect("RifleBarrel",0.73,0.56,0.11,0.012,Color3.fromRGB(20,23,23),8)
--- Small infected silhouettes approaching through the city.
-for i=1,4 do
-    local x=0.80+(i-1)*0.047
-    artRect("Infected"..i,x,0.69-(i%2)*0.018,0.022,0.055,Color3.fromRGB(48,42,39),4)
-    artRect("InfectedHead"..i,x+0.002,0.66-(i%2)*0.018,0.018,0.025,Color3.fromRGB(89,79,66),4)
-end
-local vignette = artRect("BottomShade",0,0.88,1,0.12,Color3.fromRGB(17,20,18),9)
-vignette.BackgroundTransparency = 0.22
 
+-- Base wall, watch post, fence and supply crates.
+artRect("Ground",0,0.78,1,0.22,Color3.fromRGB(48,47,39))
+artRect("WatchPost",0.39,0.26,0.14,0.04,Color3.fromRGB(44,48,40))
+artRect("WatchRoom",0.415,0.18,0.09,0.08,Color3.fromRGB(65,70,56))
+artRect("WatchLegLeft",0.405,0.29,0.012,0.48,Color3.fromRGB(39,43,37))
+artRect("WatchLegRight",0.505,0.29,0.012,0.48,Color3.fromRGB(39,43,37))
+artRect("FenceRail",0.30,0.66,0.70,0.012,Color3.fromRGB(35,39,34))
+for i=0,18 do
+    artRect("FencePost",0.30+i*0.038,0.62,0.004,0.16,Color3.fromRGB(35,39,34))
+end
+artRect("SupplyCrate1",0.34,0.75,0.12,0.10,Color3.fromRGB(92,78,54))
+artRect("SupplyCrate2",0.47,0.79,0.09,0.07,Color3.fromRGB(83,72,51))
+
+-- A simple blocky survivor and a few distant infected.
+artRect("SoldierLegs",0.59,0.68,0.09,0.17,Color3.fromRGB(42,48,38))
+artRect("SoldierBody",0.56,0.49,0.15,0.20,Color3.fromRGB(75,83,57))
+artRect("SoldierArmLeft",0.535,0.52,0.035,0.15,Color3.fromRGB(75,83,57))
+artRect("SoldierArmRight",0.70,0.52,0.035,0.15,Color3.fromRGB(75,83,57))
+artRect("SoldierHead",0.59,0.39,0.08,0.10,Color3.fromRGB(194,151,108))
+artRect("SoldierHelmet",0.58,0.365,0.10,0.035,Color3.fromRGB(48,57,42))
+artRect("Rifle",0.62,0.59,0.17,0.014,Color3.fromRGB(29,32,29))
+for i=1,3 do
+    local x=0.82+(i-1)*0.055
+    artRect("ZombieBody"..i,x,0.72,0.025,0.06,Color3.fromRGB(57,53,45))
+    artRect("ZombieHead"..i,x+0.003,0.69,0.019,0.025,Color3.fromRGB(105,91,70))
+end
 
 local header = Instance.new("Frame")
 header.Size = UDim2.new(1, -36, 0, 72)
 header.Position = UDim2.fromOffset(18, 14)
 header.BackgroundColor3 = COLORS.panel
-header.BackgroundTransparency = 0.08
+header.BackgroundTransparency = 0
 header.Parent = root
 corner(header, 4)
 stroke(header, COLORS.gold, 1)
@@ -195,7 +182,7 @@ local sidebar = Instance.new("Frame")
 sidebar.Size = UDim2.new(0, 178, 1, -108)
 sidebar.Position = UDim2.fromOffset(18, 96)
 sidebar.BackgroundColor3 = COLORS.panel
-sidebar.BackgroundTransparency = 0.12
+sidebar.BackgroundTransparency = 0
 sidebar.Parent = root
 corner(sidebar, 4)
 stroke(sidebar, COLORS.line, 1)
@@ -203,7 +190,7 @@ local content = Instance.new("Frame")
 content.Size = UDim2.new(1, -214, 1, -108)
 content.Position = UDim2.fromOffset(196, 96)
 content.BackgroundColor3 = COLORS.panel
-content.BackgroundTransparency = 0.16
+content.BackgroundTransparency = 0
 content.Parent = root
 corner(content, 4)
 stroke(content, COLORS.line, 1)
@@ -254,7 +241,7 @@ local briefing = Instance.new("Frame")
 briefing.Size = UDim2.new(1, -40, 0, 112)
 briefing.Position = UDim2.fromOffset(20, 125)
 briefing.BackgroundColor3 = COLORS.panelLight
-briefing.BackgroundTransparency = 0.10
+briefing.BackgroundTransparency = 0
 briefing.Parent = home
 corner(briefing, 4)
 stroke(briefing, COLORS.line, 1)
