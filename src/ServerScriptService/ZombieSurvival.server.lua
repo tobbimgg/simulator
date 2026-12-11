@@ -6,11 +6,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Debris = game:GetService("Debris")
 local DataStoreService = game:GetService("DataStoreService")
-local PlayerStore = DataStoreService:GetDataStore("ZombieSurvival_PlayerData_v2")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local WeaponConfig = require(Modules:WaitForChild("WeaponConfig"))
+local Services = script.Parent:WaitForChild("Services")
+local ZombieService = require(Services:WaitForChild("ZombieService"))
+local WeaponService = require(Services:WaitForChild("WeaponService"))
+local ClassService = require(Services:WaitForChild("ClassService"))
+local BotService = require(Services:WaitForChild("BotService"))
+local WaveService = require(Services:WaitForChild("WaveService"))
+local ProfileStoreService = require(Services:WaitForChild("ProfileStoreService"))
+local PlayerStore = ProfileStoreService.new(DataStoreService, "ZombieSurvival_PlayerData_v2")
 local DEFAULT_WEAPON = "Rifle"
 local MAX_DAMAGE_LEVEL = 5
 
@@ -34,6 +41,7 @@ local DifficultyRemote = getRemote("Difficulty")
 local BotRemote = getRemote("Bots")
 local EffectsRemote = getRemote("Effects")
 local DroneRemote = getRemote("Drone")
+local LobbyRemote = getRemote("Lobby")
 
 local zombiesFolder = Workspace:FindFirstChild("Zombies") or Instance.new("Folder")
 zombiesFolder.Name = "Zombies"
@@ -52,7 +60,7 @@ local currentDifficulty = "Normal"
 
 local function weaponData(player)
     local state = combatState[player]
-    return WeaponConfig[state and state.weapon or DEFAULT_WEAPON] or WeaponConfig[DEFAULT_WEAPON]
+    return WeaponService.GetDefinition(WeaponConfig, state and state.weapon, DEFAULT_WEAPON)
 end
 
 local function profilePayload(player, message)
@@ -79,7 +87,7 @@ local function saveProfile(player)
     local data = {coins=stats.Coins.Value, kills=stats.Kills.Value, unlocked=profile.unlocked,
         equipped=profile.equipped, damageLevel=profile.damageLevel, class=profile.class or "Assault", droneRechargePerk=profile.droneRechargePerk==true}
     local ok, err = pcall(function()
-        PlayerStore:SetAsync("player_" .. player.UserId, data)
+        PlayerStore:Save(player.UserId, data)
     end)
     if not ok then warn("Zombie Survival save failed: " .. tostring(err)) end
 end
@@ -411,9 +419,7 @@ local function makeZombie(position, wave, zombieType)
     humanoid.Parent = model
 
     model.PrimaryPart = root
-    model:SetAttribute("IsZombie", true)
-    model:SetAttribute("ZombieType", zombieType)
-    model:SetAttribute("IsBoss", isBoss)
+    ZombieService.Tag(model, zombieType, isBoss)
     model.Parent = zombiesFolder
     root:SetNetworkOwner(nil)
     aliveZombies += 1
@@ -634,17 +640,13 @@ local function spawnBots(owner, count)
 end
 
 BotRemote.OnServerEvent:Connect(function(player, requestedCount)
-    if #Players:GetPlayers() ~= 1 then
+    if not BotService.CanConfigure(#Players:GetPlayers(), currentWave) then
         StateRemote:FireClient(player,{notice="Bots are only available when you play solo"})
         return
     end
     if type(requestedCount) ~= "number" or requestedCount % 1 ~= 0 then return end
-    local count = math.clamp(requestedCount,0,GameConfig.MaxSoloBots or 5)
-    if count + #Players:GetPlayers() > 6 then return end
-    if currentWave > 0 then
-        StateRemote:FireClient(player,{notice="Choose your bot team before Wave 1"})
-        return
-    end
+    local count = BotService.ClampRequestedCount(requestedCount, #Players:GetPlayers(), GameConfig.MaxSoloBots or 5, GameConfig.MaxPlayers or 6)
+    if count == nil then return end
     if count == 0 then removeBots(player); botCountByOwner[player]=0
     else spawnBots(player,count) end
     StateRemote:FireClient(player,{botCount=count,notice="Team size: "..(count+1).."/6"})
@@ -652,10 +654,9 @@ end)
 
 local function spawnWave(wave)
     local difficultyData = GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
-    local baseCount = GameConfig.BaseZombiesPerWave + (wave - 1) * GameConfig.ZombiesPerWaveIncrease
-    local count = math.max(1, math.floor(baseCount * difficultyData.ZombieCountMultiplier))
-    count = math.min(count, GameConfig.MaxZombiesPerWave or 24)
-    local activePlayers = Players:GetPlayers()
+    local count = WaveService.GetZombieCount(GameConfig, wave, difficultyData)
+    local activePlayers = {}
+    for _, player in ipairs(Players:GetPlayers()) do if player:GetAttribute("InLobby") ~= true then table.insert(activePlayers, player) end end
     if #activePlayers == 0 then return end
     local spawnTargets = {}
     for _,p in ipairs(activePlayers) do if p.Character then table.insert(spawnTargets,p.Character) end end
@@ -687,7 +688,7 @@ local function spawnWave(wave)
         makeZombie(spawnPosition, wave, zombieType)
         task.wait(0.35)
     end
-    if wave % GameConfig.BossWaveInterval == 0 then
+    if WaveService.IsBossWave(wave, GameConfig.BossWaveInterval) then
         local bossPosition = GameConfig.PlayerSpawn + Vector3.new(GameConfig.ZombieSpawnRadius + 25, 0, 0)
         makeZombie(bossPosition, wave, "Boss")
         StateRemote:FireAllClients({notice="BOSS WAVE! MUTATED BRUTE INCOMING"})
@@ -699,6 +700,7 @@ local function setupPlayer(player)
         player:Kick("This server is limited to 6 players.")
         return
     end
+    player:SetAttribute("InLobby", true)
     player:SetAttribute("Bandages", GameConfig.StartingBandages or 6)
     player:SetAttribute("BreachingCharges",0)
     player:SetAttribute("DroneCharges",GameConfig.DroneMaxCharges or 2)
@@ -715,8 +717,8 @@ local function setupPlayer(player)
     coins.Parent = stats
 
     local profile = {unlocked={[DEFAULT_WEAPON]=true}, equipped=DEFAULT_WEAPON, damageLevel=0, class="Assault", droneRechargePerk=false}
-    local ok, data = pcall(function() return PlayerStore:GetAsync("player_" .. player.UserId) end)
-    if ok and type(data) == "table" then
+    local data, loadError = PlayerStore:Load(player.UserId)
+    if type(data) == "table" then
         coins.Value = math.max(0, tonumber(data.coins) or 0)
         kills.Value = math.max(0, tonumber(data.kills) or 0)
         if type(data.unlocked) == "table" then
@@ -728,13 +730,13 @@ local function setupPlayer(player)
         profile.damageLevel = math.clamp(math.floor(tonumber(data.damageLevel) or 0), 0, MAX_DAMAGE_LEVEL)
         if type(data.class) == "string" and GameConfig.Classes[data.class] then profile.class = data.class end
         profile.droneRechargePerk = data.droneRechargePerk == true
-    elseif not ok then
-        warn("Zombie Survival load failed: " .. tostring(data))
+    elseif loadError then
+        warn("Zombie Survival load failed: " .. tostring(loadError))
     end
     if not player.Parent then return end
     profiles[player] = profile
     missions[player] = {type="KillZombies", progress=0, target=GameConfig.MissionKillTarget, completed=false}
-    local selected = WeaponConfig[profile.equipped]
+    local selected = WeaponService.GetDefinition(WeaponConfig, profile.equipped, DEFAULT_WEAPON)
     combatState[player] = {weapon=profile.equipped, ammo=selected.MagazineSize,
         reserve=selected.StartingReserve, lastShot=0, reloading=false}
     player.CharacterAdded:Connect(function(character)
@@ -812,6 +814,17 @@ game:BindToClose(function()
     task.wait(2)
 end)
 
+LobbyRemote.OnServerEvent:Connect(function(player, action)
+    if action == "Enter" then
+        player:SetAttribute("InLobby", false)
+        StateRemote:FireClient(player, {notice="Deployment approved. Survive the horde!"})
+    elseif action == "Return" then
+        player:SetAttribute("InLobby", true)
+        stopDrone(player)
+        StateRemote:FireClient(player, {notice="Returned to survivor headquarters"})
+    end
+end)
+
 ShopRemote.OnServerEvent:Connect(function(player, action, itemName)
     local profile, state = profiles[player], combatState[player]
     local stats = player:FindFirstChild("leaderstats")
@@ -851,7 +864,7 @@ ShopRemote.OnServerEvent:Connect(function(player, action, itemName)
 end)
 
 DifficultyRemote.OnServerEvent:Connect(function(player, selectedDifficulty)
-    if currentWave > 0 or type(selectedDifficulty) ~= "string" or not GameConfig.Difficulties[selectedDifficulty] then return end
+    if not ClassService.CanChangeDifficulty(currentWave) or type(selectedDifficulty) ~= "string" or not GameConfig.Difficulties[selectedDifficulty] then return end
     difficultyVotes[player] = selectedDifficulty
     local counts = {}
     for name in pairs(GameConfig.Difficulties) do counts[name] = 0 end
@@ -991,8 +1004,8 @@ ClassRemote.OnServerEvent:Connect(function(player, action, className)
     local profile = profiles[player]
     if not profile then return end
     if action == "Select" then
-        if currentWave>0 then StateRemote:FireClient(player,{notice="Class selection locks after Wave 1"}); return end
-        if type(className) ~= "string" or not GameConfig.Classes[className] then return end
+        if not ClassService.CanSelect(currentWave) then StateRemote:FireClient(player,{notice="Class selection locks after Wave 1"}); return end
+        if type(className) ~= "string" or not ClassService.GetDefinition(GameConfig.Classes, className) then return end
         if profile.class=="Dronemaster" and className~="Dronemaster" then stopDrone(player) end
         profile.class = className
         local character = player.Character
@@ -1009,7 +1022,7 @@ ClassRemote.OnServerEvent:Connect(function(player, action, className)
         StateRemote:FireClient(player, {notice="Skill cooldown: " .. tostring(math.ceil(cooldown-now)) .. "s"})
         return
     end
-    local classData = GameConfig.Classes[profile.class] or GameConfig.Classes.Assault
+    local classData = ClassService.GetDefinition(GameConfig.Classes, profile.class) or GameConfig.Classes.Assault
     local character = player.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     if not character or not humanoid or humanoid.Health <= 0 then return end
@@ -1048,7 +1061,7 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
     if state.reloading then return end
     local now = os.clock()
     local weapon = weaponData(player)
-    if now - state.lastShot < weapon.FireRate then return end
+    if not WeaponService.CanFireAtTime(state, weapon, now) then return end
     if state.ammo <= 0 then
         StateRemote:FireClient(player, {empty = true, ammo = state.ammo, reserve = state.reserve})
         return
@@ -1070,7 +1083,7 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
     if result then
         local targetModel = result.Instance:FindFirstAncestorOfClass("Model")
         local targetHumanoid = targetModel and targetModel:FindFirstChildOfClass("Humanoid")
-        if targetHumanoid and targetModel:GetAttribute("IsZombie") == true and targetHumanoid.Health > 0 then
+        if targetHumanoid and ZombieService.IsZombie(targetModel) and targetHumanoid.Health > 0 then
             local creator = targetHumanoid:FindFirstChild("creator") or Instance.new("ObjectValue")
             creator.Name = "creator"
             creator.Value = player
@@ -1080,7 +1093,7 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
             local classData = profile and GameConfig.Classes[profile.class] or GameConfig.Classes.Assault
             local classMultiplier = classData and classData.DamageMultiplier or 1
             local boost = state.damageBoostUntil and os.clock() < state.damageBoostUntil and 1.5 or 1
-            targetHumanoid:TakeDamage(math.floor(weapon.Damage * (1 + level * 0.15) * classMultiplier * boost))
+            targetHumanoid:TakeDamage(WeaponService.CalculateDamage(weapon, level, classMultiplier, boost))
             EffectsRemote:FireAllClients({kind="blood",position=result.Position})
         end
     end
@@ -1095,7 +1108,7 @@ ReloadRemote.OnServerEvent:Connect(function(player)
     StateRemote:FireClient(player, {reloading = true, ammo = state.ammo, reserve = state.reserve})
     task.delay(weapon.ReloadSeconds, function()
         if not player.Parent or combatState[player] ~= state then return end
-        local amount = math.min(weapon.MagazineSize - state.ammo, state.reserve)
+        local amount = WeaponService.GetReloadAmount(state, weapon)
         state.ammo += amount
         state.reserve -= amount
         state.reloading = false
@@ -1123,7 +1136,7 @@ end)
 task.spawn(function()
     while true do
         task.wait(GameConfig.IntermissionSeconds)
-        if #Players:GetPlayers() > 0 then
+        if WaveService.HasActivePlayers(Players:GetPlayers()) then
             currentWave += 1
             sendState()
             spawnWave(currentWave)
@@ -1131,9 +1144,11 @@ task.spawn(function()
                 task.wait(1)
             end
             for _,player in ipairs(Players:GetPlayers()) do
+                if player:GetAttribute("InLobby") ~= true then
                 local supplies=player:GetAttribute("Supplies") or 0
                 player:SetAttribute("Supplies",supplies+(GameConfig.HordeWaveSupplies or 15))
                 StateRemote:FireClient(player,{supplies=player:GetAttribute("Supplies"),notice="Wave cleared: +"..(GameConfig.HordeWaveSupplies or 15).." Supplies"})
+                end
             end
             task.wait(4)
         end
