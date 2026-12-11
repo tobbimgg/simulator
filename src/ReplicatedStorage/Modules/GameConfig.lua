@@ -3,6 +3,7 @@
 return {
     GameName = "Zombie Survival",
     MaxPlayers = 6,
+    MainMenu = {Title = "ZOMBIE SURVIVAL", Subtitle = "FIELD OPERATIONS • EST. 1998", Theme = "VintageMilitary"},
     MaxSoloBots = 5,
     StartingBandages = 6,
     RescueCriticalHealth = 35,
