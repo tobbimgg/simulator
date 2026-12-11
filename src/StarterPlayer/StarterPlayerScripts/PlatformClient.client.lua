@@ -30,6 +30,64 @@ local function applyExistingSettings()
 end
 task.delay(2, applyExistingSettings)
 
+-- PC-only weapon flashlight and local muzzle flash.
+if profile.Flashlight or profile.MuzzleFlash then
+    local flashlightEnabled = false
+    local function getBarrel()
+        local character = player.Character
+        local weapon = character and character:FindFirstChild("EquippedWeaponVisual")
+        return weapon and (weapon:FindFirstChild("Barrel") or weapon.PrimaryPart)
+    end
+    local function attachFlashlight()
+        local barrel = getBarrel()
+        if not barrel then return end
+        local light = barrel:FindFirstChild("PCWeaponFlashlight")
+        if not light then
+            light = Instance.new("SpotLight")
+            light.Name = "PCWeaponFlashlight"
+            light.Angle = 62
+            light.Range = 48
+            light.Brightness = 2
+            light.Color = Color3.fromRGB(225, 220, 190)
+            light.Enabled = flashlightEnabled
+            light.Parent = barrel
+        end
+    end
+    player.CharacterAdded:Connect(function()
+        task.wait(1)
+        attachFlashlight()
+    end)
+    task.defer(attachFlashlight)
+    UserInputService.InputBegan:Connect(function(input, processed)
+        if processed then return end
+        if input.KeyCode == Enum.KeyCode.F and profile.Flashlight then
+            flashlightEnabled = not flashlightEnabled
+            attachFlashlight()
+            local barrel = getBarrel()
+            local light = barrel and barrel:FindFirstChild("PCWeaponFlashlight")
+            if light then light.Enabled = flashlightEnabled end
+        end
+    end)
+    local function muzzleFlash()
+        if not profile.MuzzleFlash then return end
+        local barrel = getBarrel()
+        if not barrel then return end
+        local light = Instance.new("PointLight")
+        light.Name = "LocalMuzzleFlash"
+        light.Color = Color3.fromRGB(255, 184, 92)
+        light.Brightness = 4
+        light.Range = 12
+        light.Shadows = false
+        light.Parent = barrel
+        game:GetService("Debris"):AddItem(light, 0.055)
+    end
+    task.spawn(function()
+        local hud = player:WaitForChild("PlayerGui"):WaitForChild("ZombieHUD", 10)
+        local fireButton = hud and hud:FindFirstChild("Fire")
+        if fireButton and fireButton:IsA("GuiButton") then fireButton.Activated:Connect(muzzleFlash) end
+    end)
+end
+
 -- PC-only dynamic crosshair. Mobile keeps the existing touch controls unobstructed.
 if profile.DynamicCrosshair then
     local gui = Instance.new("ScreenGui")
