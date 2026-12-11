@@ -195,8 +195,10 @@ PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-plat
 
 ## V22 — Map-based zombie spawn lanes
 
-- Both City Ruins and Military Base now define hidden server-authored zombie spawn markers around their outer combat lanes.
-- Wave spawning prefers map markers that are 65–190 studs away from every active survivor/support target, helping avoid spawning zombies inside the safe camp or directly beside players.
-- If all map markers are too close or no valid marker is available, the existing radial spawn calculation remains as a fallback.
+- Both City Ruins and Military Base define hidden, server-authored spawn markers outside the defensive area.
+- In Military Base, spawn lanes are placed beyond the perimeter walls. Zombies are not created inside the fenced base.
+- In City Ruins, spawn lanes stay outside the survivor camp's 55-stud safe radius.
+- Wave spawning checks the defensive boundary and prefers valid markers 65–340 studs from active survivors/support bots. The fallback position is also corrected to remain outside the defensive area.
+- A final server-side guard in `makeZombie` also corrects special spawns (including boss and Screamer reinforcements), so callers cannot accidentally create zombies inside the defensive area.
 - Existing mobile zombie caps and pooling limits are unchanged.
-- This is server-side spawn placement; confirm navigation/pathfinding around buildings and obstacles in Roblox Studio before publishing.
+- Studio runtime testing is still required to verify that zombies can navigate from the outside lanes through gates and around map obstacles.
