@@ -49,6 +49,15 @@ Roblox co-op zombie survival prototype for 1-6 players, designed for third-perso
 - The server validates votes and locks the difficulty once the first wave begins.
 - Mobile MODE panel; desktop M opens the difficulty panel.
 
+## V8 - Campaign direction and performance
+- Added an armory building with an ammunition restock point to the city blockout.
+- Added campaign chapter metadata for City Fall, Military Base, Quarantine Zone and Evacuation; these are story/mission definitions for the next campaign implementation, not yet complete playable chapters.
+- Zombie spawn positions now rotate across eight surrounding sectors instead of a single radial sequence.
+- Added server workload limits for wave size and simultaneous zombie count, plus a slower configurable AI decision interval.
+- Added client graphics presets Low / Medium / High (default Medium), plus separate bullet-effect, blood-effect and shadow toggles.
+- Performance options are local to each player and reset to Medium when the client rejoins. Existing prototype does not yet render dedicated bullet or blood particles, so those switches prepare the effects pipeline rather than remove existing visible effects.
+- PC shortcut: P opens graphics settings; mobile uses SETTINGS.
+
 ## Source layout
 ```
 src/
