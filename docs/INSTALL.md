@@ -1,4 +1,4 @@
-# Zombie Survival - Roblox Studio setup (V13)
+# Zombie Survival - Roblox Studio setup (V14)
 
 Roblox Studio has no official Android app. Android can edit this repository, but importing, testing and publishing require Roblox Studio on Windows/macOS or a remote computer. Avoid unofficial Studio APKs.
 
@@ -12,8 +12,10 @@ Create a Baseplate experience. Add a Folder named `Modules` under ReplicatedStor
 | `src/ReplicatedStorage/Modules/WeaponConfig.lua` | ReplicatedStorage > Modules | ModuleScript |
 | `src/ServerScriptService/ZombieSurvival.server.lua` | ServerScriptService | Script |
 | `src/StarterPlayer/StarterPlayerScripts/ZombieClient.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
+| `src/StarterPlayer/StarterPlayerScripts/LobbyMenu.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
+| `src/ServerScriptService/Services/*.lua` | ServerScriptService > Services | 6 ModuleScripts |
 
-Use only these four current scripts; do not also add older experimental V1 scripts. RemoteEvents are created automatically.
+Create the `Services` Folder under ServerScriptService and add all six service ModuleScripts from the repository. Add both LocalScripts under StarterPlayerScripts. Do not also add older experimental V1 scripts. RemoteEvents are created automatically.
 
 ## V10 team rescue and performance
 - In Creator Dashboard / Configure Experience, set Max Players to 6. The server also rejects players beyond the configured cap as a safety check.
@@ -69,11 +71,12 @@ Set maximum players to 6 and test with Test > Start with 2 Players. Test on low-
 ## V13 Roblox compatibility updates
 - The Horde Supply Station is usable by every class: ammo restock costs 5 Supplies and a medical kit (+50 HP) costs 10 Supplies. Dronemaster can additionally buy Drone charges and Auto-Recharge.
 - All station purchases are validated by the server and require standing near the actual station.
-- For a Rojo workflow, open `default.project.json` from the repository root and sync the mapped folders to Roblox Studio. Without Rojo, use the four manual instance locations above.
+- For a Rojo workflow, open `default.project.json` from the repository root and sync the mapped folders to Roblox Studio. Without Rojo, create every instance in the updated manual installation table above, including the Services folder and LobbyMenu LocalScript.
 - Recommended experience settings: Max Players 6; enable StreamingEnabled for the large city map; test with API Services enabled only in a separate test experience; use the Device Emulator for phone aspect ratios and touch controls.
 
 
 ## V14 - Main Menu and modular server layout
+- The headquarters menu includes direct Super Low, Low, Medium and High graphics presets; the menu communicates with the existing client graphics controller.
 The repository now maps these additional Roblox instances:
 - `ServerScriptService/Services`: six ModuleScripts for zombie validation, weapon rules, class rules, bot limits, wave scaling and DataStore persistence.
 - `StarterPlayer/StarterPlayerScripts/LobbyMenu`: vintage military main menu LocalScript.
