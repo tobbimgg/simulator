@@ -5,11 +5,14 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Debris = game:GetService("Debris")
+local DataStoreService = game:GetService("DataStoreService")
+local PlayerStore = DataStoreService:GetDataStore("ZombieSurvival_PlayerData_v2")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local WeaponConfig = require(Modules:WaitForChild("WeaponConfig"))
-local Rifle = WeaponConfig.Rifle
+local DEFAULT_WEAPON = "Rifle"
+local MAX_DAMAGE_LEVEL = 5
 
 local remotes = ReplicatedStorage:FindFirstChild("ZombieRemotes") or Instance.new("Folder")
 remotes.Name = "ZombieRemotes"
@@ -25,13 +28,45 @@ end
 local FireRemote = getRemote("Fire")
 local ReloadRemote = getRemote("Reload")
 local StateRemote = getRemote("State")
+local ShopRemote = getRemote("Shop")
 
 local zombiesFolder = Workspace:FindFirstChild("Zombies") or Instance.new("Folder")
 zombiesFolder.Name = "Zombies"
 zombiesFolder.Parent = Workspace
 
-local combatState = {}
+local combatState, profiles = {}, {}
 local currentWave, aliveZombies = 0, 0
+
+local function weaponData(player)
+    local state = combatState[player]
+    return WeaponConfig[state and state.weapon or DEFAULT_WEAPON] or WeaponConfig[DEFAULT_WEAPON]
+end
+
+local function profilePayload(player, message)
+    local profile = profiles[player]
+    local stats = player:FindFirstChild("leaderstats")
+    if not profile or not stats then return end
+    local owned = {}
+    for name, value in pairs(profile.unlocked) do
+        if value then table.insert(owned, name) end
+    end
+    table.sort(owned)
+    ShopRemote:FireClient(player, {profile=true, coins=stats.Coins.Value, kills=stats.Kills.Value,
+        unlocked=owned, equipped=profile.equipped, damageLevel=profile.damageLevel,
+        maxDamageLevel=MAX_DAMAGE_LEVEL, message=message or ""})
+end
+
+local function saveProfile(player)
+    local profile = profiles[player]
+    local stats = player:FindFirstChild("leaderstats")
+    if not profile or not stats then return end
+    local data = {coins=stats.Coins.Value, kills=stats.Kills.Value, unlocked=profile.unlocked,
+        equipped=profile.equipped, damageLevel=profile.damageLevel}
+    local ok, err = pcall(function()
+        PlayerStore:SetAsync("player_" .. player.UserId, data)
+    end)
+    if not ok then warn("Zombie Survival save failed: " .. tostring(err)) end
+end
 
 local function part(parent, name, size, position, color, material)
     local p = Instance.new("Part")
@@ -221,19 +256,88 @@ local function setupPlayer(player)
     kills.Parent = stats
     local coins = Instance.new("IntValue")
     coins.Name = "Coins"
-    coins.Value = 0
     coins.Parent = stats
-    combatState[player] = {ammo = Rifle.MagazineSize, reserve = 120, lastShot = 0, reloading = false}
+
+    local profile = {unlocked={[DEFAULT_WEAPON]=true}, equipped=DEFAULT_WEAPON, damageLevel=0}
+    local ok, data = pcall(function() return PlayerStore:GetAsync("player_" .. player.UserId) end)
+    if ok and type(data) == "table" then
+        coins.Value = math.max(0, tonumber(data.coins) or 0)
+        kills.Value = math.max(0, tonumber(data.kills) or 0)
+        if type(data.unlocked) == "table" then
+            for name, owned in pairs(data.unlocked) do
+                if WeaponConfig[name] and owned == true then profile.unlocked[name] = true end
+            end
+        end
+        if type(data.equipped) == "string" and profile.unlocked[data.equipped] then profile.equipped = data.equipped end
+        profile.damageLevel = math.clamp(math.floor(tonumber(data.damageLevel) or 0), 0, MAX_DAMAGE_LEVEL)
+    elseif not ok then
+        warn("Zombie Survival load failed: " .. tostring(data))
+    end
+    if not player.Parent then return end
+    profiles[player] = profile
+    local selected = WeaponConfig[profile.equipped]
+    combatState[player] = {weapon=profile.equipped, ammo=selected.MagazineSize,
+        reserve=selected.StartingReserve, lastShot=0, reloading=false}
     player.CharacterAdded:Connect(function(character)
         local humanoid = character:WaitForChild("Humanoid", 10)
         if humanoid then humanoid.WalkSpeed = 16 end
     end)
+    profilePayload(player, "Welcome back")
 end
 
 Players.PlayerAdded:Connect(setupPlayer)
 for _, player in ipairs(Players:GetPlayers()) do setupPlayer(player) end
 Players.PlayerRemoving:Connect(function(player)
+    saveProfile(player)
     combatState[player] = nil
+    profiles[player] = nil
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(120)
+        for _, player in ipairs(Players:GetPlayers()) do saveProfile(player) end
+    end
+end)
+
+game:BindToClose(function()
+    for _, player in ipairs(Players:GetPlayers()) do saveProfile(player) end
+    task.wait(2)
+end)
+
+ShopRemote.OnServerEvent:Connect(function(player, action, itemName)
+    local profile, state = profiles[player], combatState[player]
+    local stats = player:FindFirstChild("leaderstats")
+    if not profile or not state or not stats then return end
+    if action == "Get" then profilePayload(player, "") return end
+
+    if action == "Buy" or action == "Equip" then
+        if type(itemName) ~= "string" or not WeaponConfig[itemName] then return end
+        local item = WeaponConfig[itemName]
+        if profile.unlocked[itemName] then
+            if action == "Equip" then
+                profile.equipped, state.weapon = itemName, itemName
+                state.ammo, state.reserve, state.reloading = item.MagazineSize, item.StartingReserve, false
+                profilePayload(player, "Equipped " .. item.DisplayName)
+            end
+            return
+        end
+        if action ~= "Buy" or stats.Coins.Value < item.Price then profilePayload(player, "Not enough Coins") return end
+        stats.Coins.Value -= item.Price
+        profile.unlocked[itemName] = true
+        profile.equipped, state.weapon = itemName, itemName
+        state.ammo, state.reserve, state.reloading = item.MagazineSize, item.StartingReserve, false
+        profilePayload(player, "Purchased " .. item.DisplayName)
+        saveProfile(player)
+    elseif action == "UpgradeDamage" then
+        if profile.damageLevel >= MAX_DAMAGE_LEVEL then profilePayload(player, "Damage is max level") return end
+        local price = 100 * (profile.damageLevel + 1)
+        if stats.Coins.Value < price then profilePayload(player, "Not enough Coins") return end
+        stats.Coins.Value -= price
+        profile.damageLevel += 1
+        profilePayload(player, "Damage upgraded")
+        saveProfile(player)
+    end
 end)
 
 FireRemote.OnServerEvent:Connect(function(player, direction)
@@ -241,7 +345,8 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
     if not state or typeof(direction) ~= "Vector3" or direction.Magnitude < 0.5 or direction.Magnitude > 1.5 then return end
     if state.reloading then return end
     local now = os.clock()
-    if now - state.lastShot < Rifle.FireRate then return end
+    local weapon = weaponData(player)
+    if now - state.lastShot < weapon.FireRate then return end
     if state.ammo <= 0 then
         StateRemote:FireClient(player, {empty = true, ammo = state.ammo, reserve = state.reserve})
         return
@@ -257,7 +362,7 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = {character}
-    local result = Workspace:Raycast(head.Position, direction.Unit * Rifle.Range, params)
+    local result = Workspace:Raycast(head.Position, direction.Unit * weapon.Range, params)
     if result then
         local targetModel = result.Instance:FindFirstAncestorOfClass("Model")
         local targetHumanoid = targetModel and targetModel:FindFirstChildOfClass("Humanoid")
@@ -266,7 +371,9 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
             creator.Name = "creator"
             creator.Value = player
             creator.Parent = targetHumanoid
-            targetHumanoid:TakeDamage(Rifle.Damage)
+            local profile = profiles[player]
+            local level = profile and profile.damageLevel or 0
+            targetHumanoid:TakeDamage(math.floor(weapon.Damage * (1 + level * 0.15)))
         end
     end
     StateRemote:FireClient(player, {ammo = state.ammo, reserve = state.reserve})
@@ -274,12 +381,13 @@ end)
 
 ReloadRemote.OnServerEvent:Connect(function(player)
     local state = combatState[player]
-    if not state or state.reloading or state.ammo >= Rifle.MagazineSize or state.reserve <= 0 then return end
+    local weapon = weaponData(player)
+    if not state or state.reloading or state.ammo >= weapon.MagazineSize or state.reserve <= 0 then return end
     state.reloading = true
     StateRemote:FireClient(player, {reloading = true, ammo = state.ammo, reserve = state.reserve})
-    task.delay(Rifle.ReloadSeconds, function()
+    task.delay(weapon.ReloadSeconds, function()
         if not player.Parent or combatState[player] ~= state then return end
-        local amount = math.min(Rifle.MagazineSize - state.ammo, state.reserve)
+        local amount = math.min(weapon.MagazineSize - state.ammo, state.reserve)
         state.ammo += amount
         state.reserve -= amount
         state.reloading = false
