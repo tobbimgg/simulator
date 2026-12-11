@@ -560,6 +560,8 @@ local function makeZombie(position, wave, zombieType)
         pcall(function() humanoid:SetStateEnabled(stateType,false) end)
     end
     humanoid.Parent = model
+    local oldCreator=humanoid:FindFirstChild("creator"); if oldCreator then oldCreator:Destroy() end
+    model:SetAttribute("PoolGeneration",(model:GetAttribute("PoolGeneration") or 0)+1)
 
     model.PrimaryPart = root
     ZombieService.Tag(model, zombieType, isBoss)
