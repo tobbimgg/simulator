@@ -436,12 +436,10 @@ local function buildMap()
         part(map,"Runway",Vector3.new(42,0.25,390),Vector3.new(0,0.15,0),Color3.fromRGB(45,48,48),Enum.Material.Asphalt)
         part(map,"Taxiway",Vector3.new(390,0.25,28),Vector3.new(0,0.17,0),Color3.fromRGB(45,48,48),Enum.Material.Asphalt)
         -- Zombie entry lanes are deliberately OUTSIDE the base perimeter.
+        -- Four primary approach gates. The perimeter itself blocks sight from defenders.
         createZombieSpawnPoints(map,{
-            Vector3.new(-255,2,-175),Vector3.new(255,2,-175),
-            Vector3.new(-255,2,175),Vector3.new(255,2,175),
-            Vector3.new(-255,2,0),Vector3.new(255,2,0),
-            Vector3.new(-120,2,-255),Vector3.new(120,2,-255),
-            Vector3.new(-120,2,255),Vector3.new(120,2,255),
+            Vector3.new(-255,2,-180),Vector3.new(255,2,-180),
+            Vector3.new(-255,2,180),Vector3.new(255,2,180),
         })
         -- Continuous perimeter with a wide vehicle gate on the south side.
         for _,spec in ipairs({
@@ -500,11 +498,10 @@ local function buildMap()
     part(map, "MainRoad", Vector3.new(34,0.3,480), Vector3.new(0,0.15,0), Color3.fromRGB(42,44,46), Enum.Material.Asphalt)
     part(map, "CrossRoad", Vector3.new(480,0.3,30), Vector3.new(0,0.17,0), Color3.fromRGB(42,44,46), Enum.Material.Asphalt)
     -- The city safe camp is a 54x54 stud defensive pocket; all lanes stay well outside it.
+    -- Four main approach lanes around the city blocks; buildings provide visual cover.
     createZombieSpawnPoints(map,{
         Vector3.new(-185,2,-185),Vector3.new(185,2,-185),
         Vector3.new(-185,2,185),Vector3.new(185,2,185),
-        Vector3.new(-205,2,0),Vector3.new(205,2,0),
-        Vector3.new(0,2,-205),Vector3.new(0,2,205),
     })
 
     for i=-5,5 do
@@ -944,22 +941,52 @@ local function spawnWave(wave)
     local mapSpawnFolder=Workspace:FindFirstChild("ZombieMilitaryMap") or Workspace:FindFirstChild("ZombieCityMap")
     mapSpawnFolder=mapSpawnFolder and mapSpawnFolder:FindFirstChild("ZombieSpawnPoints")
     local mapSpawnMarkers=mapSpawnFolder and mapSpawnFolder:GetChildren() or {}
+    local MIN_SPAWN_DISTANCE=30
+    local MAX_SPAWN_DISTANCE=250
+    local rayParams=RaycastParams.new()
+    rayParams.FilterType=Enum.RaycastFilterType.Exclude
+    rayParams.IgnoreWater=true
+    local function hiddenFromEverySurvivor(position)
+        for _,target in ipairs(spawnTargets) do
+            local targetRoot=target and target:FindFirstChild("HumanoidRootPart")
+            if targetRoot then
+                local exclude={target,zombiesFolder}
+                rayParams.FilterDescendantsInstances=exclude
+                local origin=targetRoot.Position+Vector3.new(0,2.2,0)
+                local direction=position-origin
+                local hit=Workspace:Raycast(origin,direction,rayParams)
+                -- No obstruction means at least one survivor has a clear view: reject this point.
+                if not hit then return false end
+            end
+        end
+        return true
+    end
+    local function isValidHiddenSpawn(position)
+        if not isOutsideDefenseZone(position) then return false end
+        local nearest=math.huge
+        for _,target in ipairs(spawnTargets) do
+            local targetRoot=target and target:FindFirstChild("HumanoidRootPart")
+            if targetRoot then nearest=math.min(nearest,(targetRoot.Position-position).Magnitude) end
+        end
+        return nearest>=MIN_SPAWN_DISTANCE and nearest<=MAX_SPAWN_DISTANCE
+            and hiddenFromEverySurvivor(position)
+    end
     local function chooseSpawnPosition(fallbackCenter, fallbackSector)
         local candidates={}
         for _,marker in ipairs(mapSpawnMarkers) do
-            if marker:IsA("BasePart") then
-                local nearest=math.huge
-                for _,target in ipairs(spawnTargets) do
-                    local targetRoot=target and target:FindFirstChild("HumanoidRootPart")
-                    if targetRoot then nearest=math.min(nearest,(targetRoot.Position-marker.Position).Magnitude) end
-                end
-                if isOutsideDefenseZone(marker.Position) and nearest>=65 and nearest<=340 then table.insert(candidates,marker.Position) end
+            if marker:IsA("BasePart") and isValidHiddenSpawn(marker.Position) then
+                table.insert(candidates,marker.Position)
             end
         end
         if #candidates>0 then return candidates[math.random(1,#candidates)] end
-        local angle=math.atan2(fallbackSector.Y,fallbackSector.X)+math.rad(math.random(-35,35))
-        local distance=GameConfig.ZombieSpawnRadius+math.random(0,24)
-        return getOutsideSpawnPosition(fallbackCenter+Vector3.new(math.cos(angle)*distance,0,math.sin(angle)*distance))
+        -- Try concealed positions around the active formation; never fall back to an exposed point.
+        for attempt=1,18 do
+            local angle=math.atan2(fallbackSector.Y,fallbackSector.X)+math.rad(math.random(-100,100))
+            local distance=math.random(95,210)
+            local candidate=getOutsideSpawnPosition(fallbackCenter+Vector3.new(math.cos(angle)*distance,0,math.sin(angle)*distance))
+            if isValidHiddenSpawn(candidate) then return candidate end
+        end
+        return nil
     end
     local spawnSectors = {
         Vector2.new(-1, -1), Vector2.new(1, -1),
@@ -975,6 +1002,11 @@ local function spawnWave(wave)
         local center = root and root.Position or GameConfig.PlayerSpawn
         local sector = spawnSectors[((i - 1) % #spawnSectors) + 1]
         local spawnPosition = chooseSpawnPosition(center,sector)
+        if not spawnPosition then
+            -- If no concealed point satisfies safety rules, skip rather than pop a zombie into view.
+            task.wait(GameConfig.ZombieSpawnInterval or 0.45)
+            continue
+        end
         local zombieType = "Walker"
         if wave >= 2 and i % 7 == 0 then
             zombieType = "Runner"
@@ -997,8 +1029,8 @@ local function spawnWave(wave)
         task.wait(GameConfig.ZombieSpawnInterval or 0.45)
     end
     if WaveService.IsBossWave(wave, GameConfig.BossWaveInterval) then
-        local bossPosition = getOutsideSpawnPosition(GameConfig.PlayerSpawn + Vector3.new(GameConfig.ZombieSpawnRadius + 25, 0, 0))
-        makeZombie(bossPosition, wave, "Boss")
+        local bossPosition = chooseSpawnPosition(GameConfig.PlayerSpawn,Vector2.new(1,0))
+        if bossPosition then makeZombie(bossPosition, wave, "Boss") end
         StateRemote:FireAllClients({notice="BOSS WAVE! MUTATED BRUTE INCOMING"})
     end
 end
