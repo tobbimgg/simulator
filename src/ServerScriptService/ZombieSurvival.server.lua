@@ -75,6 +75,10 @@ local remoteLimits = {}
 local currentWave, aliveZombies = 0, 0
 local MAX_MATCH_WAVES = 5
 local matchActive = false
+local activeMapId = "CityRuins"
+local lobbyRooms = {}
+local playerRoom = {}
+local roomSequence = 0
 local matchStats = {}
 local sessionLoadouts = {}
 local missions = {}
@@ -404,10 +408,63 @@ local function buildRoom(parent, name, center, width, depth, height, wallColor)
 end
 
 local function buildMap()
-    if Workspace:FindFirstChild("ZombieCityMap") then return end
+    if Workspace:FindFirstChild("ZombieCityMap") or Workspace:FindFirstChild("ZombieMilitaryMap") then return end
     local map = Instance.new("Folder")
-    map.Name = "ZombieCityMap"
+    map.Name = activeMapId == "MilitaryBase" and "ZombieMilitaryMap" or "ZombieCityMap"
     map.Parent = Workspace
+    if activeMapId == "MilitaryBase" then
+        part(map,"BaseGround",Vector3.new(520,2,520),Vector3.new(0,-1,0),Color3.fromRGB(76,82,70),Enum.Material.Grass)
+        part(map,"Runway",Vector3.new(42,0.25,390),Vector3.new(0,0.15,0),Color3.fromRGB(45,48,48),Enum.Material.Asphalt)
+        part(map,"Taxiway",Vector3.new(390,0.25,28),Vector3.new(0,0.17,0),Color3.fromRGB(45,48,48),Enum.Material.Asphalt)
+        for x=-1,1 do
+            for z=-1,1 do
+                if x~=0 or z~=0 then
+                    local wall=part(map,"PerimeterWall",Vector3.new(3,12,150),Vector3.new(x*220,6,z*145),Color3.fromRGB(83,91,79),Enum.Material.Concrete)
+                    wall.Transparency=0.08
+                end
+            end
+        end
+        local barracks=buildRoom(map,"Barracks",Vector3.new(-105,0,-105),66,48,18,Color3.fromRGB(91,105,87))
+        part(barracks,"BarracksSign",Vector3.new(22,4,1),Vector3.new(-105,13,-129),Color3.fromRGB(53,70,53),Enum.Material.Metal)
+        createSupply(barracks,"Ammo Crate",Vector3.new(-105,2,-92),Color3.fromRGB(70,95,65),"Restock ammo")
+        createWeaponPickup(barracks,"SMG",Vector3.new(-88,2,-92),Color3.fromRGB(80,95,75))
+        local medical=buildRoom(map,"FieldHospital",Vector3.new(105,0,-105),58,46,18,Color3.fromRGB(166,170,155))
+        part(medical,"MedicalMark",Vector3.new(14,5,1),Vector3.new(105,12,-128),Color3.fromRGB(145,48,42),Enum.Material.Metal)
+        createSupply(medical,"First Aid Kit",Vector3.new(105,2,-92),Color3.fromRGB(170,55,55),"Heal +50")
+        local hangar=buildRoom(map,"AircraftHangar",Vector3.new(0,0,150),104,76,28,Color3.fromRGB(88,94,96))
+        part(hangar,"HangarDoor",Vector3.new(42,18,2),Vector3.new(0,9,188),Color3.fromRGB(60,68,72),Enum.Material.Metal)
+        for i=-2,2 do
+            part(map,"CargoContainer",Vector3.new(22,9,10),Vector3.new(i*34,4.5,65),i%2==0 and Color3.fromRGB(70,91,76) or Color3.fromRGB(92,78,60),Enum.Material.Metal)
+        end
+        for i=1,4 do
+            local tower=part(map,"WatchTower",Vector3.new(5,24,5),Vector3.new((i%2==0 and -1 or 1)*205,12,(i<=2 and -1 or 1)*205),Color3.fromRGB(62,69,60),Enum.Material.Metal)
+            part(map,"TowerPlatform",Vector3.new(13,1,13),tower.Position+Vector3.new(0,10,0),Color3.fromRGB(87,83,69),Enum.Material.Metal)
+            part(map,"TowerRoof",Vector3.new(15,1,15),tower.Position+Vector3.new(0,23,0),Color3.fromRGB(49,55,49),Enum.Material.Metal)
+        end
+        for i=1,12 do
+            local x=((i%4)-1.5)*28
+            local z=-185+math.floor((i-1)/4)*34
+            part(map,"ConcreteBarrier",Vector3.new(14,3,3),Vector3.new(x,1.5,z),Color3.fromRGB(105,101,87),Enum.Material.Concrete)
+        end
+        createEquipmentBag(map,Vector3.new(-55,2,45))
+        createEquipmentBag(map,Vector3.new(65,2,95))
+        local station=part(map,"HordeSupplyStation",Vector3.new(6,4,4),Vector3.new(0,2,-18),Color3.fromRGB(45,115,85),Enum.Material.Metal)
+        local prompt=Instance.new("ProximityPrompt")
+        prompt.ActionText="Open Supply Store"; prompt.ObjectText="Horde Supply Station"
+        prompt.KeyboardKeyCode=Enum.KeyCode.E; prompt.HoldDuration=0.4; prompt.MaxActivationDistance=10; prompt.RequiresLineOfSight=false; prompt.Parent=station
+        prompt.Triggered:Connect(function(player)
+            local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+            if root and (root.Position-station.Position).Magnitude<=16 then
+                StateRemote:FireClient(player,{openHordeShop=true,supplies=player:GetAttribute("Supplies") or 0,droneClass=profiles[player] and profiles[player].class=="Dronemaster"})
+            end
+        end)
+        local spawn=Workspace:FindFirstChildOfClass("SpawnLocation") or Instance.new("SpawnLocation")
+        spawn.Name="SurvivorSpawn"; spawn.Size=Vector3.new(12,1,12); spawn.Position=GameConfig.PlayerSpawn
+        spawn.Anchored=true; spawn.Neutral=true; spawn.Transparency=0.25; spawn.Parent=Workspace
+        Workspace:SetAttribute("ActiveMapId","MilitaryBase")
+        return
+    end
+    Workspace:SetAttribute("ActiveMapId","CityRuins")
 
     part(map, "Ground", Vector3.new(480,2,480), Vector3.new(0,-1,0), Color3.fromRGB(72,83,70), Enum.Material.Grass)
     part(map, "MainRoad", Vector3.new(34,0.3,480), Vector3.new(0,0.15,0), Color3.fromRGB(42,44,46), Enum.Material.Asphalt)
@@ -866,6 +923,7 @@ local function setupPlayer(player)
     player:SetAttribute("MatchPlatform", matchPlatform)
     Workspace:SetAttribute("MatchPlatform", matchPlatform)
     local joiningMatch = teleportData.mode == "Horde"
+    if joiningMatch and (teleportData.mapId == "MilitaryBase" or teleportData.mapId == "CityRuins") then activeMapId = teleportData.mapId end
     player:SetAttribute("InLobby", not joiningMatch)
     player:SetAttribute("Bandages", GameConfig.StartingBandages or 6)
     player:SetAttribute("BreachingCharges",0)
@@ -1004,6 +1062,7 @@ Players.PlayerAdded:Connect(function(player)
 end)
 for _, player in ipairs(Players:GetPlayers()) do setupPlayer(player) end
 Players.PlayerRemoving:Connect(function(player)
+    removeFromRoom(player)
     stopDrone(player)
     saveProfile(player)
     remoteLimits[player] = nil
@@ -1029,31 +1088,88 @@ game:BindToClose(function()
     task.wait(2)
 end)
 
-MatchmakingRemote.OnServerEvent:Connect(function(player, action, requestedPlatform)
-    if action ~= "Create" or not allowRemote(player,"Matchmaking",3) then return end
-    local platform = PlatformConfig.Normalize(requestedPlatform)
-    local placeId = tonumber(PlatformConfig.MatchPlaceId) or 0
-    if placeId <= 0 then
-        StateRemote:FireClient(player,{notice="Combat Place ID chưa được cấu hình. Hãy tạo Place chiến đấu và điền ID trong PlatformConfig.lua."})
-        return
+local function roomSnapshot()
+    local result={}
+    for _,room in pairs(lobbyRooms) do
+        local members,readyCount={},0
+        for _,member in ipairs(room.members) do
+            if member.Parent==Players then
+                local ready=room.ready[member.UserId]==true
+                if ready then readyCount+=1 end
+                table.insert(members,{userId=member.UserId,name=member.DisplayName,ready=ready})
+            end
+        end
+        table.insert(result,{id=room.id,leaderId=room.leader.UserId,leader=room.leader.DisplayName,count=#members,max=GameConfig.MaxPlayers or 6,ready=readyCount,mapId=room.mapId,members=members})
     end
-    local ok, accessCode = pcall(function()
-        return TeleportService:ReserveServerAsync(placeId)
-    end)
-    if not ok or type(accessCode) ~= "string" then
-        StateRemote:FireClient(player,{notice="Không thể tạo máy chủ trận. Hãy kiểm tra Place ID và quyền truy cập."})
-        warn("Match server reservation failed: "..tostring(accessCode))
-        return
+    table.sort(result,function(a,b) return a.id<b.id end)
+    return result
+end
+local function publishRooms()
+    MatchmakingRemote:FireAllClients({rooms=roomSnapshot()})
+end
+local function removeFromRoom(player)
+    local room=playerRoom[player]
+    if not room then return end
+    playerRoom[player]=nil; room.ready[player.UserId]=nil
+    for i=#room.members,1,-1 do if room.members[i]==player then table.remove(room.members,i) end end
+    if #room.members==0 then lobbyRooms[room.id]=nil
+    elseif room.leader==player then room.leader=room.members[1]; room.ready[room.leader.UserId]=true end
+    publishRooms()
+end
+local function teleportRoom(room)
+    local placeId=tonumber(PlatformConfig.MatchPlaceId) or 0
+    if placeId<=0 then StateRemote:FireClient(room.leader,{notice="Chưa cấu hình Combat Place ID trong PlatformConfig.lua."}); return end
+    local party={}
+    for _,member in ipairs(room.members) do if member.Parent==Players then table.insert(party,member) end end
+    if #party<1 or #party>(GameConfig.MaxPlayers or 6) then return end
+    for _,member in ipairs(party) do
+        if member~=room.leader and room.ready[member.UserId]~=true then
+            StateRemote:FireClient(room.leader,{notice="Còn thành viên chưa sẵn sàng."}); return
+        end
     end
-    local options = Instance.new("TeleportOptions")
-    options.ReservedServerAccessCode = accessCode
-    options:SetTeleportData({platform=platform, mode="Horde", createdBy=player.UserId, version=1})
-    local sent, err = pcall(function()
-        TeleportService:TeleportAsync(placeId,{player},options)
-    end)
+    local platform=PlatformConfig.Normalize(room.leader:GetAttribute("MatchPlatform"))
+    local ok,accessCode=pcall(function() return TeleportService:ReserveServerAsync(placeId) end)
+    if not ok or type(accessCode)~="string" then
+        StateRemote:FireClient(room.leader,{notice="Không thể tạo máy chủ trận. Kiểm tra Place ID và quyền truy cập."})
+        warn("Match reservation failed: "..tostring(accessCode)); return
+    end
+    local options=Instance.new("TeleportOptions")
+    options.ReservedServerAccessCode=accessCode
+    options:SetTeleportData({platform=platform,mode="Horde",mapId=room.mapId,roomId=room.id,createdBy=room.leader.UserId,version=2})
+    local sent,err=pcall(function() TeleportService:TeleportAsync(placeId,party,options) end)
     if not sent then
-        StateRemote:FireClient(player,{notice="Chuyển sang máy chủ trận thất bại. Vui lòng thử lại."})
-        warn("Match teleport failed: "..tostring(err))
+        StateRemote:FireClient(room.leader,{notice="Chuyển đội vào trận thất bại. Vui lòng thử lại."})
+        warn("Party teleport failed: "..tostring(err))
+    end
+end
+MatchmakingRemote.OnServerEvent:Connect(function(player,action,value)
+    if not allowRemote(player,"Matchmaking",0.3) or player:GetAttribute("InLobby")~=true then return end
+    if action=="Refresh" then
+        MatchmakingRemote:FireClient(player,{rooms=roomSnapshot()})
+    elseif action=="CreateRoom" then
+        if playerRoom[player] then removeFromRoom(player) end
+        roomSequence+=1
+        local mapId=value=="MilitaryBase" and "MilitaryBase" or "CityRuins"
+        local room={id=string.format("%d-%d",player.UserId,roomSequence),leader=player,members={player},ready={[player.UserId]=true},mapId=mapId}
+        lobbyRooms[room.id]=room; playerRoom[player]=room
+        MatchmakingRemote:FireClient(player,{roomJoined=room.id,notice="Đã tạo phòng. Mời đồng đội tham gia."})
+        publishRooms()
+    elseif action=="JoinRoom" then
+        local room=lobbyRooms[tostring(value or "")]
+        if not room or #room.members>=(GameConfig.MaxPlayers or 6) or playerRoom[player] then
+            StateRemote:FireClient(player,{notice="Phòng không tồn tại, đã đầy hoặc bạn đang ở phòng khác."}); return
+        end
+        table.insert(room.members,player); room.ready[player.UserId]=false; playerRoom[player]=room
+        MatchmakingRemote:FireClient(player,{roomJoined=room.id,notice="Đã vào phòng. Hãy sẵn sàng."})
+        publishRooms()
+    elseif action=="LeaveRoom" then
+        removeFromRoom(player); MatchmakingRemote:FireClient(player,{roomLeft=true})
+    elseif action=="Ready" then
+        local room=playerRoom[player]
+        if room and player~=room.leader then room.ready[player.UserId]=not (room.ready[player.UserId]==true); publishRooms() end
+    elseif action=="StartRoom" then
+        local room=playerRoom[player]
+        if room and room.leader==player then teleportRoom(room) end
     end
 end)
 
