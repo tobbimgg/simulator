@@ -25,6 +25,9 @@
         },
         "ProgressionMenu": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/ProgressionMenu.client.lua"
+        },
+        "PlatformClient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/PlatformClient.client.lua"
         }
       }
     }
