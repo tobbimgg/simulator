@@ -131,3 +131,14 @@ The repository now maps these additional Roblox instances:
 Sảnh dùng nút **CREATE HORDE MATCH** để đặt trước máy chủ riêng. Thiết bị Mobile tự chọn profile Mobile (Low, giới hạn zombie thấp hơn); PC chọn profile PC (Medium, mật độ zombie cao hơn). Nếu chưa điền Place ID, game sẽ hiện hướng dẫn cấu hình thay vì giả vờ chuyển map.
 
 PC hiện có tâm ngắm động và camera recoil nhẹ. Ragdoll xác zombie, blood decals lưu lại, muzzle flash chiếu sáng môi trường và Streaming radius riêng vẫn là các hạng mục tiếp theo, chưa được bật trong bản này.
+ 
+## V20 — Điều khiển PC, kiểm tra Server và Zombie đặc biệt
+
+- PC: chuột phải ngắm, giữ chuột trái bắn liên thanh, R nạp đạn, V đẩy lùi cận chiến, F kỹ năng Class, G ném lựu đạn, T đèn pin, 1/2/3 đổi súng.
+- Nút **KEYS** mở bảng đổi phím trong phiên chơi: chọn thao tác rồi nhấn phím mới.
+- PC ẩn nút cảm ứng, khóa chuột giữa màn hình khi chiến đấu; Mobile giữ điều khiển cảm ứng và đồ họa thấp.
+- Server xác thực thao tác cận chiến/lựu đạn, sát thương súng, đạn và tốc độ bắn; dữ liệu và phần thưởng vẫn do Server xử lý.
+- Thêm kiểm tra vận tốc bất thường; zombie tiếp tục do Server sở hữu network, dùng Object Pooling và tắt các trạng thái Humanoid không cần thiết.
+- Thêm năm biến thể Charger, Stalker, Spitter, Screamer, Bomber với hành vi chiến đấu và dấu hiệu hình ảnh cơ bản.
+
+**Chưa có trong V20:** Defense Kits có thể đặt (dây thép gai, bẫy điện, Auto Turret nạp đạn, súng máy cố định do người chơi điều khiển), ragdoll/vết máu client, âm thanh riêng và cảnh báo hướng Screamer. Các phần này cần lượt triển khai riêng để kiểm thử tương tác và hiệu năng.
