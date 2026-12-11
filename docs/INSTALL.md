@@ -142,3 +142,13 @@ PC hiện có tâm ngắm động và camera recoil nhẹ. Ragdoll xác zombie, 
 - Thêm năm biến thể Charger, Stalker, Spitter, Screamer, Bomber với hành vi chiến đấu và dấu hiệu hình ảnh cơ bản.
 
 **Chưa có trong V20:** Defense Kits có thể đặt (dây thép gai, bẫy điện, Auto Turret nạp đạn, súng máy cố định do người chơi điều khiển), ragdoll/vết máu client, âm thanh riêng và cảnh báo hướng Screamer. Các phần này cần lượt triển khai riêng để kiểm thử tương tác và hiệu năng.
+
+
+## V21 — Rooms and map setup
+
+- Updated source adds the headquarters room browser: Create, Join, Ready, Leave and leader-only Start.
+- A room supports up to 6 real players. All members except the leader must be Ready before launch.
+- Set PlatformConfig.MatchPlaceId to the published Combat Place ID. The Combat Place must contain the same updated scripts and modules.
+- Teleport data includes Horde mode, platform and mapId. The Combat server builds City Ruins or the separate Military Base map from this data.
+- The room browser is local to one lobby server instance; a global cross-server browser is not included.
+- Test with Roblox Studio multi-client server and a published Experience. TeleportService cannot be fully validated by static source checks.
