@@ -233,8 +233,7 @@ local LootRemote = getRemote("Loot")
 
 local function createSupply(parent, name, position, color, actionText)
     local crate = part(parent, name, Vector3.new(5, 3, 4), position, color, Enum.Material.Metal)
-    player:SetAttribute("ChallengeUsedSupply",true)
-        if name == "Ammo Crate" then crate:SetAttribute("UsesRemaining",GameConfig.AmmoCrateUses or 5) end
+    if name == "Ammo Crate" then crate:SetAttribute("UsesRemaining",GameConfig.AmmoCrateUses or 5) end
     local prompt = Instance.new("ProximityPrompt")
     prompt.ActionText = actionText
     prompt.ObjectText = name
@@ -1088,7 +1087,9 @@ local function launchDrone(player)
     drone.Material=Enum.Material.Metal; drone.Color=Color3.fromRGB(65,190,145); drone.Anchored=true; drone.CanCollide=false; drone.Position=root.Position+Vector3.new(0,5,0); drone.Parent=Workspace
     local light=Instance.new("PointLight"); light.Color=drone.Color; light.Range=12; light.Brightness=1.5; light.Parent=drone
     local record={model=drone,running=true}; activeDrones[player]=record
-    local ammo=GameConfig.DroneAmmo or 20; local expires=os.clock()+(GameConfig.DroneDuration or 25)
+    local dronePerks=profiles[player].classPerks and profiles[player].classPerks.Dronemaster or {}
+    local ammo=GameConfig.DroneAmmo or 20; local expires=os.clock()+(GameConfig.DroneDuration or 25)+(dronePerks.DroneBattery and 10 or 0)
+    local droneDamage=18+(dronePerks.DroneAim and 5 or 0)
     droneStatus(player,"Defense Drone deployed: "..ammo.." shots")
     task.spawn(function()
         local lastShot=0
@@ -1110,7 +1111,7 @@ local function launchDrone(player)
                     if hit and hit.Instance:IsDescendantOf(nearest) then
                         ammo-=1
                         local creator=nearestHumanoid:FindFirstChild("creator") or Instance.new("ObjectValue"); creator.Name="creator"; creator.Value=player; creator.Parent=nearestHumanoid
-                        nearestHumanoid:TakeDamage(18); EffectsRemote:FireAllClients({kind="bullet",from=origin,to=hit.Position})
+                        nearestHumanoid:TakeDamage(droneDamage); EffectsRemote:FireAllClients({kind="bullet",from=origin,to=hit.Position})
                         if nearestHumanoid.Health>0 then EffectsRemote:FireAllClients({kind="blood",position=hit.Position}) end
                         StateRemote:FireClient(player,{droneAmmo=ammo})
                     end
@@ -1143,6 +1144,7 @@ DroneRemote.OnServerEvent:Connect(function(player,action,targetUserId)
         droneStatus(player,"Drone assigned to "..target.DisplayName)
     elseif action=="BuyAmmo" or action=="BuyHeal" or action=="BuyPerk" or action=="BuyCharge" then
         if not isNearHordeSupplyStation(player) then StateRemote:FireClient(player,{notice="Move closer to the Horde Supply Station"}); return end
+        player:SetAttribute("ChallengeUsedSupply",true)
         local supplies=player:GetAttribute("Supplies") or 0
         if action=="BuyAmmo" then
             local state=combatState[player]
@@ -1219,22 +1221,29 @@ ClassRemote.OnServerEvent:Connect(function(player, action, className)
     local state=combatState[player]; if not state then return end
     if profile.class=="Medic" then
         if humanoid.Health>=humanoid.MaxHealth then StateRemote:FireClient(player,{notice="Health is already full"}); return end
-        humanoid.Health=math.min(humanoid.MaxHealth,humanoid.Health+60); StateRemote:FireClient(player,{notice="Medic: restored 60 HP"})
+        local perks=profile.classPerks and profile.classPerks.Medic or {}
+        local heal=60+(perks.FieldCare and 15 or 0)
+        humanoid.Health=math.min(humanoid.MaxHealth,humanoid.Health+heal); StateRemote:FireClient(player,{notice="Medic: restored "..heal.." HP"})
     elseif profile.class=="Scout" then
-        humanoid.WalkSpeed=classData.WalkSpeed+9; task.delay(7,function() if humanoid.Parent and humanoid.Health>0 and profiles[player]==profile then humanoid.WalkSpeed=classData.WalkSpeed end end); StateRemote:FireClient(player,{notice="Scout sprint activated"})
+        local perks=profile.classPerks and profile.classPerks.Scout or {}
+        local speedBonus=perks.LightFeet and 1.5 or 0
+        humanoid.WalkSpeed=classData.WalkSpeed+9+speedBonus; task.delay(7,function() if humanoid.Parent and humanoid.Health>0 and profiles[player]==profile then humanoid.WalkSpeed=classData.WalkSpeed+speedBonus end end); StateRemote:FireClient(player,{notice="Scout sprint activated"})
     elseif profile.class=="Engineer" or profile.class=="Fixer" then
         local weapon=weaponData(player); state.reserve=math.min(weapon.StartingReserve*2,state.reserve+weapon.MagazineSize*3)
         if profile.class=="Fixer" then local charges=player:GetAttribute("BreachingCharges") or 0; player:SetAttribute("BreachingCharges",math.min(GameConfig.BreachingChargeMax or 3,charges+1)) end
         StateRemote:FireClient(player,{ammo=state.ammo,reserve=state.reserve,breachingCharges=player:GetAttribute("BreachingCharges"),notice=classData.Skill.." supplied"})
     elseif profile.class=="Hellraiser" or profile.class=="Exterminator" then
         local root=character:FindFirstChild("HumanoidRootPart"); if not root then return end
-        local radius=profile.class=="Hellraiser" and 32 or 26; local damage=profile.class=="Hellraiser" and 130 or 95
+        local perks=profile.classPerks and profile.classPerks[profile.class] or {}
+        local radius=(profile.class=="Hellraiser" and 32 or 26)*(perks.BlastRadius and 1.15 or 1)
+        local damage=(profile.class=="Hellraiser" and 130 or 95)*(perks.Demolition and 1.15 or 1)*(perks.Scorched and 1.08 or 1)
         for _,z in ipairs(zombiesFolder:GetChildren()) do local zr=z:FindFirstChild("HumanoidRootPart"); local zh=z:FindFirstChildOfClass("Humanoid"); if zr and zh and zh.Health>0 and (zr.Position-root.Position).Magnitude<=radius then local tag=zh:FindFirstChild("creator") or Instance.new("ObjectValue"); tag.Name="creator"; tag.Value=player; tag.Parent=zh; zh:TakeDamage(damage) end end
         StateRemote:FireClient(player,{notice=classData.Skill.." activated!"})
     elseif profile.class=="Dronemaster" then
         launchDrone(player)
     elseif profile.class=="Vanguard" then
-        local shield=Instance.new("ForceField"); shield.Visible=true; shield.Parent=character; Debris:AddItem(shield,6); StateRemote:FireClient(player,{notice="Vanguard shield active"})
+        local perks=profile.classPerks and profile.classPerks.Vanguard or {}
+        local shield=Instance.new("ForceField"); shield.Visible=true; shield.Parent=character; Debris:AddItem(shield,perks.Fortified and 8 or 6); StateRemote:FireClient(player,{notice="Vanguard shield active"})
     elseif profile.class=="Slasher" then
         humanoid.Health=math.min(humanoid.MaxHealth,humanoid.Health+35); humanoid.WalkSpeed=classData.WalkSpeed+5
         task.delay(5,function() if humanoid.Parent and humanoid.Health>0 and profiles[player]==profile then humanoid.WalkSpeed=classData.WalkSpeed end end)
@@ -1329,6 +1338,8 @@ ReloadRemote.OnServerEvent:Connect(function(player)
         local magazineScale=1+(tonumber(upgrades.Magazine) or 0)*0.12
         if attachments.Magazine then magazineScale*=ProgressionConfig.Attachments.Magazine.Magazine or 1 end
         local capacity=math.floor(weapon.MagazineSize*magazineScale)
+        local perks=profile and profile.classPerks and profile.classPerks[profile.class] or {}
+        if perks.AmmoSaver then capacity+=2 end
         local amount=math.min(state.reserve,math.max(0,capacity-state.ammo))
         state.ammo += amount
         state.reserve -= amount
