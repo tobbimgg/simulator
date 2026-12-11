@@ -8,11 +8,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Debris = game:GetService("Debris")
 local DataStoreService = game:GetService("DataStoreService")
+local TeleportService = game:GetService("TeleportService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local WeaponConfig = require(Modules:WaitForChild("WeaponConfig"))
 local ProgressionConfig = require(Modules:WaitForChild("ProgressionConfig"))
+local PlatformConfig = require(Modules:WaitForChild("PlatformConfig"))
 local Services = script.Parent:WaitForChild("Services")
 local ZombieService = require(Services:WaitForChild("ZombieService"))
 local ZombieAIService = require(Services:WaitForChild("ZombieAIService"))
@@ -47,6 +49,7 @@ local EffectsRemote = getRemote("Effects")
 local DroneRemote = getRemote("Drone")
 local LobbyRemote = getRemote("Lobby")
 local ProgressionRemote = getRemote("Progression")
+local MatchmakingRemote = getRemote("Matchmaking")
 
 local zombiesFolder = Workspace:FindFirstChild("Zombies") or Instance.new("Folder")
 zombiesFolder.Name = "Zombies"
@@ -934,6 +937,34 @@ end)
 game:BindToClose(function()
     for _, player in ipairs(Players:GetPlayers()) do saveProfile(player) end
     task.wait(2)
+end)
+
+MatchmakingRemote.OnServerEvent:Connect(function(player, action, requestedPlatform)
+    if action ~= "Create" or not allowRemote(player,"Matchmaking",3) then return end
+    local platform = PlatformConfig.Normalize(requestedPlatform)
+    local placeId = tonumber(PlatformConfig.MatchPlaceId) or 0
+    if placeId <= 0 then
+        StateRemote:FireClient(player,{notice="Combat Place ID chưa được cấu hình. Hãy tạo Place chiến đấu và điền ID trong PlatformConfig.lua."})
+        return
+    end
+    local ok, accessCode = pcall(function()
+        return TeleportService:ReserveServerAsync(placeId)
+    end)
+    if not ok or type(accessCode) ~= "string" then
+        StateRemote:FireClient(player,{notice="Không thể tạo máy chủ trận. Hãy kiểm tra Place ID và quyền truy cập."})
+        warn("Match server reservation failed: "..tostring(accessCode))
+        return
+    end
+    local options = Instance.new("TeleportOptions")
+    options.ReservedServerAccessCode = accessCode
+    options:SetTeleportData({platform=platform, mode="Horde", createdBy=player.UserId, version=1})
+    local sent, err = pcall(function()
+        TeleportService:TeleportAsync(placeId,{player},options)
+    end)
+    if not sent then
+        StateRemote:FireClient(player,{notice="Chuyển sang máy chủ trận thất bại. Vui lòng thử lại."})
+        warn("Match teleport failed: "..tostring(err))
+    end
 end)
 
 LobbyRemote.OnServerEvent:Connect(function(player, action)
