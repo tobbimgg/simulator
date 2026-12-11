@@ -58,7 +58,7 @@ zombiesFolder.Parent = Workspace
 local zombiePoolFolder = ServerStorage:FindFirstChild("ZombiePool") or Instance.new("Folder")
 zombiePoolFolder.Name = "ZombiePool"; zombiePoolFolder.Parent = ServerStorage
 local zombiePool, zombieDiedConnections = {}, {}
-local MAX_POOLED_ZOMBIES = GameConfig.MaxPooledZombies or 40
+local MAX_POOLED_ZOMBIES = GameConfig.MaxPooledZombies or 40 -- fallback; platform profile overrides this per match
 local ZOMBIE_COLLISION_GROUP = "ZombieGroup"
 pcall(function() PhysicsService:RegisterCollisionGroup(ZOMBIE_COLLISION_GROUP) end)
 pcall(function() PhysicsService:CollisionGroupSetCollidable(ZOMBIE_COLLISION_GROUP,ZOMBIE_COLLISION_GROUP,false) end)
@@ -677,6 +677,9 @@ local function sendState()
 end
 
 local function makeZombie(position, wave, zombieType)
+    local _, platformProfile = PlatformConfig.Get(Workspace:GetAttribute("MatchPlatform"))
+    local activeCap = platformProfile.MaxAliveZombies or GameConfig.MaxAliveZombies or 28
+    if aliveZombies >= activeCap then return nil end
     -- Final server-side guard: no zombie creation is allowed inside the defense zone.
     position=getOutsideSpawnPosition(position)
     zombieType = zombieType or "Walker"
@@ -811,17 +814,23 @@ local function makeZombie(position, wave, zombieType)
             model.Parent=nil
             for _,piece in ipairs({root,torso,head}) do piece.Anchored=true; piece.Transparency=1 end
             local bucket=zombiePool[zombieType] or {}; zombiePool[zombieType]=bucket
-            if #bucket<MAX_POOLED_ZOMBIES then model.Parent=zombiePoolFolder; table.insert(bucket,model) else model:Destroy() end
+            local _, poolProfile = PlatformConfig.Get(Workspace:GetAttribute("MatchPlatform"))
+            local poolLimit = poolProfile.MaxPooledZombies or MAX_POOLED_ZOMBIES
+            if #bucket<poolLimit then model.Parent=zombiePoolFolder; table.insert(bucket,model) else model:Destroy() end
         end)
     end)
 
+    local runtimeConfig = table.clone(GameConfig)
+    runtimeConfig.ZombieThinkInterval = platformProfile.ZombieThinkInterval or GameConfig.ZombieThinkInterval
+    runtimeConfig.PathRecomputeInterval = platformProfile.PathRecomputeInterval or 5
+    runtimeConfig.MaxConcurrentPathComputes = platformProfile.MaxConcurrentPathComputes or 4
     ZombieAIService.Start(
         model,
         humanoid,
         root,
         zombieType,
         variant,
-        GameConfig,
+        runtimeConfig,
         botsFolder,
         function()
             return GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
@@ -964,6 +973,8 @@ local function spawnWave(wave)
     local _, platformProfile = PlatformConfig.Get(Workspace:GetAttribute("MatchPlatform"))
     local waveConfig = table.clone(GameConfig)
     waveConfig.MaxZombiesPerWave = platformProfile.MaxZombiesPerWave or GameConfig.MaxZombiesPerWave
+    waveConfig.BaseZombiesPerWave = platformProfile.BaseZombiesPerWave or GameConfig.BaseZombiesPerWave
+    waveConfig.ZombiesPerWaveIncrease = platformProfile.ZombiesPerWaveIncrease or GameConfig.ZombiesPerWaveIncrease
     local count = WaveService.GetZombieCount(waveConfig, wave, difficultyData)
     local activePlayers = {}
     for _, player in ipairs(Players:GetPlayers()) do if player:GetAttribute("InLobby") ~= true then table.insert(activePlayers, player) end end
@@ -1060,7 +1071,7 @@ local function spawnWave(wave)
             zombieType = "Bomber"
         end
         makeZombie(spawnPosition, wave, zombieType)
-        task.wait(GameConfig.ZombieSpawnInterval or 0.45)
+        task.wait(platformProfile.ZombieSpawnInterval or GameConfig.ZombieSpawnInterval or 0.45)
     end
     if WaveService.IsBossWave(wave, GameConfig.BossWaveInterval) then
         local bossPosition = chooseSpawnPosition(GameConfig.PlayerSpawn,Vector2.new(1,0))
