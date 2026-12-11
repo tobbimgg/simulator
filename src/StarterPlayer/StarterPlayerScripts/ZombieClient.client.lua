@@ -67,8 +67,8 @@ Players.PlayerRemoving:Connect(function() task.defer(updateBotAvailability) end)
 updateBotAvailability()
 
 local settingsToggle=button(gui,"SettingsToggle","SETTINGS",UDim2.fromOffset(96,42),UDim2.new(1,-108,0,12),Color3.fromRGB(75,85,95))
-local settingsPanel=Instance.new("Frame"); settingsPanel.Name="PerformanceSettings"; settingsPanel.Size=UDim2.fromOffset(300,300)
-settingsPanel.Position=UDim2.new(0.5,-150,0.5,-150); settingsPanel.BackgroundColor3=Color3.fromRGB(22,27,31)
+local settingsPanel=Instance.new("Frame"); settingsPanel.Name="PerformanceSettings"; settingsPanel.Size=UDim2.fromOffset(320,340)
+settingsPanel.Position=UDim2.new(0.5,-160,0.5,-170); settingsPanel.BackgroundColor3=Color3.fromRGB(22,27,31)
 settingsPanel.Visible=false; settingsPanel.Parent=gui; rounded(settingsPanel,16)
 local settingsTitle=Instance.new("TextLabel"); settingsTitle.Size=UDim2.new(1,-20,0,34); settingsTitle.Position=UDim2.fromOffset(10,8)
 settingsTitle.BackgroundTransparency=1; settingsTitle.Text="GRAPHICS & PERFORMANCE"; settingsTitle.TextColor3=Color3.new(1,1,1)
@@ -76,45 +76,55 @@ settingsTitle.Font=Enum.Font.GothamBlack; settingsTitle.TextScaled=true; setting
 local qualityLabel=Instance.new("TextLabel"); qualityLabel.Size=UDim2.new(1,-20,0,24); qualityLabel.Position=UDim2.fromOffset(10,45)
 qualityLabel.BackgroundTransparency=1; qualityLabel.Text="QUALITY: MEDIUM (DEFAULT)"; qualityLabel.TextColor3=Color3.new(1,1,1)
 qualityLabel.Font=Enum.Font.GothamBold; qualityLabel.TextScaled=true; qualityLabel.Parent=settingsPanel
-local lowQuality=button(settingsPanel,"LowQuality","LOW",UDim2.new(0.29,0,0,36),UDim2.fromOffset(10,74),Color3.fromRGB(65,90,65))
-local mediumQuality=button(settingsPanel,"MediumQuality","MEDIUM",UDim2.new(0.34,0,0,36),UDim2.fromOffset(99,74),Color3.fromRGB(65,85,115))
-local highQuality=button(settingsPanel,"HighQuality","HIGH",UDim2.new(0.29,0,0,36),UDim2.fromOffset(203,74),Color3.fromRGB(120,85,55))
-local bulletToggle=button(settingsPanel,"BulletEffects","BULLET FX: OFF",UDim2.new(1,-20,0,34),UDim2.fromOffset(10,120),Color3.fromRGB(55,70,80))
-local bloodToggle=button(settingsPanel,"BloodEffects","BLOOD FX: OFF",UDim2.new(1,-20,0,34),UDim2.fromOffset(10,161),Color3.fromRGB(80,55,55))
-local shadowToggle=button(settingsPanel,"Shadows","SHADOWS: OFF",UDim2.new(1,-20,0,34),UDim2.fromOffset(10,202),Color3.fromRGB(65,70,80))
-local closeSettings=button(settingsPanel,"CloseSettings","CLOSE",UDim2.new(1,-20,0,30),UDim2.fromOffset(10,258),Color3.fromRGB(95,55,55))
+local superLowQuality=button(settingsPanel,"SuperLowQuality","SUPER LOW",UDim2.new(0.31,0,0,36),UDim2.fromOffset(8,74),Color3.fromRGB(125,65,45))
+local lowQuality=button(settingsPanel,"LowQuality","LOW",UDim2.new(0.20,0,0,36),UDim2.fromOffset(108,74),Color3.fromRGB(65,90,65))
+local mediumQuality=button(settingsPanel,"MediumQuality","MEDIUM",UDim2.new(0.23,0,0,36),UDim2.fromOffset(174,74),Color3.fromRGB(65,85,115))
+local highQuality=button(settingsPanel,"HighQuality","HIGH",UDim2.new(0.20,0,0,36),UDim2.fromOffset(249,74),Color3.fromRGB(120,85,55))
+local bulletToggle=button(settingsPanel,"BulletEffects","BULLET FX: OFF",UDim2.new(1,-20,0,32),UDim2.fromOffset(10,118),Color3.fromRGB(55,70,80))
+local bloodToggle=button(settingsPanel,"BloodEffects","BLOOD FX: OFF",UDim2.new(1,-20,0,32),UDim2.fromOffset(10,156),Color3.fromRGB(80,55,55))
+local shadowToggle=button(settingsPanel,"Shadows","SHADOWS: OFF",UDim2.new(1,-20,0,32),UDim2.fromOffset(10,194),Color3.fromRGB(65,70,80))
+local closeSettings=button(settingsPanel,"CloseSettings","CLOSE",UDim2.new(1,-20,0,30),UDim2.fromOffset(10,300),Color3.fromRGB(95,55,55))
 local graphics={quality="Medium",bullet=false,blood=false,shadows=false}
+local bandageLabel=label("Bandages","BANDAGES: 6",130,UDim2.fromOffset(12,86))
 local function applyVisualObject(object)
     local low=graphics.quality=="Low"
     local high=graphics.quality=="High"
+    local superLow=graphics.quality=="SuperLow"
     if object:IsA("ParticleEmitter") or object:IsA("Trail") or object:IsA("Beam") or object:IsA("Smoke") or object:IsA("Fire") or object:IsA("Sparkles") then
-        object.Enabled = high or (not low and graphics.bullet)
-        if object.Name:lower():find("blood") then object.Enabled = graphics.blood and not low end
+        object.Enabled = not superLow and (high or (not low and graphics.bullet))
+        if object.Name:lower():find("blood") then object.Enabled = not superLow and graphics.blood and not low end
     elseif object:IsA("PointLight") or object:IsA("SpotLight") or object:IsA("SurfaceLight") then
-        object.Enabled = high
+        object.Enabled = not superLow and high
+    elseif superLow and (object:IsA("BloomEffect") or object:IsA("BlurEffect") or object:IsA("ColorCorrectionEffect") or object:IsA("DepthOfFieldEffect") or object:IsA("SunRaysEffect")) then
+        object.Enabled = false
+    elseif superLow and (object:IsA("Decal") or object:IsA("Texture")) then
+        object.Transparency = 1
+    elseif superLow and object:IsA("BasePart") then
+        object.CastShadow = false
     end
 end
 local function applyGraphics()
     local low=graphics.quality=="Low"
     local high=graphics.quality=="High"
     local lighting=game:GetService("Lighting")
-    lighting.GlobalShadows=graphics.shadows and not low
+    local superLow=graphics.quality=="SuperLow"
+    lighting.GlobalShadows=graphics.shadows and not low and not superLow
     for _,object in ipairs(workspace:GetDescendants()) do applyVisualObject(object) end
     for _,object in ipairs(lighting:GetDescendants()) do applyVisualObject(object) end
-    qualityLabel.Text="QUALITY: "..string.upper(graphics.quality) .. (graphics.quality=="Medium" and " (DEFAULT)" or "")
+    qualityLabel.Text="QUALITY: "..(graphics.quality=="SuperLow" and "SUPER LOW" or string.upper(graphics.quality)) .. (graphics.quality=="Medium" and " (DEFAULT)" or "")
     bulletToggle.Text="BULLET FX: "..(graphics.bullet and "ON" or "OFF")
     bloodToggle.Text="BLOOD FX: "..(graphics.blood and "ON" or "OFF")
     shadowToggle.Text="SHADOWS: "..(graphics.shadows and "ON" or "OFF")
 end
 local function setQuality(name)
     graphics.quality=name
-    if name=="Low" then graphics.bullet=false; graphics.blood=false; graphics.shadows=false
-    elseif name=="Medium" then graphics.bullet=false; graphics.blood=false; graphics.shadows=false
+    if name=="SuperLow" or name=="Low" or name=="Medium" then graphics.bullet=false; graphics.blood=false; graphics.shadows=false
     else graphics.bullet=true; graphics.blood=true; graphics.shadows=true end
     applyGraphics()
 end
 settingsToggle.Activated:Connect(function() settingsPanel.Visible=not settingsPanel.Visible end)
 closeSettings.Activated:Connect(function() settingsPanel.Visible=false end)
+superLowQuality.Activated:Connect(function() setQuality("SuperLow") end)
 lowQuality.Activated:Connect(function() setQuality("Low") end)
 mediumQuality.Activated:Connect(function() setQuality("Medium") end)
 highQuality.Activated:Connect(function() setQuality("High") end)
@@ -235,6 +245,7 @@ UserInputService.InputBegan:Connect(function(input,processed)
     elseif input.KeyCode==Enum.KeyCode.O then botPanel.Visible=not botPanel.Visible end
 end)
 StateRemote.OnClientEvent:Connect(function(data)
+    if data.bandages~=nil then bandageLabel.Text="BANDAGES: "..tostring(data.bandages) end
     if data.wave then wave.Text="WAVE "..tostring(data.wave) end
     if data.botCount~=nil then botStatus.Text="YOUR TEAM: "..tostring(data.botCount+1).."/6" end
     if data.difficulty then difficultyToggle.Text=string.upper(data.difficulty) end
