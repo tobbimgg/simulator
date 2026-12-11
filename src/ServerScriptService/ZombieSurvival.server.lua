@@ -739,6 +739,7 @@ local function spawnBots(owner, count)
 end
 
 BotRemote.OnServerEvent:Connect(function(player, requestedCount)
+    if not allowRemote(player,"Bots",0.5) then return end
     if not BotService.CanConfigure(#Players:GetPlayers(), currentWave) then
         StateRemote:FireClient(player,{notice="Bots are only available when you play solo"})
         return
@@ -934,6 +935,7 @@ game:BindToClose(function()
 end)
 
 LobbyRemote.OnServerEvent:Connect(function(player, action)
+    if not allowRemote(player,"Lobby",0.25) then return end
     if action == "Enter" then
         if not matchActive then
             matchActive = true
@@ -956,13 +958,14 @@ LobbyRemote.OnServerEvent:Connect(function(player, action)
 end)
 
 ShopRemote.OnServerEvent:Connect(function(player, action, itemName)
+    if not allowRemote(player,"Shop",0.18) then return end
     local profile, state = profiles[player], combatState[player]
     local stats = player:FindFirstChild("leaderstats")
     if not profile or not state or not stats then return end
     if action == "Get" then profilePayload(player, "") return end
 
     if action == "Buy" or action == "Equip" then
-        if type(itemName) ~= "string" or not WeaponConfig[itemName] then return end
+        if type(itemName) ~= "string" or #itemName>40 or not WeaponConfig[itemName] then return end
         local item = WeaponConfig[itemName]
         if profile.unlocked[itemName] then
             if action == "Equip" then
@@ -1011,6 +1014,7 @@ local function getWeaponLevelForClass(p,className)
     return progressionLevel(((p.classXP or {})[className]) or 0)
 end
 ProgressionRemote.OnServerEvent:Connect(function(player,action,a,b)
+    if not allowRemote(player,"Progression",0.18) then return end
     local p=profiles[player]; local stats=player:FindFirstChild("leaderstats")
     if not p or not stats or type(action)~="string" then return end
     if action=="Get" then sendProgression(player); return end
@@ -1077,6 +1081,7 @@ ProgressionRemote.OnServerEvent:Connect(function(player,action,a,b)
 end)
 
 DifficultyRemote.OnServerEvent:Connect(function(player, selectedDifficulty)
+    if not allowRemote(player,"Difficulty",0.5) then return end
     if not ClassService.CanChangeDifficulty(currentWave) or type(selectedDifficulty) ~= "string" or not GameConfig.Difficulties[selectedDifficulty] then return end
     difficultyVotes[player] = selectedDifficulty
     local counts = {}
@@ -1218,6 +1223,7 @@ DroneRemote.OnServerEvent:Connect(function(player,action,targetUserId)
     end
 end)
 ClassRemote.OnServerEvent:Connect(function(player, action, className)
+    if not allowRemote(player,"Class",0.15) then return end
     local profile = profiles[player]
     if not profile then return end
     if action == "Select" then
@@ -1281,6 +1287,7 @@ ClassRemote.OnServerEvent:Connect(function(player, action, className)
 end)
 
 FireRemote.OnServerEvent:Connect(function(player, direction)
+    if not allowRemote(player,"Fire",0.035) then return end
     local state = combatState[player]
     if not state or typeof(direction) ~= "Vector3" or direction.Magnitude < 0.5 or direction.Magnitude > 1.5 then return end
     if state.reloading then return end
@@ -1339,6 +1346,7 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
 end)
 
 ReloadRemote.OnServerEvent:Connect(function(player)
+    if not allowRemote(player,"Reload",0.25) then return end
     local state = combatState[player]
     local weapon = weaponData(player)
     if not state or state.reloading or state.reserve <= 0 then return end
