@@ -1,0 +1,24 @@
+{
+  "name": "ZombieSurvival",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Modules": {
+        "$path": "src/ReplicatedStorage/Modules"
+      }
+    },
+    "ServerScriptService": {
+      "ZombieSurvival": {
+        "$path": "src/ServerScriptService/ZombieSurvival.server.lua"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "ZombieClient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/ZombieClient.client.lua"
+        }
+      }
+    }
+  },
+  "servePlaceIds": []
+}
