@@ -12,6 +12,9 @@ player.CameraMinZoomDistance, player.CameraMaxZoomDistance = 8, 16
 
 local gui = Instance.new("ScreenGui")
 gui.Name, gui.ResetOnSpawn, gui.Parent = "ZombieHUD", false, player:WaitForChild("PlayerGui")
+gui.IgnoreGuiInset = false
+gui.DisplayOrder = 20
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 local function rounded(obj, radius)
     local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, radius or 12); c.Parent = obj
 end
@@ -38,14 +41,16 @@ local shopToggle=button(gui,"ShopToggle","SHOP",UDim2.fromOffset(86,42),UDim2.ne
 local classToggle=button(gui,"ClassToggle","CLASS",UDim2.fromOffset(86,42),UDim2.new(0,108,1,-58),Color3.fromRGB(65,95,135))
 local skillButton=button(gui,"ClassSkill","SKILL",UDim2.fromOffset(82,72),UDim2.new(1,-112,1,-155),Color3.fromRGB(105,75,150))
 local droneToggle=button(gui,"DroneControl","DRONE",UDim2.fromOffset(82,42),UDim2.new(0,12,1,-108),Color3.fromRGB(45,135,105))
-local dronePanel=Instance.new("Frame"); dronePanel.Name="DronePanel"; dronePanel.Size=UDim2.fromOffset(300,300); dronePanel.Position=UDim2.new(0.5,-150,0.5,-150); dronePanel.BackgroundColor3=Color3.fromRGB(22,30,31); dronePanel.Visible=false; dronePanel.Parent=gui; rounded(dronePanel,14)
-local droneTitle=Instance.new("TextLabel"); droneTitle.Size=UDim2.new(1,-20,0,30); droneTitle.Position=UDim2.fromOffset(10,4); droneTitle.BackgroundTransparency=1; droneTitle.Text="DRONEMASTER CONTROL"; droneTitle.TextColor3=Color3.new(1,1,1); droneTitle.Font=Enum.Font.GothamBlack; droneTitle.TextScaled=true; droneTitle.Parent=dronePanel
+local dronePanel=Instance.new("Frame"); dronePanel.Name="DronePanel"; dronePanel.Size=UDim2.fromOffset(320,390); dronePanel.Position=UDim2.new(0.5,-150,0.5,-150); dronePanel.BackgroundColor3=Color3.fromRGB(22,30,31); dronePanel.Visible=false; dronePanel.Parent=gui; rounded(dronePanel,14)
+local droneTitle=Instance.new("TextLabel"); droneTitle.Size=UDim2.new(1,-20,0,30); droneTitle.Position=UDim2.fromOffset(10,4); droneTitle.BackgroundTransparency=1; droneTitle.Text="HORDE SUPPLY STATION"; droneTitle.TextColor3=Color3.new(1,1,1); droneTitle.Font=Enum.Font.GothamBlack; droneTitle.TextScaled=true; droneTitle.Parent=dronePanel
 local droneInfo=Instance.new("TextLabel"); droneInfo.Size=UDim2.new(1,-20,0,26); droneInfo.Position=UDim2.fromOffset(10,36); droneInfo.BackgroundTransparency=1; droneInfo.TextColor3=Color3.new(1,1,1); droneInfo.Text="Charges: 2 | Ammo: 20"; droneInfo.Font=Enum.Font.GothamBold; droneInfo.TextScaled=true; droneInfo.Parent=dronePanel
 local droneDeploy=button(dronePanel,"DroneDeploy","DEPLOY DRONE",UDim2.new(1,-20,0,36),UDim2.fromOffset(10,66),Color3.fromRGB(45,135,105))
 local dronePerk=button(dronePanel,"DronePerk","AUTO-RECHARGE (40 SUPPLIES)",UDim2.new(1,-20,0,36),UDim2.fromOffset(10,106),Color3.fromRGB(95,85,145))
 local droneBuy=button(dronePanel,"DroneBuy","BUY CHARGE (10 SUPPLIES)",UDim2.new(1,-20,0,36),UDim2.fromOffset(10,146),Color3.fromRGB(65,105,85))
-local droneTargetTitle=Instance.new("TextLabel"); droneTargetTitle.Size=UDim2.new(1,-20,0,22); droneTargetTitle.Position=UDim2.fromOffset(10,186); droneTargetTitle.BackgroundTransparency=1; droneTargetTitle.Text="ASSIGN TO TEAMMATE"; droneTargetTitle.TextColor3=Color3.new(1,1,1); droneTargetTitle.Font=Enum.Font.GothamBold; droneTargetTitle.TextScaled=true; droneTargetTitle.Parent=dronePanel
-local droneTargetList=Instance.new("ScrollingFrame"); droneTargetList.Size=UDim2.new(1,-20,0,42); droneTargetList.Position=UDim2.fromOffset(10,210); droneTargetList.BackgroundTransparency=1; droneTargetList.BorderSizePixel=0; droneTargetList.ScrollBarThickness=4; droneTargetList.Parent=dronePanel
+local supplyAmmo=button(dronePanel,"SupplyAmmo","RESTOCK AMMO (5 SUPPLIES)",UDim2.new(1,-20,0,30),UDim2.fromOffset(10,178),Color3.fromRGB(65,100,125))
+local supplyHeal=button(dronePanel,"SupplyHeal","MEDICAL KIT +50 HP (10)",UDim2.new(1,-20,0,30),UDim2.fromOffset(10,214),Color3.fromRGB(105,75,75))
+local droneTargetTitle=Instance.new("TextLabel"); droneTargetTitle.Size=UDim2.new(1,-20,0,22); droneTargetTitle.Position=UDim2.fromOffset(10,270); droneTargetTitle.BackgroundTransparency=1; droneTargetTitle.Text="ASSIGN TO TEAMMATE"; droneTargetTitle.TextColor3=Color3.new(1,1,1); droneTargetTitle.Font=Enum.Font.GothamBold; droneTargetTitle.TextScaled=true; droneTargetTitle.Parent=dronePanel
+local droneTargetList=Instance.new("ScrollingFrame"); droneTargetList.Size=UDim2.new(1,-20,0,42); droneTargetList.Position=UDim2.fromOffset(10,292); droneTargetList.BackgroundTransparency=1; droneTargetList.BorderSizePixel=0; droneTargetList.ScrollBarThickness=4; droneTargetList.Parent=dronePanel
 local droneTargetLayout=Instance.new("UIListLayout"); droneTargetLayout.FillDirection=Enum.FillDirection.Horizontal; droneTargetLayout.Padding=UDim.new(0,5); droneTargetLayout.Parent=droneTargetList
 local droneClose=button(dronePanel,"DroneClose","CLOSE",UDim2.new(1,-20,0,26),UDim2.fromOffset(10,256),Color3.fromRGB(95,55,55))
 local function refreshDroneTargets()
@@ -60,6 +65,8 @@ droneToggle.Activated:Connect(function() dronePanel.Visible=not dronePanel.Visib
 droneDeploy.Activated:Connect(function() DroneRemote:FireServer("Activate") end)
 dronePerk.Activated:Connect(function() DroneRemote:FireServer("BuyPerk") end)
 droneBuy.Activated:Connect(function() DroneRemote:FireServer("BuyCharge") end)
+supplyAmmo.Activated:Connect(function() DroneRemote:FireServer("BuyAmmo") end)
+supplyHeal.Activated:Connect(function() DroneRemote:FireServer("BuyHeal") end)
 droneClose.Activated:Connect(function() dronePanel.Visible=false end)
 local difficultyToggle=button(gui,"DifficultyToggle","MODE",UDim2.fromOffset(82,42),UDim2.new(0,204,1,-58),Color3.fromRGB(115,75,45))
 local botToggle=button(gui,"BotToggle","BOTS",UDim2.fromOffset(82,42),UDim2.new(0,300,1,-58),Color3.fromRGB(75,105,75))
@@ -267,11 +274,12 @@ end)
 StateRemote.OnClientEvent:Connect(function(data)
     if data.bandages~=nil then bandageLabel.Text="BANDAGES: "..tostring(data.bandages) end
     if data.droneCharges~=nil then droneInfo.Text="Charges: "..tostring(data.droneCharges).." | Ammo: "..tostring(data.droneAmmo or 20) end
+    if data.supplies~=nil then droneInfo.Text="Supplies: "..tostring(data.supplies).." | Charges: "..tostring(data.droneCharges or 0) end
     if data.droneAmmo~=nil then droneInfo.Text="Charges: "..tostring(player:GetAttribute("DroneCharges") or 0).." | Ammo: "..tostring(data.droneAmmo) end
     if data.supplies~=nil then dronePerk.Text="AUTO-RECHARGE ("..tostring(data.supplies).." SUPPLIES)" end
     if data.dronePerk then dronePerk.Text="AUTO-RECHARGE UNLOCKED" end
     if data.droneTarget~=nil then local target=Players:GetPlayerByUserId(data.droneTarget); if target then droneTargetTitle.Text="DRONE GUARDING: "..target.DisplayName end end
-    if data.openHordeShop then dronePanel.Visible=true; refreshDroneTargets() end
+    if data.openHordeShop then dronePanel.Visible=true; refreshDroneTargets(); local isDrone=data.droneClass==true; droneDeploy.Visible=isDrone; dronePerk.Visible=isDrone; droneBuy.Visible=isDrone; droneTargetTitle.Visible=isDrone; droneTargetList.Visible=isDrone; droneTitle.Text="HORDE SUPPLY STATION" end
     if data.breachingCharges~=nil then hint.Text="BREACHING CHARGES: "..tostring(data.breachingCharges) end
     if data.wave then wave.Text="WAVE "..tostring(data.wave) end
     if data.botCount~=nil then botStatus.Text="YOUR TEAM: "..tostring(data.botCount+1).."/6" end
@@ -291,7 +299,8 @@ ShopRemote.OnClientEvent:Connect(function(data)
     profile=data; coins.Text="COINS: "..tostring(data.coins or 0); kills.Text="KILLS: "..tostring(data.kills or 0); refresh()
     skillButton.Text=string.upper(tostring(data.class or "Assault")).." SKILL"
     droneToggle.Visible=(data.class=="Dronemaster")
-    if data.class~="Dronemaster" then dronePanel.Visible=false end
+    local isDrone=(data.class=="Dronemaster")
+    droneDeploy.Visible=isDrone; dronePerk.Visible=isDrone; droneBuy.Visible=isDrone; droneTargetTitle.Visible=isDrone; droneTargetList.Visible=isDrone
     if data.message and data.message~="" then hint.Text=data.message; task.delay(2,function() if hint.Parent then hint.Text="" end end) end
 end)
 request("Get")
