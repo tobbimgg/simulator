@@ -36,6 +36,7 @@ zombiesFolder.Parent = Workspace
 
 local combatState, profiles = {}, {}
 local currentWave, aliveZombies = 0, 0
+local missions = {}
 
 local function weaponData(player)
     local state = combatState[player]
@@ -234,11 +235,12 @@ local function makeZombie(position, wave, zombieType)
     zombieType = zombieType or "Walker"
     local variant = GameConfig.ZombieTypes[zombieType] or GameConfig.ZombieTypes.Walker
     local model = Instance.new("Model")
-    model.Name = zombieType
+    local isBoss = zombieType == "Boss"
+    model.Name = isBoss and "Mutated Brute Boss" or zombieType
 
     local root = Instance.new("Part")
     root.Name = "HumanoidRootPart"
-    root.Size = Vector3.new(2, 2, 1)
+    root.Size = isBoss and Vector3.new(3.5, 3.5, 2) or Vector3.new(2, 2, 1)
     root.Position = Vector3.new(position.X, 1, position.Z)
     root.Transparency = 1
     root.CanCollide = false
@@ -246,7 +248,7 @@ local function makeZombie(position, wave, zombieType)
 
     local torso = Instance.new("Part")
     torso.Name = "Torso"
-    torso.Size = Vector3.new(2, 2, 1)
+    torso.Size = isBoss and Vector3.new(4, 4.5, 2) or Vector3.new(2, 2, 1)
     torso.Position = root.Position
     torso.Color = variant.Color
     torso.Material = Enum.Material.SmoothPlastic
@@ -255,8 +257,8 @@ local function makeZombie(position, wave, zombieType)
     local head = Instance.new("Part")
     head.Name = "Head"
     head.Shape = Enum.PartType.Ball
-    head.Size = Vector3.new(1.25, 1.25, 1.25)
-    head.Position = root.Position + Vector3.new(0, 1.6, 0)
+    head.Size = isBoss and Vector3.new(2.2, 2.2, 2.2) or Vector3.new(1.25, 1.25, 1.25)
+    head.Position = root.Position + Vector3.new(0, isBoss and 3.1 or 1.6, 0)
     head.Color = variant.HeadColor
     head.Parent = model
 
@@ -269,15 +271,17 @@ local function makeZombie(position, wave, zombieType)
     weld(root, head)
 
     local humanoid = Instance.new("Humanoid")
-    humanoid.MaxHealth = (GameConfig.ZombieHealth + (wave - 1) * GameConfig.ZombieHealthPerWave) * variant.HealthMultiplier
+    humanoid.MaxHealth = (GameConfig.ZombieHealth + (wave - 1) * GameConfig.ZombieHealthPerWave) * variant.HealthMultiplier * (isBoss and GameConfig.BossHealthMultiplier or 1)
     humanoid.Health = humanoid.MaxHealth
     humanoid.WalkSpeed = variant.WalkSpeed
+    if isBoss then humanoid.DisplayName = "MUTATED BRUTE" end
     humanoid.DisplayName = zombieType
     humanoid.Parent = model
 
     model.PrimaryPart = root
     model:SetAttribute("IsZombie", true)
     model:SetAttribute("ZombieType", zombieType)
+    model:SetAttribute("IsBoss", isBoss)
     model.Parent = zombiesFolder
     root:SetNetworkOwner(nil)
     aliveZombies += 1
@@ -293,7 +297,22 @@ local function makeZombie(position, wave, zombieType)
             local stats = tag.Value:FindFirstChild("leaderstats")
             if stats then
                 stats.Kills.Value += 1
-                stats.Coins.Value += 10
+                stats.Coins.Value += isBoss and GameConfig.BossReward or 10
+            end
+        end
+        local killer = tag and tag.Value
+        if killer and killer:IsA("Player") and missions[killer] then
+            local mission = missions[killer]
+            if mission.type == "KillZombies" and not mission.completed then
+                mission.progress = math.min(mission.target, mission.progress + 1)
+                if mission.progress >= mission.target then
+                    mission.completed = true
+                    local stats = killer:FindFirstChild("leaderstats")
+                    if stats then stats.Coins.Value += GameConfig.MissionReward end
+                    StateRemote:FireClient(killer, {mission={type=mission.type, progress=mission.progress, target=mission.target, completed=true, reward=GameConfig.MissionReward}})
+                else
+                    StateRemote:FireClient(killer, {mission={type=mission.type, progress=mission.progress, target=mission.target, completed=false}})
+                end
             end
         end
         sendState()
@@ -382,6 +401,11 @@ local function spawnWave(wave)
         makeZombie(spawnPosition, wave, zombieType)
         task.wait(0.35)
     end
+    if wave % GameConfig.BossWaveInterval == 0 then
+        local bossPosition = GameConfig.PlayerSpawn + Vector3.new(GameConfig.ZombieSpawnRadius + 25, 0, 0)
+        makeZombie(bossPosition, wave, "Boss")
+        StateRemote:FireAllClients({notice="BOSS WAVE! MUTATED BRUTE INCOMING"})
+    end
 end
 
 local function setupPlayer(player)
@@ -412,6 +436,7 @@ local function setupPlayer(player)
     end
     if not player.Parent then return end
     profiles[player] = profile
+    missions[player] = {type="KillZombies", progress=0, target=GameConfig.MissionKillTarget, completed=false}
     local selected = WeaponConfig[profile.equipped]
     combatState[player] = {weapon=profile.equipped, ammo=selected.MagazineSize,
         reserve=selected.StartingReserve, lastShot=0, reloading=false}
@@ -420,6 +445,7 @@ local function setupPlayer(player)
         if humanoid then humanoid.WalkSpeed = 16 end
     end)
     profilePayload(player, "Welcome back")
+    StateRemote:FireClient(player, {mission={type="KillZombies", progress=0, target=GameConfig.MissionKillTarget, completed=false}})
 end
 
 Players.PlayerAdded:Connect(setupPlayer)
@@ -428,6 +454,7 @@ Players.PlayerRemoving:Connect(function(player)
     saveProfile(player)
     combatState[player] = nil
     profiles[player] = nil
+    missions[player] = nil
     supplyCooldowns[player] = nil
 end)
 
