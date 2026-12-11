@@ -21,6 +21,13 @@ Use only these four current scripts; do not also add older experimental V1 scrip
 - Solo bots each carry 6 bandages and can automatically rescue their owner when nearby and at critical health.
 - SETTINGS now includes SUPER LOW. It disables most game-created visual effects, lighting, post-processing, shadows and surface textures client-side. It cannot force Roblox's global device graphics quality slider, so users should also lower Roblox graphics in the in-game menu if needed.
 
+## V11 classes and loot
+- CLASS opens a scrollable list of 12 roles. Choose before Wave 1; class selection locks when the first wave starts.
+- SKILL activates the selected class ability; abilities have server-side cooldowns.
+- Search Tier 1 / Tier 2 / Tier 3 / Heavy weapon caches. Each cache randomly selects and equips one weapon from its tier pool.
+- Search Specialist Remains to collect Breaching Charges. Hold E or tap the prompt at the reinforced secret armory door to spend one charge and open it.
+- Ammo crates have 5 shared uses total; the prompt disables when empty.
+
 ## Controls and shop
 - Mobile: BẮN, NẠP and SHOP buttons.
 - Desktop: left mouse to shoot, R to reload, B to open shop.
