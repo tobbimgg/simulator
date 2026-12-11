@@ -531,13 +531,13 @@ local function makeZombie(position, wave, zombieType)
     local torso = model:FindFirstChild("Torso")
     if not torso then torso=Instance.new("Part"); torso.Name="Torso"; torso.Parent=model end
     torso.Size=isBoss and Vector3.new(4,4.5,2) or Vector3.new(2,2,1); torso.Position=root.Position
-    torso.Color=variant.Color; torso.Material=Enum.Material.SmoothPlastic; torso.Anchored=false
-    torso.CanCollide=false; torso.CanTouch=false; torso.CanQuery=false; torso.CollisionGroup=ZOMBIE_COLLISION_GROUP
+    torso.Color=variant.Color; torso.Material=Enum.Material.SmoothPlastic; torso.Anchored=false; torso.Transparency=0
+    torso.CanCollide=false; torso.CanTouch=false; torso.CanQuery=true; torso.CollisionGroup=ZOMBIE_COLLISION_GROUP
 
     local head = model:FindFirstChild("Head")
     if not head then head=Instance.new("Part"); head.Name="Head"; head.Shape=Enum.PartType.Ball; head.Parent=model end
     head.Size=isBoss and Vector3.new(2.2,2.2,2.2) or Vector3.new(1.25,1.25,1.25)
-    head.Position=root.Position+Vector3.new(0,isBoss and 3.1 or 1.6,0); head.Color=variant.HeadColor; head.Anchored=false
+    head.Position=root.Position+Vector3.new(0,isBoss and 3.1 or 1.6,0); head.Color=variant.HeadColor; head.Anchored=false; head.Transparency=0
     head.CanCollide=false; head.CanTouch=false; head.CanQuery=true; head.CollisionGroup=ZOMBIE_COLLISION_GROUP
 
     local function weld(a, b)
