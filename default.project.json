@@ -19,6 +19,9 @@
       "StarterPlayerScripts": {
         "ZombieClient": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/ZombieClient.client.lua"
+        },
+        "LobbyMenu": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/LobbyMenu.client.lua"
         }
       }
     }
