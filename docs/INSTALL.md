@@ -1,4 +1,4 @@
-# Zombie Survival - V3 setup
+# Zombie Survival - V4 setup
 
 Roblox Studio has no official Android app. Android can edit this repository, but importing, testing and publishing require Roblox Studio on Windows/macOS or a remote computer. Avoid unofficial Studio APKs.
 
@@ -20,6 +20,7 @@ Use only these four current scripts; do not also add older experimental V1 scrip
 - Desktop: left mouse to shoot, R to reload, B to open shop.
 - Shotgun costs 350 Coins; SMG costs 500 Coins.
 - V3: Runner is fast, Tank is durable and hits hard, Exploder detonates near survivors and deals area damage.
+- V4: explore the hospital for first aid and the military outpost for ammunition. Approach a crate and press its ProximityPrompt (E on desktop; tap prompt on mobile). Supplies have a per-player 20-second cooldown.
 - Damage upgrades cost 100, 200, 300, 400 and 500 Coins for levels 1-5.
 - Earn 10 Coins per zombie kill.
 - Owned weapons, equipped weapon, Coins, Kills and damage level are saved.
