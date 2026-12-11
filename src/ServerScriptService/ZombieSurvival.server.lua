@@ -997,7 +997,7 @@ local function spawnWave(wave)
         task.wait(GameConfig.ZombieSpawnInterval or 0.45)
     end
     if WaveService.IsBossWave(wave, GameConfig.BossWaveInterval) then
-        local bossPosition = GameConfig.PlayerSpawn + Vector3.new(GameConfig.ZombieSpawnRadius + 25, 0, 0)
+        local bossPosition = getOutsideSpawnPosition(GameConfig.PlayerSpawn + Vector3.new(GameConfig.ZombieSpawnRadius + 25, 0, 0))
         makeZombie(bossPosition, wave, "Boss")
         StateRemote:FireAllClients({notice="BOSS WAVE! MUTATED BRUTE INCOMING"})
     end
