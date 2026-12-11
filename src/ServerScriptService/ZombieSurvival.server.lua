@@ -632,6 +632,14 @@ local function makeZombie(position, wave, zombieType)
         botsFolder,
         function()
             return GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
+        end,
+        function(screamPosition)
+            StateRemote:FireAllClients({notice="SCREAMER ALERT! Horde incoming!"})
+            for i=1,3 do
+                local angle=math.rad(i*120)
+                local spawnAt=screamPosition+Vector3.new(math.cos(angle)*16,0,math.sin(angle)*16)
+                makeZombie(spawnAt,wave,"Runner")
+            end
         end
     )
     return model
