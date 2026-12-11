@@ -6,6 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("ZombieRemotes")
 local LobbyRemote = remotes:WaitForChild("Lobby")
+local MatchmakingRemote = remotes:WaitForChild("Matchmaking")
 local ShopRemote = remotes:WaitForChild("Shop")
 local ClassRemote = remotes:WaitForChild("Class")
 local StateRemote = remotes:WaitForChild("State")
@@ -268,14 +269,24 @@ campaignButton.TextSize = 22
 label(playPage, "Campaign chapters are planned for a future update.", UDim2.new(1, -44, 0, 28), UDim2.fromOffset(22, 279), 16, COLORS.muted)
 local backFromPlay = button(playPage, "← BACK TO HEADQUARTERS", UDim2.new(0, 230, 0, 38), UDim2.fromOffset(20, 330), COLORS.green)
 backFromPlay.Activated:Connect(function() showPage("HOME") end)
+hordeButton.Text = "CREATE HORDE MATCH"
 hordeButton.Activated:Connect(function()
-    LobbyRemote:FireServer("Enter")
-    root.Visible = false
-    returnButton.Visible = true
-    local ok, controls = pcall(function()
-        return require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
+    hordeButton.Active = false
+    hordeButton.Text = "CREATING MATCH..."
+    local platform = (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) and "Mobile" or "PC"
+    MatchmakingRemote:FireServer("Create", platform)
+    task.delay(4, function()
+        if hordeButton and hordeButton.Parent then
+            hordeButton.Active = true
+            hordeButton.Text = "CREATE HORDE MATCH"
+        end
     end)
-    if ok and controls then controls:Enable() end
+end)
+StateRemote.OnClientEvent:Connect(function(data)
+    if type(data) == "table" and data.notice and hordeButton and hordeButton.Parent then
+        hordeButton.Active = true
+        hordeButton.Text = "CREATE HORDE MATCH"
+    end
 end)
 campaignButton.Activated:Connect(function()
     campaignButton.Text = "CLASSIFIED  /  COMING SOON"
