@@ -12,6 +12,7 @@ local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local WeaponConfig = require(Modules:WaitForChild("WeaponConfig"))
 local Services = script.Parent:WaitForChild("Services")
 local ZombieService = require(Services:WaitForChild("ZombieService"))
+local ZombieAIService = require(Services:WaitForChild("ZombieAIService"))
 local WeaponService = require(Services:WaitForChild("WeaponService"))
 local ClassService = require(Services:WaitForChild("ClassService"))
 local BotService = require(Services:WaitForChild("BotService"))
@@ -554,76 +555,18 @@ local function makeZombie(position, wave, zombieType)
         Debris:AddItem(model, 2)
     end)
 
-    task.spawn(function()
-        local lastAttack = 0
-        while model.Parent and humanoid.Health > 0 do
-            local nearest, nearestDistance
-            for _, player in ipairs(Players:GetPlayers()) do
-                local character = player.Character
-                local targetRoot = character and character:FindFirstChild("HumanoidRootPart")
-                local targetHumanoid = character and character:FindFirstChildOfClass("Humanoid")
-                if targetRoot and targetHumanoid and targetHumanoid.Health > 0 then
-                    local distance = (targetRoot.Position - root.Position).Magnitude
-                    if not nearestDistance or distance < nearestDistance then
-                        nearest, nearestDistance = player, distance
-                    end
-                end
-            end
-            for _, bot in ipairs(botsFolder:GetChildren()) do
-                local targetRoot = bot:FindFirstChild("HumanoidRootPart")
-                local targetHumanoid = bot:FindFirstChildOfClass("Humanoid")
-                if targetRoot and targetHumanoid and targetHumanoid.Health > 0 then
-                    local distance = (targetRoot.Position-root.Position).Magnitude
-                    if not nearestDistance or distance < nearestDistance then
-                        nearest, nearestDistance = bot, distance
-                    end
-                end
-            end
-
-            if nearest then
-                local targetCharacter = nearest:IsA("Player") and nearest.Character or nearest
-                local targetRoot = targetCharacter and targetCharacter:FindFirstChild("HumanoidRootPart")
-                local targetHumanoid = targetCharacter and targetCharacter:FindFirstChildOfClass("Humanoid")
-                if targetRoot and targetHumanoid then
-                    humanoid:MoveTo(targetRoot.Position)
-                    local attackDistance = zombieType == "Exploder" and GameConfig.ExploderDetonateDistance or GameConfig.ZombieAttackDistance
-                    if nearestDistance and nearestDistance <= attackDistance and os.clock() - lastAttack >= GameConfig.ZombieAttackCooldown then
-                        lastAttack = os.clock()
-                        if zombieType == "Exploder" then
-                            local blast = Instance.new("Part")
-                            blast.Name = "ExploderBlast"
-                            blast.Shape = Enum.PartType.Ball
-                            blast.Size = Vector3.new(1, 1, 1)
-                            blast.CFrame = root.CFrame
-                            blast.Anchored = true
-                            blast.CanCollide = false
-                            blast.Material = Enum.Material.Neon
-                            blast.Color = Color3.fromRGB(255, 95, 25)
-                            blast.Transparency = 0.25
-                            blast.Parent = Workspace
-                            game:GetService("TweenService"):Create(blast, TweenInfo.new(0.25), {Size=Vector3.new(GameConfig.ExploderRadius*2, GameConfig.ExploderRadius*2, GameConfig.ExploderRadius*2), Transparency=1}):Play()
-                            Debris:AddItem(blast, 0.35)
-                            for _, victim in ipairs(Players:GetPlayers()) do
-                                local victimCharacter = victim.Character
-                                local victimRoot = victimCharacter and victimCharacter:FindFirstChild("HumanoidRootPart")
-                                local victimHumanoid = victimCharacter and victimCharacter:FindFirstChildOfClass("Humanoid")
-                                if victim:GetAttribute("InLobby") ~= true and victimRoot and victimHumanoid and victimHumanoid.Health > 0 and (victimRoot.Position-root.Position).Magnitude <= GameConfig.ExploderRadius then
-                                    local difficultyData = GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
-                                    victimHumanoid:TakeDamage(GameConfig.ExploderDamage * difficultyData.DamageMultiplier)
-                                end
-                            end
-                            humanoid.Health = 0
-                        else
-                            local difficultyData = GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
-                            local reduction=nearest:IsA("Player") and ((nearest:GetAttribute("DamageReductionUntil") or 0)>os.clock() and 0.55 or 1) or 1
-                            targetHumanoid:TakeDamage((variant.Damage or GameConfig.ZombieDamage)*difficultyData.DamageMultiplier*reduction)
-                        end
-                    end
-                end
-            end
-            task.wait(GameConfig.ZombieThinkInterval or 0.6)
+    ZombieAIService.Start(
+        model,
+        humanoid,
+        root,
+        zombieType,
+        variant,
+        GameConfig,
+        botsFolder,
+        function()
+            return GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
         end
-    end)
+    )
     return model
 end
 
