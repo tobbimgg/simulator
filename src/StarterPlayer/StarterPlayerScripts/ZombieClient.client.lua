@@ -292,18 +292,116 @@ rifleBtn.Activated:Connect(function() request("Equip","Rifle") end)
 shotgunBtn.Activated:Connect(function() request(owns("Shotgun") and "Equip" or "Buy","Shotgun") end)
 smgBtn.Activated:Connect(function() request(owns("SMG") and "Equip" or "Buy","SMG") end)
 upgradeBtn.Activated:Connect(function() request("UpgradeDamage") end)
-local function shoot() local camera=workspace.CurrentCamera; if camera then FireRemote:FireServer(camera.CFrame.LookVector) end end
-fire.Activated:Connect(shoot); reload.Activated:Connect(function() ReloadRemote:FireServer() end)
-UserInputService.InputBegan:Connect(function(input,processed)
-    if processed then return end
-    if input.UserInputType==Enum.UserInputType.MouseButton1 then shoot()
-    elseif input.KeyCode==Enum.KeyCode.R then ReloadRemote:FireServer()
-    elseif input.KeyCode==Enum.KeyCode.B then shop.Visible=not shop.Visible; if shop.Visible then request("Get") end
-    elseif input.KeyCode==Enum.KeyCode.G then ClassRemote:FireServer("Skill")
-    elseif input.KeyCode==Enum.KeyCode.M then difficultyPanel.Visible=not difficultyPanel.Visible
-    elseif input.KeyCode==Enum.KeyCode.P then settingsPanel.Visible=not settingsPanel.Visible
-    elseif input.KeyCode==Enum.KeyCode.O then botPanel.Visible=not botPanel.Visible end
-end)
+local pcMode = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled
+local utilityRemote = remotes:WaitForChild("Utility")
+local keybinds = {
+    Aim=Enum.KeyCode.Unknown, Fire=Enum.UserInputType.MouseButton1, Reload=Enum.KeyCode.R,
+    Melee=Enum.KeyCode.V, Skill=Enum.KeyCode.F, Grenade=Enum.KeyCode.G,
+    Flashlight=Enum.KeyCode.T, Slot1=Enum.KeyCode.One, Slot2=Enum.KeyCode.Two, Slot3=Enum.KeyCode.Three,
+}
+local function shoot()
+    local camera=workspace.CurrentCamera
+    if camera then FireRemote:FireServer(camera.CFrame.LookVector) end
+end
+local firing=false
+local function startFire()
+    if firing then return end
+    firing=true
+    task.spawn(function()
+        while firing do
+            shoot()
+            task.wait(0.035)
+        end
+    end)
+end
+local function stopFire() firing=false end
+fire.Activated:Connect(shoot)
+reload.Activated:Connect(function() ReloadRemote:FireServer() end)
+
+-- PC-only compact keybind panel; selecting a row waits for the next keyboard key.
+local keyPanel
+if pcMode then
+    fire.Visible=false; reload.Visible=false; skillButton.Visible=false
+    shopToggle.Visible=false; classToggle.Visible=false; droneToggle.Visible=false
+    UserInputService.MouseIconEnabled=false
+    local function setCombatMouse(enabled)
+        UserInputService.MouseBehavior=enabled and Enum.MouseBehavior.LockCenter or Enum.MouseBehavior.Default
+        UserInputService.MouseIconEnabled=not enabled
+    end
+    local combatActive=player:GetAttribute("InLobby")~=true
+    setCombatMouse(combatActive)
+    player:GetAttributeChangedSignal("InLobby"):Connect(function()
+        combatActive=player:GetAttribute("InLobby")~=true
+        setCombatMouse(combatActive)
+    end)
+    keyPanel=Instance.new("Frame")
+    keyPanel.Name="PCKeybindSettings"; keyPanel.Size=UDim2.fromOffset(270,330)
+    keyPanel.Position=UDim2.new(1,-286,0,90); keyPanel.BackgroundColor3=Color3.fromRGB(25,30,28)
+    keyPanel.Visible=false; keyPanel.Parent=gui; rounded(keyPanel,8)
+    local title=Instance.new("TextLabel"); title.Size=UDim2.new(1,-16,0,30); title.Position=UDim2.fromOffset(8,5)
+    title.BackgroundTransparency=1; title.Text="PC CONTROLS"; title.TextColor3=Color3.new(1,1,1)
+    title.Font=Enum.Font.GothamBold; title.TextSize=17; title.Parent=keyPanel
+    local waitingFor
+    local rows={}
+    local order={"Aim","Reload","Melee","Skill","Grenade","Flashlight","Slot1","Slot2","Slot3"}
+    local names={Aim="Aim (Right Mouse)",Reload="Reload",Melee="Melee shove",Skill="Class skill",Grenade="Throw equipment",Flashlight="Flashlight",Slot1="Weapon slot 1",Slot2="Weapon slot 2",Slot3="Weapon slot 3"}
+    local function keyText(action)
+        local value=keybinds[action]
+        return value==Enum.UserInputType.MouseButton2 and "RMB" or value.Name
+    end
+    for i,action in ipairs(order) do
+        local row=Instance.new("TextButton"); row.Size=UDim2.new(1,-16,0,27); row.Position=UDim2.fromOffset(8,38+(i-1)*30)
+        row.BackgroundColor3=Color3.fromRGB(49,57,49); row.TextColor3=Color3.new(1,1,1); row.Font=Enum.Font.Gotham
+        row.TextSize=13; row.TextXAlignment=Enum.TextXAlignment.Left; row.Parent=keyPanel
+        rows[action]=row
+        row.Activated:Connect(function() waitingFor=action; row.Text=names[action]..": PRESS KEY..." end)
+    end
+    local function refreshRows()
+        for action,row in pairs(rows) do row.Text=names[action]..": "..keyText(action) end
+    end
+    refreshRows()
+    local settingsButton=button(gui,"PCSettings","KEYS",UDim2.fromOffset(76,32),UDim2.new(1,-90,0,12),Color3.fromRGB(60,70,60))
+    settingsButton.Activated:Connect(function() keyPanel.Visible=not keyPanel.Visible end)
+    local aiming=false
+    local function setAim(value)
+        aiming=value
+        UserInputService.MouseBehavior=value and Enum.MouseBehavior.LockCenter or (combatActive and Enum.MouseBehavior.LockCenter or Enum.MouseBehavior.Default)
+        local camera=workspace.CurrentCamera
+        if camera then camera.FieldOfView=value and 58 or 70 end
+    end
+    UserInputService.InputBegan:Connect(function(input,processed)
+        if waitingFor and input.UserInputType==Enum.UserInputType.Keyboard then
+            keybinds[waitingFor]=input.KeyCode; waitingFor=nil; refreshRows(); return
+        end
+        if processed or not combatActive then return end
+        if input.UserInputType==Enum.UserInputType.MouseButton1 then startFire()
+        elseif input.UserInputType==keybinds.Aim then setAim(true)
+        elseif input.KeyCode==keybinds.Reload then ReloadRemote:FireServer()
+        elseif input.KeyCode==keybinds.Melee then utilityRemote:FireServer("Melee")
+        elseif input.KeyCode==keybinds.Skill then ClassRemote:FireServer("Skill")
+        elseif input.KeyCode==keybinds.Grenade then utilityRemote:FireServer("Grenade")
+        elseif input.KeyCode==keybinds.Flashlight then
+            local character=player.Character; local tool=character and character:FindFirstChild("EquippedWeaponVisual")
+            local barrel=tool and (tool:FindFirstChild("Barrel") or tool.PrimaryPart)
+            local light=barrel and barrel:FindFirstChild("PCWeaponFlashlight")
+            if light then light.Enabled=not light.Enabled end
+        elseif input.KeyCode==keybinds.Slot1 then request("Equip","Rifle")
+        elseif input.KeyCode==keybinds.Slot2 then request("Equip","Shotgun")
+        elseif input.KeyCode==keybinds.Slot3 then request("Equip","SMG") end
+    end)
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType==Enum.UserInputType.MouseButton1 then stopFire()
+        elseif input.UserInputType==keybinds.Aim then setAim(false) end
+    end)
+else
+    UserInputService.InputBegan:Connect(function(input,processed)
+        if processed then return end
+        if input.KeyCode==Enum.KeyCode.R then ReloadRemote:FireServer()
+        elseif input.KeyCode==Enum.KeyCode.M then difficultyPanel.Visible=not difficultyPanel.Visible
+        elseif input.KeyCode==Enum.KeyCode.P then settingsPanel.Visible=not settingsPanel.Visible
+        elseif input.KeyCode==Enum.KeyCode.O then botPanel.Visible=not botPanel.Visible end
+    end)
+end
 StateRemote.OnClientEvent:Connect(function(data)
     if data.bandages~=nil then bandageLabel.Text="BANDAGES: "..tostring(data.bandages) end
     if data.droneCharges~=nil then droneInfo.Text="Charges: "..tostring(data.droneCharges).." | Ammo: "..tostring(data.droneAmmo or 20) end
