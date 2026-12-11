@@ -313,7 +313,8 @@ local function renderRooms()
     end
 end
 createRoomButton.Activated:Connect(function()
-    MatchmakingRemote:FireServer("CreateRoom",selectedMapId)
+    local platform=(UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) and "Mobile" or "PC"
+    MatchmakingRemote:FireServer("CreateRoom",selectedMapId,platform)
     roomStatus.Text="Đang tạo phòng..."
 end)
 refreshRoomsButton.Activated:Connect(function() MatchmakingRemote:FireServer("Refresh") end)
