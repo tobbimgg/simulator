@@ -29,6 +29,7 @@ local FireRemote = getRemote("Fire")
 local ReloadRemote = getRemote("Reload")
 local StateRemote = getRemote("State")
 local ShopRemote = getRemote("Shop")
+local ClassRemote = getRemote("Class")
 
 local zombiesFolder = Workspace:FindFirstChild("Zombies") or Instance.new("Folder")
 zombiesFolder.Name = "Zombies"
@@ -37,6 +38,7 @@ zombiesFolder.Parent = Workspace
 local combatState, profiles = {}, {}
 local currentWave, aliveZombies = 0, 0
 local missions = {}
+local classCooldowns = {}
 
 local function weaponData(player)
     local state = combatState[player]
@@ -54,7 +56,7 @@ local function profilePayload(player, message)
     table.sort(owned)
     ShopRemote:FireClient(player, {profile=true, coins=stats.Coins.Value, kills=stats.Kills.Value,
         unlocked=owned, equipped=profile.equipped, damageLevel=profile.damageLevel,
-        maxDamageLevel=MAX_DAMAGE_LEVEL, message=message or ""})
+        maxDamageLevel=MAX_DAMAGE_LEVEL, class=profile.class or "Assault", message=message or ""})
 end
 
 local function saveProfile(player)
@@ -62,7 +64,7 @@ local function saveProfile(player)
     local stats = player:FindFirstChild("leaderstats")
     if not profile or not stats then return end
     local data = {coins=stats.Coins.Value, kills=stats.Kills.Value, unlocked=profile.unlocked,
-        equipped=profile.equipped, damageLevel=profile.damageLevel}
+        equipped=profile.equipped, damageLevel=profile.damageLevel, class=profile.class or "Assault"}
     local ok, err = pcall(function()
         PlayerStore:SetAsync("player_" .. player.UserId, data)
     end)
@@ -275,7 +277,7 @@ local function makeZombie(position, wave, zombieType)
     humanoid.Health = humanoid.MaxHealth
     humanoid.WalkSpeed = variant.WalkSpeed
     if isBoss then humanoid.DisplayName = "MUTATED BRUTE" end
-    humanoid.DisplayName = zombieType
+    if not isBoss then humanoid.DisplayName = zombieType end
     humanoid.Parent = model
 
     model.PrimaryPart = root
@@ -419,7 +421,7 @@ local function setupPlayer(player)
     coins.Name = "Coins"
     coins.Parent = stats
 
-    local profile = {unlocked={[DEFAULT_WEAPON]=true}, equipped=DEFAULT_WEAPON, damageLevel=0}
+    local profile = {unlocked={[DEFAULT_WEAPON]=true}, equipped=DEFAULT_WEAPON, damageLevel=0, class="Assault"}
     local ok, data = pcall(function() return PlayerStore:GetAsync("player_" .. player.UserId) end)
     if ok and type(data) == "table" then
         coins.Value = math.max(0, tonumber(data.coins) or 0)
@@ -431,6 +433,7 @@ local function setupPlayer(player)
         end
         if type(data.equipped) == "string" and profile.unlocked[data.equipped] then profile.equipped = data.equipped end
         profile.damageLevel = math.clamp(math.floor(tonumber(data.damageLevel) or 0), 0, MAX_DAMAGE_LEVEL)
+        if type(data.class) == "string" and GameConfig.Classes[data.class] then profile.class = data.class end
     elseif not ok then
         warn("Zombie Survival load failed: " .. tostring(data))
     end
@@ -442,7 +445,7 @@ local function setupPlayer(player)
         reserve=selected.StartingReserve, lastShot=0, reloading=false}
     player.CharacterAdded:Connect(function(character)
         local humanoid = character:WaitForChild("Humanoid", 10)
-        if humanoid then humanoid.WalkSpeed = 16 end
+        if humanoid then humanoid.WalkSpeed = (GameConfig.Classes[profile.class] or GameConfig.Classes.Assault).WalkSpeed end
     end)
     profilePayload(player, "Welcome back")
     StateRemote:FireClient(player, {mission={type="KillZombies", progress=0, target=GameConfig.MissionKillTarget, completed=false}})
@@ -455,6 +458,7 @@ Players.PlayerRemoving:Connect(function(player)
     combatState[player] = nil
     profiles[player] = nil
     missions[player] = nil
+    classCooldowns[player] = nil
     supplyCooldowns[player] = nil
 end)
 
@@ -508,6 +512,57 @@ ShopRemote.OnServerEvent:Connect(function(player, action, itemName)
     end
 end)
 
+ClassRemote.OnServerEvent:Connect(function(player, action, className)
+    local profile = profiles[player]
+    if not profile then return end
+    if action == "Select" then
+        if type(className) ~= "string" or not GameConfig.Classes[className] then return end
+        profile.class = className
+        local character = player.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if humanoid then humanoid.WalkSpeed = GameConfig.Classes[className].WalkSpeed end
+        profilePayload(player, "Class selected: " .. GameConfig.Classes[className].DisplayName)
+        saveProfile(player)
+        return
+    end
+    if action ~= "Skill" then return end
+    local now = os.clock()
+    local cooldown = classCooldowns[player] or 0
+    if now < cooldown then
+        StateRemote:FireClient(player, {notice="Skill cooldown: " .. tostring(math.ceil(cooldown-now)) .. "s"})
+        return
+    end
+    local classData = GameConfig.Classes[profile.class] or GameConfig.Classes.Assault
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not character or not humanoid or humanoid.Health <= 0 then return end
+    if profile.class == "Medic" then
+        if humanoid.Health >= humanoid.MaxHealth then StateRemote:FireClient(player, {notice="Health is already full"}) return end
+        humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + 45)
+        StateRemote:FireClient(player, {notice="Medic skill: +45 HP"})
+    elseif profile.class == "Scout" then
+        humanoid.WalkSpeed = classData.WalkSpeed + 8
+        task.delay(6, function()
+            if humanoid.Parent and humanoid.Health > 0 and profiles[player] == profile then humanoid.WalkSpeed = classData.WalkSpeed end
+        end)
+        StateRemote:FireClient(player, {notice="Scout sprint activated"})
+    elseif profile.class == "Engineer" then
+        local state = combatState[player]
+        if not state then return end
+        local weapon = weaponData(player)
+        local cap = weapon.StartingReserve * 2
+        if state.reserve >= cap then StateRemote:FireClient(player, {notice="Ammo is already full"}) return end
+        state.reserve = math.min(cap, state.reserve + weapon.MagazineSize * 2)
+        StateRemote:FireClient(player, {ammo=state.ammo, reserve=state.reserve, notice="Engineer supplied ammunition"})
+    else
+        local state = combatState[player]
+        if not state then return end
+        state.damageBoostUntil = now + 8
+        StateRemote:FireClient(player, {notice="Combat Focus: damage boosted for 8s"})
+    end
+    classCooldowns[player] = now + 45
+end)
+
 FireRemote.OnServerEvent:Connect(function(player, direction)
     local state = combatState[player]
     if not state or typeof(direction) ~= "Vector3" or direction.Magnitude < 0.5 or direction.Magnitude > 1.5 then return end
@@ -541,7 +596,10 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
             creator.Parent = targetHumanoid
             local profile = profiles[player]
             local level = profile and profile.damageLevel or 0
-            targetHumanoid:TakeDamage(math.floor(weapon.Damage * (1 + level * 0.15)))
+            local classData = profile and GameConfig.Classes[profile.class] or GameConfig.Classes.Assault
+            local classMultiplier = classData and classData.DamageMultiplier or 1
+            local boost = state.damageBoostUntil and os.clock() < state.damageBoostUntil and 1.5 or 1
+            targetHumanoid:TakeDamage(math.floor(weapon.Damage * (1 + level * 0.15) * classMultiplier * boost))
         end
     end
     StateRemote:FireClient(player, {ammo = state.ammo, reserve = state.reserve})
