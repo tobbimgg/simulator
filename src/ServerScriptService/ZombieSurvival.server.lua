@@ -50,6 +50,7 @@ local DroneRemote = getRemote("Drone")
 local LobbyRemote = getRemote("Lobby")
 local ProgressionRemote = getRemote("Progression")
 local MatchmakingRemote = getRemote("Matchmaking")
+local UtilityRemote = getRemote("Utility")
 
 local zombiesFolder = Workspace:FindFirstChild("Zombies") or Instance.new("Folder")
 zombiesFolder.Name = "Zombies"
@@ -1334,6 +1335,77 @@ ClassRemote.OnServerEvent:Connect(function(player, action, className)
         state.damageBoostUntil=now+10; state.lastShot=0; StateRemote:FireClient(player,{notice=classData.Skill.." activated: damage boost"})
     end
     classCooldowns[player] = now + 45
+end)
+
+UtilityRemote.OnServerEvent:Connect(function(player, action)
+    if type(action) ~= "string" or not allowRemote(player,"Utility",0.6) then return end
+    local character = player.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not root or not humanoid or humanoid.Health <= 0 or player:GetAttribute("InLobby") == true then return end
+    if action == "Melee" then
+        local now = os.clock()
+        local state = combatState[player]
+        if not state or now - (state.lastMelee or 0) < 1.1 then return end
+        state.lastMelee = now
+        local forward = root.CFrame.LookVector
+        for _, zombie in ipairs(zombiesFolder:GetChildren()) do
+            local zr = zombie:FindFirstChild("HumanoidRootPart")
+            local zh = zombie:FindFirstChildOfClass("Humanoid")
+            if zr and zh and zh.Health > 0 then
+                local delta = zr.Position - root.Position
+                if delta.Magnitude <= 8 and forward:Dot(delta.Unit) > 0.25 then
+                    local creator = zh:FindFirstChild("creator") or Instance.new("ObjectValue")
+                    creator.Name = "creator"; creator.Value = player; creator.Parent = zh
+                    zh:TakeDamage(35)
+                    zr.AssemblyLinearVelocity = forward * 48 + Vector3.new(0,18,0)
+                end
+            end
+        end
+        StateRemote:FireClient(player,{notice="Melee shove!"})
+    elseif action == "Grenade" then
+        local now = os.clock()
+        local state = combatState[player]
+        if not state or now - (state.lastGrenade or 0) < 8 then return end
+        state.lastGrenade = now
+        local grenade = Instance.new("Part")
+        grenade.Name = "SurvivorGrenade"
+        grenade.Shape = Enum.PartType.Ball
+        grenade.Size = Vector3.new(0.7,0.7,0.7)
+        grenade.Material = Enum.Material.Metal
+        grenade.Color = Color3.fromRGB(65,75,55)
+        grenade.CFrame = root.CFrame * CFrame.new(0,1,-2)
+        grenade.CanCollide = true
+        grenade.Parent = Workspace
+        grenade:SetNetworkOwner(nil)
+        grenade.AssemblyLinearVelocity = root.CFrame.LookVector * 62 + Vector3.new(0,24,0)
+        Debris:AddItem(grenade,3)
+        task.delay(1.8,function()
+            if not grenade.Parent then return end
+            local blast = Instance.new("Explosion")
+            blast.Position = grenade.Position
+            blast.BlastRadius = 0
+            blast.BlastPressure = 0
+            blast.DestroyJointRadiusPercent = 0
+            blast.Parent = Workspace
+            local radius = 15
+            for _, zombie in ipairs(zombiesFolder:GetChildren()) do
+                local zr = zombie:FindFirstChild("HumanoidRootPart")
+                local zh = zombie:FindFirstChildOfClass("Humanoid")
+                if zr and zh and zh.Health > 0 then
+                    local distance = (zr.Position - grenade.Position).Magnitude
+                    if distance <= radius then
+                        local creator = zh:FindFirstChild("creator") or Instance.new("ObjectValue")
+                        creator.Name = "creator"; creator.Value = player; creator.Parent = zh
+                        zh:TakeDamage(180 * (1 - distance/radius))
+                    end
+                end
+            end
+            grenade:Destroy()
+            Debris:AddItem(blast,1)
+        end)
+        StateRemote:FireClient(player,{notice="Grenade thrown"})
+    end
 end)
 
 FireRemote.OnServerEvent:Connect(function(player, direction)
