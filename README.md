@@ -212,3 +212,12 @@ PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-plat
 - Boss wave spawning uses the same concealed-position selection. Existing zombie pooling and mobile alive caps remain unchanged.
 - This pass implements the concealed spawn selection and four-lane layout. Dormant ambush zombies, breach-room guard groups, gunshot-hearing activation, and stuck-zombie despawn/respawn-ahead are separate follow-up systems and are not claimed as complete.
 - Verify marker occlusion, gate access and zombie pathfinding in Roblox Studio before publishing.
+
+
+## V24 — Horde movement spread and anti-stuck map geometry
+
+- Every zombie receives a small, stable, randomized lateral/forward movement offset when chasing a target. This spreads the group across nearby lanes instead of making every zombie follow the exact same point; offsets refresh at a controlled interval to avoid jittery steering.
+- Low map clutter and selected small barriers/signs receive a `PathfindingModifier` labelled `ZombiePassThrough` with `PassThrough = true`. Their physical collision is not disabled by this change.
+- Generated rooms receive four invisible, collidable corner filler blocks tucked into the interior wall corners. These flatten narrow V-shaped pockets where a humanoid could otherwise wedge itself.
+- These are navigation hints and anti-corner geometry; the current chase controller still uses Humanoid:MoveTo rather than a computed PathfindingService waypoint route. Verify all generated room clearances and player movement in Studio before publishing.
+- Zombie alive/pool caps are unchanged. No claim of 50 simultaneous active zombies is made; the current active cap remains 28.
