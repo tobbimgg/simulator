@@ -15,6 +15,23 @@ gui.Name, gui.ResetOnSpawn, gui.Parent = "ZombieHUD", false, player:WaitForChild
 gui.IgnoreGuiInset = false
 gui.DisplayOrder = 20
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+local hudScale=Instance.new("UIScale")
+hudScale.Name="ResponsiveHudScale"
+hudScale.Parent=gui
+local function updateHudScale()
+    local camera=workspace.CurrentCamera
+    if not camera then return end
+    local viewport=camera.ViewportSize
+    hudScale.Scale=math.clamp(math.min(viewport.X/400,viewport.Y/520),0.75,1)
+end
+updateHudScale()
+if workspace.CurrentCamera then
+    workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateHudScale)
+end
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+    task.defer(updateHudScale)
+    if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateHudScale) end
+end)
 local function rounded(obj, radius)
     local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, radius or 12); c.Parent = obj
 end
