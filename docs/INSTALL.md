@@ -1,31 +1,34 @@
-# Zombie Survival - Android-friendly setup
+# Zombie Survival - V2 setup
 
-Roblox Studio has no official Android app. Use Android to edit this GitHub repository, but import, test and publish with Roblox Studio on Windows/macOS (locally or through a remote computer). Avoid unofficial Studio APKs.
+Roblox Studio has no official Android app. Android can edit this repository, but importing, testing and publishing require Roblox Studio on Windows/macOS or a remote computer. Avoid unofficial Studio APKs.
 
-## V1 installation
+## Install scripts
 
-Create a new Baseplate experience in Roblox Studio. In Explorer, create the following instances and paste each repository file into the matching script:
+Create a Baseplate experience. Add a Folder named `Modules` under ReplicatedStorage, then paste each complete file into the matching instance:
 
-| Repository path | Studio destination | Instance type |
+| Repository file | Studio location | Instance |
 |---|---|---|
 | `src/ReplicatedStorage/Modules/GameConfig.lua` | ReplicatedStorage > Modules | ModuleScript |
 | `src/ReplicatedStorage/Modules/WeaponConfig.lua` | ReplicatedStorage > Modules | ModuleScript |
 | `src/ServerScriptService/ZombieSurvival.server.lua` | ServerScriptService | Script |
 | `src/StarterPlayer/StarterPlayerScripts/ZombieClient.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
 
-Create a Folder named `Modules` inside ReplicatedStorage if it does not exist.
+Use only these four current scripts; do not also add older experimental V1 scripts. RemoteEvents are created automatically.
 
-The server script builds the city, creates zombie NPCs, runs waves, validates shooting and reloads, and awards rewards. The client script creates the touch HUD and configures the third-person camera. RemoteEvents are created automatically by the server.
+## Controls and shop
+- Mobile: BẮN, NẠP and SHOP buttons.
+- Desktop: left mouse to shoot, R to reload, B to open shop.
+- Shotgun costs 350 Coins; SMG costs 500 Coins.
+- Damage upgrades cost 100, 200, 300, 400 and 500 Coins for levels 1-5.
+- Earn 10 Coins per zombie kill.
+- Owned weapons, equipped weapon, Coins, Kills and damage level are saved.
 
-## Controls
-- Mobile: tap BẮN to shoot and NẠP to reload.
-- Desktop test: left mouse button to shoot; R to reload.
-- Third-person camera and default Roblox movement.
+## Enable DataStore in a test place
+1. Publish a separate test experience from Roblox Studio.
+2. Open Game Settings > Security.
+3. Enable `Enable Studio Access to API Services` for that test experience.
+4. Test joining, buying an item, leaving and rejoining.
 
-## Configure co-op
-Set the experience maximum player count to 6 in Roblox experience settings. Test with Studio's multi-client testing (Test > Start with 2 Players) before publishing.
+If DataStore is unavailable, Output will show a warning and the session uses default profile data. Avoid enabling Studio API access against a live production experience unless you intend to use its live data.
 
-## V1 limitations
-This is an early prototype, not a finished game. Zombies use simple block geometry and direct MoveTo chasing; advanced pathfinding and animations are not included yet. There is one starter rifle. Coins and kills are session-only and are not saved yet. Test on low-end phones and adjust wave size if performance drops.
-
-All damage, ammo and fire-rate validation is performed on the server.
+Set maximum players to 6 and test with Test > Start with 2 Players. Test on low-end phones before publishing; the game has not yet been Studio-tested in this workflow.
