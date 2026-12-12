@@ -221,7 +221,7 @@ assert "math.min(wave, MAX_MATCH_WAVES)" in server
 assert "RouteObjectivesComplete" in server and "EvacuationPrepared" in server
 assert "if matchEscaped then" in server
 assert "if currentWave >= MAX_MATCH_WAVES or matchEscaped then" not in server
-assert "while matchActive and not matchEscaped and #Players:GetPlayers()>0 do" in server
+assert "while matchActive and not matchEscaped and WaveService.HasActivePlayers(Players:GetPlayers()) do" in server
 assert "Horde đã tràn qua thành phố" in server
 
 # V33 runtime-regression source checks
