@@ -197,3 +197,5 @@ assert "buildHospitalRoute" in map_service and "buildPlaneRoute" in map_service
 assert "Hạ cầu cảng" in map_service and "Chuyển đường ray" in map_service
 assert "Lắp bình điện" in map_service and "Bơm nhiên liệu" in map_service
 print("PASS: chapter-specific boat/train/ambulance/airplane escape routes, two-step prompts and zombie LOS/stuck recovery")
+
+assert "ZombieCountMultiplier=0.9" in config and "ZombieCountMultiplier=1.1" in config
