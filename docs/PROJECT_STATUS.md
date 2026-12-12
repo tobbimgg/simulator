@@ -47,3 +47,12 @@ GitHub Actions validates repository configuration, static assertions and the Roj
 - Survivor effects: local damage flash, healing pulse and sprint dust, designed as lightweight cosmetic feedback.
 - Cross-server room directory: public rooms are indexed in MemoryStore for 120 seconds; joining a global room teleports the player to its public server, where the local party record accepts them.
 - Cross-server matchmaking requires published experience servers and Studio Access to API Services enabled for testing. MemoryStore and Teleport behavior still need multi-server live validation.
+
+
+## Evacuation and horde scale update
+
+- Standard Normal campaign deployment plans 2,250 zombie spawns across five waves: 350 / 400 / 450 / 500 / 550. Easy/Hard difficulty modifiers scale this target.
+- Simultaneous active-zombie caps remain 60 Mobile and 240 PC; the horde streams in batches.
+- Every chapter has an evacuation vehicle prompt. Living teammates must gather within 60 studs; one survivor can trigger departure.
+- Escaping ends the match successfully without clearing remaining zombies, awards the extraction bonus, and unlocks/selects the next campaign city. Kills are not an extraction requirement.
+- Studio validation remains required for prompt placement, spawn throughput, mobile performance and multiplayer extraction.
