@@ -507,7 +507,128 @@ local function createZombieSpawnPoints(map, positions)
     end
 end
 
+local function applyWorldAtmosphere()
+    local Lighting = game:GetService("Lighting")
+    Lighting.ClockTime = 17.35
+    Lighting.Brightness = 2
+    Lighting.Ambient = Color3.fromRGB(78, 86, 104)
+    Lighting.OutdoorAmbient = Color3.fromRGB(112, 119, 135)
+    Lighting.EnvironmentDiffuseScale = 0.35
+    Lighting.EnvironmentSpecularScale = 0.45
+    pcall(function() Lighting.Technology = Enum.Technology.Future end)
+
+    local atmosphere = Lighting:FindFirstChild("ZombieWorldAtmosphere") or Instance.new("Atmosphere")
+    atmosphere.Name = "ZombieWorldAtmosphere"
+    atmosphere.Density = 0.28
+    atmosphere.Offset = 0.12
+    atmosphere.Color = Color3.fromRGB(184, 197, 218)
+    atmosphere.Decay = Color3.fromRGB(92, 105, 128)
+    atmosphere.Glare = 0.18
+    atmosphere.Haze = 1.25
+    atmosphere.Parent = Lighting
+
+    local color = Lighting:FindFirstChild("ZombieWorldColor") or Instance.new("ColorCorrectionEffect")
+    color.Name = "ZombieWorldColor"
+    color.Brightness = -0.025
+    color.Contrast = 0.12
+    color.Saturation = -0.12
+    color.TintColor = Color3.fromRGB(211, 220, 239)
+    color.Parent = Lighting
+
+    local bloom = Lighting:FindFirstChild("ZombieWorldBloom") or Instance.new("BloomEffect")
+    bloom.Name = "ZombieWorldBloom"
+    bloom.Intensity = 0.22
+    bloom.Size = 20
+    bloom.Threshold = 1.35
+    bloom.Parent = Lighting
+
+    local rays = Lighting:FindFirstChild("ZombieWorldSunRays") or Instance.new("SunRaysEffect")
+    rays.Name = "ZombieWorldSunRays"
+    rays.Intensity = 0.045
+    rays.Spread = 0.72
+    rays.Parent = Lighting
+end
+
+local function addMapAtmosphereDetails(map, military)
+    local function detail(name, size, position, color, material)
+        local item = part(map, name, size, position, color, material)
+        item.CanCollide = false
+        item.CanTouch = false
+        item.CanQuery = false
+        return item
+    end
+
+    if military then
+        -- Low-profile runway lights and cold floodlights make the base feel active.
+        for _, z in ipairs({-165, -85, 85, 165}) do
+            for _, x in ipairs({-25, 25}) do
+                local lamp = detail("RunwayEdgeLight", Vector3.new(0.7, 0.45, 0.7),
+                    Vector3.new(x, 0.55, z), Color3.fromRGB(100, 205, 255), Enum.Material.Neon)
+                local glow = Instance.new("PointLight")
+                glow.Color = lamp.Color
+                glow.Brightness = 0.45
+                glow.Range = 10
+                glow.Shadows = false
+                glow.Parent = lamp
+            end
+        end
+        for _, pos in ipairs({Vector3.new(-205, 13, -205), Vector3.new(205, 13, -205),
+            Vector3.new(-205, 13, 205), Vector3.new(205, 13, 205)}) do
+            local head = detail("WatchTowerBeacon", Vector3.new(1.5, 0.8, 1.5),
+                pos + Vector3.new(0, 11, 0), Color3.fromRGB(255, 174, 92), Enum.Material.Neon)
+            local glow = Instance.new("PointLight")
+            glow.Color = head.Color
+            glow.Brightness = 0.8
+            glow.Range = 18
+            glow.Shadows = false
+            glow.Parent = head
+        end
+        for i = 1, 8 do
+            local x = (i % 2 == 0 and 1 or -1) * (70 + math.floor((i - 1) / 2) * 38)
+            local z = -210 + (i - 1) * 58
+            detail("BaseDebris", Vector3.new(5, 0.5, 2), Vector3.new(x, 0.35, z),
+                Color3.fromRGB(82, 79, 67), Enum.Material.Concrete).Orientation = Vector3.new(0, i * 19, 0)
+        end
+        return
+    end
+
+    -- Stylized Roblox streetlights: chunky silhouettes, soft pools of light.
+    for _, z in ipairs({-150, -75, 75, 150}) do
+        for _, x in ipairs({-24, 24}) do
+            detail("StreetLampPole", Vector3.new(0.8, 11, 0.8),
+                Vector3.new(x, 5.5, z), Color3.fromRGB(55, 61, 67), Enum.Material.Metal)
+            local head = detail("StreetLampGlow", Vector3.new(2.2, 0.6, 1.4),
+                Vector3.new(x, 11.1, z), Color3.fromRGB(255, 202, 132), Enum.Material.Neon)
+            local glow = Instance.new("PointLight")
+            glow.Color = head.Color
+            glow.Brightness = 0.75
+            glow.Range = 22
+            glow.Shadows = false
+            glow.Parent = head
+        end
+    end
+
+    -- Glowing broken shop signs and scattered chunky road rubble.
+    for i = 1, 10 do
+        local side = i % 2 == 0 and 1 or -1
+        local z = -190 + i * 38
+        local rubble = detail("RoadsideRubble", Vector3.new(3 + (i % 3), 0.6, 2.5),
+            Vector3.new(side * (22 + (i % 2) * 5), 0.35, z),
+            Color3.fromRGB(91, 91, 87), Enum.Material.Concrete)
+        rubble.Orientation = Vector3.new(0, i * 27, i % 3 - 1)
+    end
+    for _, spec in ipairs({
+        {Vector3.new(-105, 10, -124), Color3.fromRGB(255, 72, 65)},
+        {Vector3.new(110, 10, -125), Color3.fromRGB(110, 190, 255)},
+        {Vector3.new(0, 9, -195), Color3.fromRGB(255, 185, 95)},
+    }) do
+        local sign = detail("FlickerSign", Vector3.new(7, 1.2, 0.35), spec[1], spec[2], Enum.Material.Neon)
+        sign.Transparency = 0.18
+    end
+end
+
 local function buildMap()
+    applyWorldAtmosphere()
     if Workspace:FindFirstChild("ZombieCityMap") or Workspace:FindFirstChild("ZombieMilitaryMap") then return end
     local map = Instance.new("Folder")
     map.Name = activeMapId == "MilitaryBase" and "ZombieMilitaryMap" or "ZombieCityMap"
@@ -572,6 +693,7 @@ local function buildMap()
         local spawn=Workspace:FindFirstChildOfClass("SpawnLocation") or Instance.new("SpawnLocation")
         spawn.Name="SurvivorSpawn"; spawn.Size=Vector3.new(12,1,12); spawn.Position=GameConfig.PlayerSpawn
         spawn.Anchored=true; spawn.Neutral=true; spawn.Transparency=0.25; spawn.Parent=Workspace
+        addMapAtmosphereDetails(map, true)
         Workspace:SetAttribute("ActiveMapId","MilitaryBase")
         return
     end
@@ -679,6 +801,7 @@ local function buildMap()
     spawn.Neutral = true
     spawn.Transparency = 0.25
     spawn.Parent = Workspace
+    addMapAtmosphereDetails(map, false)
 end
 
 local function isOutsideDefenseZone(position)
