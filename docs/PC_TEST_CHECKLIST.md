@@ -48,6 +48,11 @@ Do not publish publicly until the checks below are completed.
 - [ ] Confirm zombies can path around buildings and obstacles without getting trapped.
 - [ ] Check that breakable doors take damage, open/destroy correctly and do not block players after destruction.
 - [ ] Check zombie pooling after repeated waves and verify no duplicate Died connections or zombie count drift.
+- [ ] Verify blocked zombies recover by jumping, side-stepping or requesting a fresh path instead of pushing against the same wall.
+- [ ] Verify zombies cannot damage survivors through solid walls; confirm they resume pursuit after a route opens.
+- [ ] Check each original chapter route independently: Dead City boat/dock, Last Checkpoint train/rail switch, Silent Hospital ambulance/battery, Final Extraction plane/fuel pump.
+- [ ] Confirm the preparation prompt must be completed before the vehicle's final evacuation prompt becomes available.
+- [ ] Confirm prompt activation is rejected for dead/lobby players and for a scattered team outside the extraction radius.
 - [ ] Test reconnecting or leaving while a match is active.
 
 ## E. Data and progression
