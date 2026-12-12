@@ -52,7 +52,8 @@ local function createK9(player)
     addPart(model, "LegFrontRight", Vector3.new(0.28, 0.72, 0.32), dark, Vector3.new(0.58, -0.55, -0.35))
     addPart(model, "LegBackLeft", Vector3.new(0.3, 0.72, 0.32), dark, Vector3.new(-0.58, -0.55, 0.42))
     addPart(model, "LegBackRight", Vector3.new(0.3, 0.72, 0.32), dark, Vector3.new(0.58, -0.55, 0.42))
-    addPart(model, "Tail", Vector3.new(0.22, 0.22, 0.75), dark, Vector3.new(0, 0.52, 0.78))
+    local tail = addPart(model, "Tail", Vector3.new(0.22, 0.22, 0.75), dark, Vector3.new(0, 0.52, 0.78))
+    tail:SetAttribute("LocalCFrame", tail.CFrame)
     local collar = addPart(model, "FieldCollar", Vector3.new(0.9, 0.16, 0.82), Color3.fromRGB(55, 105, 75), Vector3.new(0, 0.55, -0.58))
     collar.Material = Enum.Material.Metal
     local tag = addPart(model, "K9Tag", Vector3.new(0.22, 0.24, 0.08), Color3.fromRGB(205, 175, 95), Vector3.new(0, 0.32, -0.98))
@@ -102,6 +103,7 @@ local function createReconDrone(player)
                 Color3.fromRGB(125, 145, 155), Vector3.new(side * 1.28, 0.2, forward * 1.02),
                 Enum.PartType.Cylinder)
             rotor.Orientation = Vector3.new(0, 0, 90)
+            rotor:SetAttribute("LocalCFrame", rotor.CFrame)
         end
     end
     model.Parent = workspace
@@ -157,7 +159,8 @@ local function animateCompanion(model, companionId, elapsed)
     if companionId == "ReconDrone" then
         for _, part in ipairs(model:GetChildren()) do
             if part:IsA("BasePart") and part.Name == "Rotor" then
-                part.CFrame = part.CFrame * CFrame.Angles(0, elapsed * 0.9, 0)
+                local base = part:GetAttribute("LocalCFrame")
+                if base then part.CFrame = model:GetPivot() * base * CFrame.Angles(0, elapsed * 8, 0) end
             end
         end
     elseif companionId == "FieldBot" then
@@ -165,7 +168,10 @@ local function animateCompanion(model, companionId, elapsed)
         if beacon then beacon.Transparency = 0.12 + (math.sin(elapsed * 5) + 1) * 0.18 end
     elseif companionId == "K9Scout" then
         local tail = model:FindFirstChild("Tail")
-        if tail then tail.CFrame = tail.CFrame * CFrame.Angles(math.sin(elapsed * 7) * 0.035, 0, 0) end
+        if tail then
+            local base = tail:GetAttribute("LocalCFrame")
+            if base then tail.CFrame = model:GetPivot() * base * CFrame.Angles(math.sin(elapsed * 7) * 0.22, 0, 0) end
+        end
     end
 end
 
