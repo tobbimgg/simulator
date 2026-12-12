@@ -16,9 +16,10 @@ def number(block, key):
 mobile = profile("Mobile")
 pc = profile("PC")
 
-assert number(mobile, "MaxAliveZombies") == 50
+assert number(mobile, "MaxAliveZombies") == 60
 assert number(pc, "MaxAliveZombies") == 200
-assert number(mobile, "MaxZombiesPerWave") <= number(mobile, "MaxAliveZombies")
+assert number(mobile, "MaxZombiesPerWave") == 60
+assert number(pc, "MaxZombiesPerWave") == 200
 assert number(pc, "MaxZombiesPerWave") <= number(pc, "MaxAliveZombies")
 assert number(mobile, "MaxPooledZombies") >= number(mobile, "MaxAliveZombies")
 assert number(pc, "MaxPooledZombies") >= number(pc, "MaxAliveZombies")
@@ -38,3 +39,10 @@ assert "pooledZombieCount = math.max(0, pooledZombieCount - 1)" in server
 assert "Spread initial AI wake-ups" in ai
 assert "if pathBusy or activePathComputes >= pathConcurrency then return false end" in ai
 print("PASS: shared zombie pool cap, staggered AI and guarded path computations")
+
+
+assert "local function getNearestTarget(zombieRoot, botsFolder)" in ai
+assert "TARGET_CACHE_INTERVAL = 0.3" in ai
+assert "getNearestTarget(root, botsFolder)" in ai
+assert "Reissue only when the goal meaningfully changes" in ai
+print("PASS: shared target snapshot and reduced redundant movement commands")
