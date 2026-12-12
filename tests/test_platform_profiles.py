@@ -80,3 +80,24 @@ assert 'graphics.quality=="Medium" and 0.55 or 0' in client
 assert "graphicsControl.Event:Connect" in client
 assert 'mediumQuality.Activated:Connect(function() setQuality("Medium") end)' in client
 print("PASS: V29 horde scaling, weapon balance and Low/Medium/High graphics presets")
+
+platform = Path("src/ReplicatedStorage/Modules/PlatformConfig.lua").read_text(encoding="utf-8")
+project = Path("default.project.json").read_text(encoding="utf-8")
+store = Path("src/ServerScriptService/Services/ProfileStoreService.lua").read_text(encoding="utf-8")
+lobby = Path("src/StarterPlayer/StarterPlayerScripts/LobbyMenu.client.lua").read_text(encoding="utf-8")
+assert "PlatformConfig.MatchPlaceId = 0" in platform
+assert "Optional: 0 starts room co-op in this server" in platform
+assert "local function startRoomInCurrentServer(room, party, platform)" in server
+assert "startRoomInCurrentServer(room, party, platform)" in server
+assert "if placeId<=0 then" in server
+assert "buildMap()" in server
+assert "currentWave >= MAX_MATCH_WAVES" in server
+assert "run.kills >=" not in server
+assert "UpdateAsync" in store and "GetAsync" in store
+assert "task.wait(120)" in server
+assert "BindToClose" in server
+assert '"PlatformClient"' in project
+assert "CreateRoom" in lobby and "StartRoom" in lobby
+service_dir = Path("src/ServerScriptService/Services")
+assert len(list(service_dir.glob("*.lua"))) == 8
+print("PASS: local co-op fallback, optional reserved Place, DataStore lifecycle and Rojo mappings")
