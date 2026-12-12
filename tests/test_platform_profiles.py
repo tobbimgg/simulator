@@ -28,3 +28,13 @@ assert number(mobile, "PathRecomputeInterval") > number(pc, "PathRecomputeInterv
 assert number(mobile, "MaxConcurrentPathComputes") < number(pc, "MaxConcurrentPathComputes")
 
 print("PASS: Mobile/PC zombie caps, pool sizes, spawn pacing and AI budgets")
+
+server = Path("src/ServerScriptService/ZombieSurvival.server.lua").read_text(encoding="utf-8")
+ai = Path("src/ServerScriptService/Services/ZombieAIService.lua").read_text(encoding="utf-8")
+assert "local pooledZombieCount = 0" in server
+assert "pooledZombieCount < poolLimit" in server
+assert "pooledZombieCount += 1" in server
+assert "pooledZombieCount = math.max(0, pooledZombieCount - 1)" in server
+assert "Spread initial AI wake-ups" in ai
+assert "if pathBusy or activePathComputes >= pathConcurrency then return false end" in ai
+print("PASS: shared zombie pool cap, staggered AI and guarded path computations")
