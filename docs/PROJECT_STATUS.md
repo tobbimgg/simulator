@@ -86,3 +86,14 @@ GitHub Actions validates repository configuration, static assertions and the Roj
 - Wave 5 is no longer an automatic match result. The planned five-wave horde remains 2,250 spawns on Normal; after Wave 5 is cleared, the match stays active while the team completes the evacuation route. No additional wave is spawned, and the team must still complete all route tasks, prepare the transport and regroup to win.
 - Spawn selection now searches farther into the expanded map. Mobile/PC active-zombie caps remain unchanged.
 - Map geometry is an original project-authored blockout. Roblox Studio playtesting is still needed for streaming, pathfinding through the outer districts, collision, prompt access and device performance.
+
+
+## V33 — Critical server regression fixes
+
+- Moved the remote rate-limit table before its closure so Fire, Reload, Shop, Lobby, Class, Matchmaking and other remote handlers no longer index a nil global.
+- Forward-declared drone cleanup and extraction prompt binding; teleport joins defer prompt binding until the setup function is assigned.
+- A failed DataStore load marks the profile as unsafe to save. Autosave, leave-save, shutdown-save and progression save calls skip that profile instead of overwriting a potentially valid stored record with defaults.
+- Weapon purchases and equipment changes are restricted to Headquarters. Equipping the already-equipped weapon no longer refills magazine or reserve ammunition.
+- A match is cleaned up when its last deployed player leaves or returns to the lobby; wave spawning and Wave 5's evacuation wait stop when no deployed players remain.
+- Pooled zombies receive a fresh Humanoid on reuse so a previous death lifecycle cannot prevent a later wave from observing another death.
+- GitHub Actions source assertions and the Rojo place build pass. These checks do not replace Roblox Studio runtime testing.
