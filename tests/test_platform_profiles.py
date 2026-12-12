@@ -107,13 +107,20 @@ companion_config = Path("src/ReplicatedStorage/Modules/CompanionConfig.lua").rea
 companion_service = Path("src/ServerScriptService/Services/CompanionService.lua").read_text(encoding="utf-8")
 progression_menu = Path("src/StarterPlayer/StarterPlayerScripts/ProgressionMenu.client.lua").read_text(encoding="utf-8")
 assert "K9Scout" in companion_config and "MarkRange = 55" in companion_config
+assert "ReconDrone" in companion_config and "MarkRange = 75" in companion_config
+assert "FieldBot" in companion_config and "MarkRange = 62" in companion_config
 assert "function CompanionService.Equip" in companion_service
 assert "function CompanionService.Unequip" in companion_service
-assert "K9ScoutMark" in companion_service and "Highlight" in companion_service
+assert "createReconDrone" in companion_service and "createFieldBot" in companion_service
+assert "createCompanion(player, companionId, definition)" in companion_service
+assert "CompanionMark_" in companion_service and "Highlight" in companion_service
+assert "definition.FollowHeight" in companion_service and "definition.MarkColor" in companion_service
 assert "CompanionService.Equip(player,companionId,zombiesFolder)" in server
 assert "ownedCompanions=profile.ownedCompanions or {}" in server
 assert "equippedCompanion=profile.equippedCompanion" in server
 assert "BuyCompanion" in server and "EquipCompanion" in server and "UnequipCompanion" in server
 assert 'page=="Companions"' in progression_menu and '"Companions"' in progression_menu
+assert "PCKeybindSettings" in client and "local keybinds = {" in client
+assert "waitingFor" in client and "keybinds[waitingFor]=input.KeyCode" in client
 assert len(list(Path("src/ServerScriptService/Services").glob("*.lua"))) == 9
-print("PASS: K9 Scout companion config, persistence, server control and Field Desk UI")
+print("PASS: K9 Scout, Recon Drone and Field Bot config, models, persistence and Field Desk UI")
