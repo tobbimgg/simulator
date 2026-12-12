@@ -18,6 +18,7 @@ local PlatformConfig = require(Modules:WaitForChild("PlatformConfig"))
 local Services = script.Parent:WaitForChild("Services")
 local ZombieService = require(Services:WaitForChild("ZombieService"))
 local ZombieAIService = require(Services:WaitForChild("ZombieAIService"))
+local ZombieSensesService = require(Services:WaitForChild("ZombieSensesService"))
 local WeaponService = require(Services:WaitForChild("WeaponService"))
 local ClassService = require(Services:WaitForChild("ClassService"))
 local BotService = require(Services:WaitForChild("BotService"))
@@ -74,6 +75,8 @@ end
 local combatState, profiles = {}, {}
 local remoteLimits = {}
 local currentWave, aliveZombies = 0, 0
+local spawnedThisMatch = 0
+local doorDamageTimes = {}
 local MAX_MATCH_WAVES = 5
 local matchActive = false
 local activeMapId = "CityRuins"
@@ -95,6 +98,21 @@ local currentDifficulty = "Normal"
 local function weaponData(player)
     local state = combatState[player]
     return WeaponService.GetDefinition(WeaponConfig, state and state.weapon, DEFAULT_WEAPON)
+end
+
+local function damageZombieDoor(door, zombieType)
+    if not door or not door.Parent or door:GetAttribute("ZombieBreakableDoor") ~= true then return end
+    local now = os.clock()
+    if now - (doorDamageTimes[door] or 0) < 0.65 then return end
+    doorDamageTimes[door] = now
+    local damage = (zombieType == "Tank" or zombieType == "Boss") and 45 or 24
+    local health = (door:GetAttribute("DoorHealth") or 120) - damage
+    door:SetAttribute("DoorHealth", health)
+    if health <= 0 then
+        door:SetAttribute("ZombieBreakableDoor", false)
+        doorDamageTimes[door] = nil
+        door:Destroy()
+    end
 end
 
 -- Simple visible weapon model and class badge on each survivor.
@@ -677,12 +695,15 @@ local function sendState()
     })
 end
 
-local function makeZombie(position, wave, zombieType)
+local function makeZombie(position, wave, zombieType, spawnOptions)
     local _, platformProfile = PlatformConfig.Get(Workspace:GetAttribute("MatchPlatform"))
     local activeCap = platformProfile.MaxAliveZombies or GameConfig.MaxAliveZombies or 28
-    if aliveZombies >= activeCap then return nil end
-    -- Final server-side guard: no zombie creation is allowed inside the defense zone.
-    position=getOutsideSpawnPosition(position)
+    local matchSpawnCap = platformProfile.MaxZombiesPerMatch or 800
+    if aliveZombies >= activeCap or spawnedThisMatch >= matchSpawnCap then return nil end
+    spawnOptions = spawnOptions or {}
+    if spawnOptions.allowInterior ~= true then
+        position = getOutsideSpawnPosition(position)
+    end
     zombieType = zombieType or "Walker"
     local variant = GameConfig.ZombieTypes[zombieType] or GameConfig.ZombieTypes.Walker
     local pool = zombiePool[zombieType] or {}; zombiePool[zombieType] = pool
@@ -691,6 +712,7 @@ local function makeZombie(position, wave, zombieType)
     if not model then model = Instance.new("Model") end
     local isBoss = zombieType == "Boss"
     model.Name = isBoss and "Mutated Brute Boss" or zombieType
+    model:SetAttribute("Dormant", spawnOptions.dormant == true)
 
     local root = model:FindFirstChild("HumanoidRootPart")
     if not root then root=Instance.new("Part"); root.Name="HumanoidRootPart"; root.Parent=model end
@@ -770,6 +792,7 @@ local function makeZombie(position, wave, zombieType)
     model.Parent = zombiesFolder
     root:SetNetworkOwner(nil)
     aliveZombies += 1
+    spawnedThisMatch += 1
     sendState()
 
     local oldDied=zombieDiedConnections[model]
