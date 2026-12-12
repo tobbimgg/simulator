@@ -192,10 +192,13 @@ assert "prompt:SetAttribute(\"ServerBound\",true)" in server
 assert "promptHumanoid.Health<=0" in server and "prompt.MaxActivationDistance+5" in server
 assert "EvacuationPrepPrompt" in map_service and "EvacuationPrompt" in map_service
 assert "EvacuationPrepared" in map_service and "TransportType" in map_service
-assert "buildBoatRoute" in map_service and "buildTrainRoute" in map_service
-assert "buildHospitalRoute" in map_service and "buildPlaneRoute" in map_service
+assert "local ROUTES={" in map_service
+assert "DeadCity_DockEscape" in map_service and "LastCheckpoint_RailEscape" in map_service
+assert "SilentHospital_AmbulanceEscape" in map_service and "FinalExtraction_Airfield" in map_service
+assert 'transport="Boat"' in map_service and 'transport="Train"' in map_service
+assert 'transport="Ambulance"' in map_service and 'transport="Airplane"' in map_service
 assert "Hạ cầu cảng" in map_service and "Chuyển đường ray" in map_service
-assert "Lắp bình điện" in map_service and "Bơm nhiên liệu" in map_service
+assert "Lắp bình điện xe cứu thương" in map_service and "Nạp nhiên liệu và kiểm tra máy bay" in map_service
 print("PASS: chapter-specific boat/train/ambulance/airplane escape routes, two-step prompts and zombie LOS/stuck recovery")
 
 assert "ZombieCountMultiplier=0.9" in config and "ZombieCountMultiplier=1.1" in config
