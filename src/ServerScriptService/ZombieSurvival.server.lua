@@ -1843,6 +1843,9 @@ LobbyRemote.OnServerEvent:Connect(function(player, action)
             matchActive = true
             currentWave = 0
             matchEscaped=false
+            activeMatchChapter=math.clamp(math.floor(tonumber(profiles[player] and profiles[player].activeCampaignChapter) or 1),1,4)
+            CampaignMapService.Apply(Workspace,activeMatchChapter)
+            bindExtractionPrompt()
             matchStats = {}
             sessionLoadouts = {}
         end
