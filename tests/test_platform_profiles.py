@@ -93,7 +93,7 @@ assert "if placeId<=0 then" in server
 assert "buildMap()" in server
 assert "currentWave >= MAX_MATCH_WAVES" in server
 assert "challengeId==\"HeadHunter\" and run.kills>=20" in server
-assert "if currentWave >= MAX_MATCH_WAVES then" in server
+assert "if currentWave >= MAX_MATCH_WAVES or matchEscaped then" in server
 assert "UpdateAsync" in store and "GetAsync" in store
 assert "task.wait(120)" in server
 assert "BindToClose" in server
