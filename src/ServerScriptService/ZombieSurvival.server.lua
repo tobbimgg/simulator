@@ -1372,9 +1372,51 @@ removeFromRoom = function(player)
     elseif room.leader==player then room.leader=room.members[1]; room.ready[room.leader.UserId]=true end
     publishRooms()
 end
+
+local function startRoomInCurrentServer(room, party, platform)
+    local partySet = {}
+    for _, member in ipairs(party) do partySet[member] = true end
+    for _, member in ipairs(Players:GetPlayers()) do
+        if member:GetAttribute("InLobby") ~= true and not partySet[member] then
+            StateRemote:FireClient(room.leader,{notice="Máy chủ này đang có một trận khác. Hãy tạo phòng ở máy chủ sảnh trống."})
+            return false
+        end
+    end
+
+    -- A public lobby server can host one co-op match without a second Place.
+    -- Rebuild the selected map only after confirming nobody outside this party is deployed.
+    for _, zombie in ipairs(zombiesFolder:GetChildren()) do zombie:Destroy() end
+    aliveZombies = 0
+    local oldCity = Workspace:FindFirstChild("ZombieCityMap")
+    local oldBase = Workspace:FindFirstChild("ZombieMilitaryMap")
+    if oldCity then oldCity:Destroy() end
+    if oldBase then oldBase:Destroy() end
+    activeMapId = room.mapId == "MilitaryBase" and "MilitaryBase" or "CityRuins"
+    buildMap()
+
+    Workspace:SetAttribute("MatchPlatform", platform)
+    matchActive = true
+    currentWave = 0
+    currentDifficulty = "Normal"
+    difficultyVotes = {}
+    matchStats = {}
+    sessionLoadouts = {}
+    for _, member in ipairs(party) do
+        playerRoom[member] = nil
+        sessionLoadouts[member] = profiles[member] and profiles[member].equipped or DEFAULT_WEAPON
+        matchStats[member] = {kills=0, damage=0, waves=0}
+        member:SetAttribute("MatchPlatform", platform)
+        member:SetAttribute("InLobby", false)
+        member:SetAttribute("ChallengeUsedSupply", false)
+        StateRemote:FireClient(member,{notice="Đội đã triển khai! Wave 1 sắp bắt đầu."})
+    end
+    lobbyRooms[room.id] = nil
+    publishRooms()
+    sendState()
+    return true
+end
+
 local function teleportRoom(room)
-    local placeId=tonumber(PlatformConfig.MatchPlaceId) or 0
-    if placeId<=0 then StateRemote:FireClient(room.leader,{notice="Chưa cấu hình Combat Place ID trong PlatformConfig.lua."}); return end
     local party={}
     for _,member in ipairs(room.members) do if member.Parent==Players then table.insert(party,member) end end
     if #party<1 or #party>(GameConfig.MaxPlayers or 6) then return end
@@ -1382,8 +1424,16 @@ local function teleportRoom(room)
         if member~=room.leader and room.ready[member.UserId]~=true then
             StateRemote:FireClient(room.leader,{notice="Còn thành viên chưa sẵn sàng."}); return
         end
+        if member:GetAttribute("InLobby") ~= true or not profiles[member] then
+            StateRemote:FireClient(room.leader,{notice="Có thành viên chưa sẵn sàng hoặc dữ liệu chưa tải xong."}); return
+        end
     end
     local platform=room.platform or PlatformConfig.Normalize(room.leader:GetAttribute("MatchPlatform"))
+    local placeId=tonumber(PlatformConfig.MatchPlaceId) or 0
+    if placeId<=0 then
+        startRoomInCurrentServer(room, party, platform)
+        return
+    end
     local ok,accessCode=pcall(function() return TeleportService:ReserveServerAsync(placeId) end)
     if not ok or type(accessCode)~="string" then
         StateRemote:FireClient(room.leader,{notice="Không thể tạo máy chủ trận. Kiểm tra Place ID và quyền truy cập."})
