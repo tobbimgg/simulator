@@ -822,6 +822,7 @@ local function makeZombie(position, wave, zombieType)
 
     local runtimeConfig = table.clone(GameConfig)
     runtimeConfig.ZombieThinkInterval = platformProfile.ZombieThinkInterval or GameConfig.ZombieThinkInterval
+    runtimeConfig.FarZombieThinkInterval = platformProfile.FarZombieThinkInterval or (runtimeConfig.ZombieThinkInterval * 1.35)
     runtimeConfig.PathRecomputeInterval = platformProfile.PathRecomputeInterval or 5
     runtimeConfig.MaxConcurrentPathComputes = platformProfile.MaxConcurrentPathComputes or 4
     ZombieAIService.Start(
