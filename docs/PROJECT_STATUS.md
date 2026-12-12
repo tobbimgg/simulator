@@ -1,6 +1,6 @@
 # Project status — Zombie Survival
 
-Last code pass: V29 plus the local co-op fallback pass.
+Last code pass: V29, same-server co-op fallback, Roblox-style atmospheric map pass and three-companion pass.
 
 ## Implemented in the repository
 
@@ -12,7 +12,7 @@ Last code pass: V29 plus the local co-op fallback pass.
 - Five-wave matches, difficulty voting, optional personal kill mission, optional end-of-match challenges and boss waves.
 - Zombie variants, gunshot hearing, dormant room ambushes, breakable doors, concealed spawning, pathfinding throttling, pooling and shared target caching.
 - Mobile/PC performance profiles and client Low/Medium/High/Super Low visual presets.
-- PC controls: right mouse aim, left mouse fire, R reload, V melee, F class skill, G grenade, T flashlight, 1–3 weapon slots. Current bindings are fixed in code; an in-game key remapper is not implemented.
+- PC controls: right mouse aim, left mouse fire, R reload, V melee, F class skill, G grenade, T flashlight, 1–3 weapon slots. A compact in-game KEYS panel supports session-only keyboard rebinding; bindings are not persisted after leaving.
 - CI source/config tests and Rojo project build.
 
 ## Remaining work that can be prepared without Roblox Studio
@@ -20,9 +20,9 @@ Last code pass: V29 plus the local co-op fallback pass.
 - Keep expanding regression tests and maintain the installation / test checklist.
 - Review balancing values after the first real playtest; source-level numbers are only initial tuning.
 - Replace procedural blockout visuals with final authored assets when available.
-- Add real sound and animation asset IDs. Audio config intentionally contains empty placeholders.
+- Add real sound and animation asset IDs. Audio config intentionally contains empty placeholders; do not ship unverified asset IDs.
 - Campaign chapter names/objectives exist in config, but the full chapter progression, cutscenes and chapter-specific mission scripting are not implemented.
-- K9 Scout companion is implemented: buy/equip at Field Desk, persistent ownership/equip, follows its owner and briefly marks nearby infected for the squad. More pet types/animations are not yet implemented.
+- Three support companions are implemented through Field Desk with persistent ownership/equip: K9 Scout (nearby threat marking), Recon Drone (longer-range marking) and Field Bot (medium-range marking). They are server-controlled followers and do not deal damage. Dedicated companion animations are not yet implemented.
 - Match rooms are scoped to one public lobby server. There is no global cross-server room browser.
 
 ## Requires a Roblox account / Creator Dashboard / Studio
