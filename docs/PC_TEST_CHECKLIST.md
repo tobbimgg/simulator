@@ -27,7 +27,7 @@ Do not publish publicly until the checks below are completed.
 
 - [ ] Fire every weapon; verify ammo, reload, range, hit registration and server-side damage.
 - [ ] Test PC controls: RMB aim, LMB fire, R reload, V melee, F skill, G grenade, T flashlight, 1–3 weapon slots.
-- [ ] Open KEYS and rebind each keyboard action; verify input works after rebinding and note that bindings currently reset after leaving.
+- [ ] Open KEYS and rebind each keyboard action; verify input works after rebinding and verify bindings persist after leaving and rejoining.
 - [ ] Test mobile shoot/reload/skill/utility controls and camera.
 - [ ] Verify Easy, Normal and Hard voting before Wave 1 and that difficulty locks after deployment.
 - [ ] On Normal, verify Mobile waves are 100/150/200/250/300 and PC waves are 150/225/300/375/450.
@@ -52,6 +52,7 @@ Do not publish publicly until the checks below are completed.
 - [ ] Buy and equip weapons, upgrade damage, weapon stats, attachments, skins and class perks.
 - [ ] Leave and rejoin; confirm Coins, Kills, unlocks, upgrades, skins, class and XP persist.
 - [ ] Confirm autosave, PlayerRemoving save and BindToClose save do not produce errors.
+- [ ] Change PC keybinds, leave and rejoin; verify saved settings load and duplicate/reserved keys are rejected.
 - [ ] Verify optional challenges and blue-coin rewards.
 - [ ] Unlock K9 Scout, Recon Drone and Field Bot; equip/unequip each, respawn and rejoin; verify correct follower model, follow height, marking range and no collision with players.
 
