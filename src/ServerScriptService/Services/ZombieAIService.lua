@@ -107,7 +107,10 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
             if not targetRoot or not targetHumanoid or not targetHumanoid.Parent then return false end
             local params = RaycastParams.new()
             params.FilterType = Enum.RaycastFilterType.Exclude
-            params.FilterDescendantsInstances = {model}
+            local excluded = {model}
+            local zombiesFolder = Workspace:FindFirstChild("Zombies")
+            if zombiesFolder then table.insert(excluded, zombiesFolder) end
+            params.FilterDescendantsInstances = excluded
             params.IgnoreWater = true
             local origin = root.Position + Vector3.new(0, 1.5, 0)
             local direction = targetRoot.Position - origin
@@ -315,6 +318,7 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                             }):Play()
                             Debris:AddItem(blast, 0.35)
 
+                            local blastDamage = (zombieType == "Bomber" and 75 or config.ExploderDamage) * difficulty.DamageMultiplier
                             for _, victim in ipairs(Players:GetPlayers()) do
                                 local victimCharacter = victim.Character
                                 local victimRoot = victimCharacter and victimCharacter:FindFirstChild("HumanoidRootPart")
@@ -322,10 +326,18 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                                 if victim:GetAttribute("InLobby") ~= true and victimRoot and victimHumanoid
                                     and victimHumanoid.Health > 0
                                     and (victimRoot.Position - root.Position).Magnitude <= config.ExploderRadius then
-                                    victimHumanoid:TakeDamage((zombieType == "Bomber" and 75 or config.ExploderDamage) * difficulty.DamageMultiplier)
+                                    victimHumanoid:TakeDamage(blastDamage)
                                     if zombieType == "Charger" then
                                         victimRoot.AssemblyLinearVelocity = root.CFrame.LookVector*58 + Vector3.new(0,26,0)
                                     end
+                                end
+                            end
+                            for _, bot in ipairs(botsFolder:GetChildren()) do
+                                local botRoot = bot:FindFirstChild("HumanoidRootPart")
+                                local botHumanoid = bot:FindFirstChildOfClass("Humanoid")
+                                if botRoot and botHumanoid and botHumanoid.Health > 0
+                                    and (botRoot.Position - root.Position).Magnitude <= config.ExploderRadius then
+                                    botHumanoid:TakeDamage(blastDamage)
                                 end
                             end
                             humanoid.Health = 0
