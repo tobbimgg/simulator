@@ -119,3 +119,14 @@ Test at least:
 - [ ] Stand a support bot inside an Exploder/Bomber blast radius; confirm it takes damage and can be downed.
 - [ ] Stand a player and bot behind another zombie; confirm Spitter and other visibility-dependent attacks are not blocked by the intervening zombie.
 - [ ] Enable Blood FX on High quality, hit a zombie and confirm the blood particles emit. Confirm Low/Super Low still suppress cosmetic effects.
+
+
+## V35 graphics optimization playtest
+- [ ] Spawn a large group of standard zombies; confirm names are hidden beyond 45 studs and health bars beyond 35 studs.
+- [ ] Spawn the Mutated Brute boss; confirm its name and health display remain visible within 250 studs.
+- [ ] Switch to Super Low; confirm Decal and Texture objects disappear and BaseParts use SmoothPlastic.
+- [ ] Switch Super Low to Low/Medium/High; confirm original texture visibility and each part's original material are restored.
+- [ ] Create more than 20 simultaneous bullet events; confirm the client tracer pool never allocates more than 20 tracer Parts and recycles them after 0.055 seconds.
+- [ ] Change graphics preset and each individual toggle, leave and rejoin; confirm all saved graphics settings load on the next session.
+- [ ] Verify a fresh profile still defaults to Low on touch-only mobile and Medium on PC.
+- [ ] Compare client FPS, memory, server Heartbeat and network usage with the same map, player count and wave before/after; record results separately for Low-end Android, mid-range Android and PC.
