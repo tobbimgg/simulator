@@ -89,6 +89,7 @@ local matchActive = false
 local activeMapId = "CityRuins"
 local globalRoomMap
 pcall(function() globalRoomMap = MemoryStoreService:GetSortedMap("ZombieSurvival_GlobalRooms_v1") end)
+local publishRooms
 local lobbyRooms = {}
 local playerRoom = {}
 local roomSequence = 0
@@ -1601,7 +1602,7 @@ local function roomSnapshot()
     table.sort(result,function(a,b) return a.id<b.id end)
     return result
 end
-local function publishRooms()
+publishRooms = function()
     local snapshot=roomSnapshot()
     MatchmakingRemote:FireAllClients({rooms=snapshot})
     if globalRoomMap then
