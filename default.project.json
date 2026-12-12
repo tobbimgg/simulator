@@ -28,6 +28,12 @@
         },
         "PlatformClient": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/PlatformClient.client.lua"
+        },
+        "CampaignCutscene": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/CampaignCutscene.client.lua"
+        },
+        "CharacterEffects": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/CharacterEffects.client.lua"
         }
       }
     }
