@@ -86,6 +86,8 @@ local currentWave, aliveZombies = 0, 0
 local doorDamageTimes = {}
 local MAX_MATCH_WAVES = 5
 local matchActive = false
+local matchEscaped = false
+local activeMatchChapter = 1
 local activeMapId = "CityRuins"
 local globalRoomMap
 pcall(function() globalRoomMap = MemoryStoreService:GetSortedMap("ZombieSurvival_GlobalRooms_v1") end)
@@ -1300,8 +1302,10 @@ local function spawnWave(wave)
     end
     local ambushCount = math.min(#ambushRooms, 3, math.floor(count * 0.08))
     for i = 1, count do
+        if matchEscaped then break end
         local _, platformProfile = PlatformConfig.Get(Workspace:GetAttribute("MatchPlatform"))
-        while aliveZombies >= (platformProfile.MaxAliveZombies or GameConfig.MaxAliveZombies or 28) do task.wait(0.5) end
+        while aliveZombies >= (platformProfile.MaxAliveZombies or GameConfig.MaxAliveZombies or 28) and not matchEscaped do task.wait(0.5) end
+        if matchEscaped then break end
         local character = spawnTargets[((i - 1) % #spawnTargets) + 1]
         local root = character and character:FindFirstChild("HumanoidRootPart")
         local center = root and root.Position or GameConfig.PlayerSpawn
@@ -1346,13 +1350,13 @@ local function spawnWave(wave)
         makeZombie(spawnPosition, wave, zombieType, spawnOptions)
         task.wait(platformProfile.ZombieSpawnInterval or GameConfig.ZombieSpawnInterval or 0.45)
     end
-    if WaveService.IsBossWave(wave, GameConfig.BossWaveInterval) then
+    if not matchEscaped and WaveService.IsBossWave(wave, GameConfig.BossWaveInterval) then
         local _, bossProfile = PlatformConfig.Get(Workspace:GetAttribute("MatchPlatform"))
-        while aliveZombies >= (bossProfile.MaxAliveZombies or GameConfig.MaxAliveZombies or 28) do
+        while aliveZombies >= (bossProfile.MaxAliveZombies or GameConfig.MaxAliveZombies or 28) and not matchEscaped do
             task.wait(0.5)
         end
         local bossPosition = chooseSpawnPosition(GameConfig.PlayerSpawn,Vector2.new(1,0))
-        if bossPosition then makeZombie(bossPosition, wave, "Boss") end
+        if not matchEscaped and bossPosition then makeZombie(bossPosition, wave, "Boss") end
         StateRemote:FireAllClients({notice="BOSS WAVE! MUTATED BRUTE INCOMING"})
     end
 end
@@ -1456,6 +1460,8 @@ local function setupPlayer(player)
         if not matchActive then
             matchActive = true
             currentWave = 0
+            matchEscaped=false
+            activeMatchChapter=math.clamp(math.floor(tonumber(teleportData.campaignChapter) or 1),1,4)
             end
         matchStats[player] = {kills=0, damage=0, waves=0}
         sessionLoadouts[player] = profile.equipped
@@ -1536,6 +1542,8 @@ local function setupPlayer(player)
     profilePayload(player, "Welcome back")
     if joiningMatch then
         CampaignMapService.Apply(Workspace, teleportData.campaignChapter or 1)
+        bindExtractionPrompt()
+        activeMatchChapter=math.clamp(math.floor(tonumber(teleportData.campaignChapter) or 1),1,4)
         task.delay(2,function() if player.Parent then CampaignSceneRemote:FireClient(player,{chapter=teleportData.campaignChapter or 1,phase="intro"}) end end)
     end
     local incomingRoomId = teleportData.globalRoomId
@@ -1650,6 +1658,53 @@ removeFromRoom = function(player)
     publishRooms()
 end
 
+
+local function bindExtractionPrompt()
+    local folder=Workspace:FindFirstChild("CampaignChapterLandmarks",true)
+    local vehicle=folder and folder:FindFirstChild("ExtractionVehicle")
+    local prompt=vehicle and vehicle:FindFirstChild("EvacuationPrompt")
+    if not prompt or not prompt:IsA("ProximityPrompt") then return end
+    prompt.Triggered:Connect(function(player)
+        if matchEscaped or not matchActive or not player or player:GetAttribute("InLobby")==true then return end
+        local promptRoot=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        if not promptRoot then return end
+        for _,member in ipairs(Players:GetPlayers()) do
+            if member:GetAttribute("InLobby")~=true then
+                local character=member.Character
+                local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+                local root=character and character:FindFirstChild("HumanoidRootPart")
+                if humanoid and humanoid.Health>0 and root and (root.Position-promptRoot.Position).Magnitude>(GameConfig.ExtractionTeamRadius or 60) then
+                    StateRemote:FireClient(player,{notice="Hãy tập hợp đồng đội gần xe sơ tán trước khi rời thành phố."})
+                    return
+                end
+            end
+        end
+        matchEscaped=true
+        StateRemote:FireAllClients({notice="EVACUATION! Đội đã rời thành phố. Không cần tiêu diệt Zombie còn lại."})
+        for _,member in ipairs(Players:GetPlayers()) do
+            if member:GetAttribute("InLobby")~=true then
+                local profile=profiles[member]
+                local definition=CampaignConfig.Chapters[activeMatchChapter]
+                if profile and definition then
+                    profile.campaignProgress=profile.campaignProgress or {}
+                    local progress=profile.campaignProgress[activeMatchChapter] or {kills=0,waves=0,completed=false}
+                    profile.campaignProgress[activeMatchChapter]=progress
+                    if not progress.completed then
+                        progress.completed=true
+                        profile.campaignUnlockedChapter=math.max(profile.campaignUnlockedChapter or 1,math.min(5,activeMatchChapter+1))
+                        if activeMatchChapter<4 then profile.activeCampaignChapter=activeMatchChapter+1 end
+                        local stats=member:FindFirstChild("leaderstats")
+                        if stats and stats:FindFirstChild("Coins") then stats.Coins.Value+=definition.Reward end
+                        ProgressionRemote:FireClient(member,{campaign=campaignPayload(profile),message="CITY EVACUATED: "..definition.Name.." • +"..definition.Reward.." Yellow Coins"})
+                        saveProfile(member)
+                    end
+                end
+                StateRemote:FireClient(member,{extractionComplete=true,nextChapter=math.min(4,activeMatchChapter+1)})
+            end
+        end
+    end)
+end
+
 local function startRoomInCurrentServer(room, party, platform)
     local partySet = {}
     for _, member in ipairs(party) do partySet[member] = true end
@@ -1671,6 +1726,9 @@ local function startRoomInCurrentServer(room, party, platform)
     activeMapId = room.mapId == "MilitaryBase" and "MilitaryBase" or "CityRuins"
     buildMap()
     CampaignMapService.Apply(Workspace, room.campaignChapter or 1)
+    bindExtractionPrompt()
+    activeMatchChapter=math.clamp(math.floor(tonumber(room.campaignChapter) or 1),1,4)
+    matchEscaped=false
 
     Workspace:SetAttribute("MatchPlatform", platform)
     matchActive = true
@@ -1778,6 +1836,7 @@ LobbyRemote.OnServerEvent:Connect(function(player, action)
         if not matchActive then
             matchActive = true
             currentWave = 0
+            matchEscaped=false
             matchStats = {}
             sessionLoadouts = {}
         end
@@ -2384,27 +2443,28 @@ task.spawn(function()
             currentWave += 1
             sendState()
             spawnWave(currentWave)
-            while aliveZombies > 0 and #Players:GetPlayers() > 0 do
+            while aliveZombies > 0 and #Players:GetPlayers() > 0 and not matchEscaped do
                 task.wait(1)
             end
             for _,player in ipairs(Players:GetPlayers()) do
                 if player:GetAttribute("InLobby") ~= true and matchStats[player] then
-                    matchStats[player].waves = currentWave
+                    local waveCleared = not matchEscaped and aliveZombies <= 0
+                    if waveCleared then matchStats[player].waves = currentWave end
                     local profile = profiles[player]
-                    if profile then
+                    if profile and waveCleared then
                         local className = profile.class or "Assault"
                         profile.classXP[className] = (profile.classXP[className] or 0) + 25
                         updateCampaignProgress(player, "waves", 1)
                     end
                 end
             end
-            if currentWave >= MAX_MATCH_WAVES then
+            if currentWave >= MAX_MATCH_WAVES or matchEscaped then
                 for _,player in ipairs(Players:GetPlayers()) do
                     if player:GetAttribute("InLobby") ~= true then
                         local profile, state, stats = profiles[player], combatState[player], player:FindFirstChild("leaderstats")
                         local run = matchStats[player] or {kills=0, damage=0, waves=MAX_MATCH_WAVES}
                         if profile and state and stats then
-                            local earnedCoins = 100 + run.kills * 3 + run.waves * 20
+                            local earnedCoins = 100 + run.kills * 3 + run.waves * 20 + (matchEscaped and (GameConfig.ExtractionRewardCoins or 150) or 0)
                             local blueReward=0
                             local challengeId=player:GetAttribute("ChallengeMode")
                             if challengeId and ProgressionConfig.Challenges[challengeId] then
@@ -2428,13 +2488,14 @@ task.spawn(function()
                             updateCharacterAppearance(player)
                             StateRemote:FireClient(player,{matchResults=true, waves=run.waves, kills=run.kills,
                                 classXP=profile.classXP[className], weaponXP=profile.weaponXP[usedWeapon],
-                                coins=earnedCoins, blueCoins=blueReward, notice="SWARM RUSH COMPLETE • Field loot returned"})
+                                coins=earnedCoins, blueCoins=blueReward, notice=matchEscaped and "CITY EVACUATED • Survived and moved to the next city" or "SWARM RUSH COMPLETE • Field loot returned"})
                             profilePayload(player,"Match rewards saved")
                             saveProfile(player)
                         end
                     end
                 end
                 matchActive = false
+                matchEscaped = false
                 currentWave = 0
                 matchStats = {}
                 sessionLoadouts = {}
@@ -2443,7 +2504,7 @@ task.spawn(function()
                 sendState()
             end
             for _,player in ipairs(Players:GetPlayers()) do
-                if player:GetAttribute("InLobby") ~= true then
+                if matchActive and not matchEscaped and player:GetAttribute("InLobby") ~= true then
                 local supplies=player:GetAttribute("Supplies") or 0
                 player:SetAttribute("Supplies",supplies+(GameConfig.HordeWaveSupplies or 15))
                 StateRemote:FireClient(player,{supplies=player:GetAttribute("Supplies"),notice="Wave cleared: +"..(GameConfig.HordeWaveSupplies or 15).." Supplies"})
