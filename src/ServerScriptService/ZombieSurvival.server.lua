@@ -2006,7 +2006,9 @@ end)
 
 
 SettingsRemote.OnServerEvent:Connect(function(player,action,payload)
-    if type(action)~="string" or not allowRemote(player,"Settings_"..action,0.5) then return end
+    local allowedSettingsActions={GetGraphics=true,SaveGraphicsSettings=true,GetPCKeybinds=true,SavePCKeybinds=true}
+    if type(action)~="string" or not allowedSettingsActions[action]
+        or not allowRemote(player,"Settings_"..action,0.5) then return end
     local profile=profiles[player]
     if not profile then return end
     if action=="GetGraphics" then
