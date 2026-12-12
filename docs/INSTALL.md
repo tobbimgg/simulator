@@ -287,3 +287,7 @@ The Field Desk now includes a STORY tab with four persistent chapters:
 4. Final Extraction — 100 kills and 5 cleared waves; 900 Yellow Coins.
 
 Chapter objectives accumulate across deployments. Select an unlocked chapter while in Headquarters. Campaign objectives are separate from match victory; a match is still won by completing its five waves, with no mandatory kill quota. The listed map is a recommendation, not a hard map lock.
+
+
+## PC keybind persistence
+The PC-only KEYS panel supports rebinding Aim, Reload, Melee, Class Skill, Grenade, Flashlight and weapon slots 1–3. The server validates key names and rejects reserved or duplicate keys, then saves the settings with the player's profile. Left Mouse Button remains the fire input and is not remappable in this version.
