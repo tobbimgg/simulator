@@ -180,3 +180,20 @@ assert sum([350,400,450,500,550]) == 2250
 print("PASS: horde target and evacuation source wiring")
 
 assert "local completed = saved.completed==true" in server
+
+
+# V31 original evacuation routes and zombie recovery checks
+ai_service = Path("src/ServerScriptService/Services/ZombieAIService.lua").read_text(encoding="utf-8")
+assert "local function canSeeTarget(targetRoot, targetHumanoid)" in ai_service
+assert "targetVisible" in ai_service and "targetHumanoid and targetVisible and distance <= attackDistance" in ai_service
+assert "stuckRecoveryCount" in ai_service and "recoveringFromStuck" in ai_service
+assert "lastProgressAt" in ai_service and "PathfindingService:CreatePath" in ai_service
+assert "prompt:SetAttribute(\"ServerBound\",true)" in server
+assert "promptHumanoid.Health<=0" in server and "prompt.MaxActivationDistance+5" in server
+assert "EvacuationPrepPrompt" in map_service and "EvacuationPrompt" in map_service
+assert "EvacuationPrepared" in map_service and "TransportType" in map_service
+assert "buildBoatRoute" in map_service and "buildTrainRoute" in map_service
+assert "buildHospitalRoute" in map_service and "buildPlaneRoute" in map_service
+assert "Hạ cầu cảng" in map_service and "Chuyển đường ray" in map_service
+assert "Lắp bình điện" in map_service and "Bơm nhiên liệu" in map_service
+print("PASS: chapter-specific boat/train/ambulance/airplane escape routes, two-step prompts and zombie LOS/stuck recovery")
