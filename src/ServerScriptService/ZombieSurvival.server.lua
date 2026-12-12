@@ -1534,6 +1534,10 @@ local function setupPlayer(player)
         if profile.equippedCompanion then task.defer(CompanionService.Equip,player,profile.equippedCompanion,zombiesFolder) end
     end
     profilePayload(player, "Welcome back")
+    if joiningMatch then
+        CampaignMapService.Apply(Workspace, teleportData.campaignChapter or 1)
+        task.delay(2,function() if player.Parent then CampaignSceneRemote:FireClient(player,{chapter=teleportData.campaignChapter or 1,phase="intro"}) end end)
+    end
     local incomingRoomId = teleportData.globalRoomId
     if type(incomingRoomId)=="string" and #incomingRoomId<=80 then
         local targetRoom=lobbyRooms[incomingRoomId]
