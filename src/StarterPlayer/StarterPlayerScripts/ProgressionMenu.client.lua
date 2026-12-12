@@ -36,9 +36,25 @@ local function render()
   for id,skin in pairs(data.catalogue.Skins or {}) do local owned=data.ownedSkins and data.ownedSkins[id]; row(skin.Name.." | "..(data.equippedSkin==id and "EQUIPPED" or owned and "EQUIP" or tostring(skin.Cost).." COINS"),function() Progression:FireServer(owned and "EquipSkin" or "BuySkin",id) end) end
  elseif page=="Challenges" then
   for id,c in pairs(data.catalogue.Challenges or {}) do row(c.Name.." • +"..c.Reward.." BLUE COINS\n"..c.Description.."\nSELECT CHALLENGE",function() Progression:FireServer("StartChallenge",id) end) end
+ elseif page=="Companions" then
+  local catalogue=data.catalogue.Companions or {}
+  for id,c in pairs(catalogue) do
+   local owned=data.ownedCompanions and data.ownedCompanions[id]==true
+   local equipped=data.equippedCompanion==id
+   local action=equipped and "EQUIPPED" or owned and "EQUIP" or ("UNLOCK • "..tostring(c.Cost).." COINS")
+   row(c.Name.." • "..action.."\n"..c.Description,function()
+    if equipped then return end
+    Progression:FireServer(owned and "EquipCompanion" or "BuyCompanion",id)
+   end)
+  end
+  if data.equippedCompanion then row("RETURN K9 TO KENNEL\nUnequip your active companion",function() Progression:FireServer("UnequipCompanion") end) end
  end
 end
-for i,name in ipairs({"Perks","Attachments","Upgrades","Skins","Challenges"}) do local b=make("TextButton",tabs,{Size=UDim2.new(0.2,-3,1,0),Position=UDim2.new((i-1)*0.2,0,0,0),BackgroundColor3=Color3.fromRGB(70,77,59),TextColor3=Color3.fromRGB(235,220,185),Font=Enum.Font.Garamond,TextSize=13,Text=name}); b.Activated:Connect(function() page=name; render() end) end
+local tabNames={"Perks","Attachments","Upgrades","Skins","Challenges","Companions"}
+for i,name in ipairs(tabNames) do
+ local b=make("TextButton",tabs,{Size=UDim2.new(1/#tabNames,-3,1,0),Position=UDim2.new((i-1)/#tabNames,0,0,0),BackgroundColor3=Color3.fromRGB(70,77,59),TextColor3=Color3.fromRGB(235,220,185),Font=Enum.Font.Garamond,TextSize=11,Text=name})
+ b.Activated:Connect(function() page=name; render() end)
+end
 open.Activated:Connect(function() panel.Visible=not panel.Visible; if panel.Visible then Progression:FireServer("Get") end end)
 close.Activated:Connect(function() panel.Visible=false end)
 Progression.OnClientEvent:Connect(function(p) if type(p)~="table" then return end; if p.profile then data=p; render() end; if p.message then status.Text=p.message end end)
