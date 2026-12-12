@@ -238,3 +238,18 @@ assert "if humanoid then humanoid:Destroy() end" in server
 print("PASS: V33 remote scope, forward declarations, DataStore overwrite guard, lobby-only weapon equip, abandoned match cleanup and fresh pooled Humanoids")
 
 print("PASS: 940-stud district, outer spawn lanes, 3 route tasks + preparation + regrouped extraction; Wave 5 waits for evacuation instead of auto-winning")
+
+
+# V34 dormant ambush, explosive bot damage, blood particle parenting and AI visibility regression checks
+ai = Path("src/ServerScriptService/Services/ZombieAIService.lua").read_text(encoding="utf-8")
+client = Path("src/StarterPlayer/StarterPlayerScripts/ZombieClient.client.lua").read_text(encoding="utf-8")
+assert "wakeDormantAmbushesIfLastThreats()" in server
+assert 'zombie:SetAttribute("Dormant", false)' in server
+assert "Mai phục trong các tòa nhà đã thức tỉnh" in server
+assert "for _, bot in ipairs(botsFolder:GetChildren()) do" in ai
+assert "botHumanoid:TakeDamage(blastDamage)" in ai
+assert "local zombiesFolder = Workspace:FindFirstChild(\"Zombies\")" in ai
+assert "table.insert(excluded, zombiesFolder)" in ai
+assert "emitter.Parent=anchor" in client and "emitter:Emit(5)" in client
+assert client.index("emitter.Parent=anchor") < client.index("emitter:Emit(5)")
+print("PASS: V34 dormant ambush wake-up, explosive bot damage, zombie-ignored LOS raycast and blood emitter parenting")
