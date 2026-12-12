@@ -272,7 +272,7 @@ local function saveProfile(player)
         ownedSkins=profile.ownedSkins or {FieldOlive=true}, equippedSkin=profile.equippedSkin or "FieldOlive",
         equippedAttachments=profile.equippedAttachments or {}, challengeStats=profile.challengeStats or {},
         ownedCompanions=profile.ownedCompanions or {}, equippedCompanion=profile.equippedCompanion,
-        pcKeybinds=profile.pcKeybinds or {},
+        pcKeybinds=profile.pcKeybinds or {}, graphicsSettings=profile.graphicsSettings,
         campaignUnlockedChapter=profile.campaignUnlockedChapter or 1,
         activeCampaignChapter=profile.activeCampaignChapter or 1,
         campaignProgress=profile.campaignProgress or {}}
@@ -1002,8 +1002,10 @@ local function makeZombie(position, wave, zombieType, spawnOptions)
     humanoid.MaxHealth = (GameConfig.ZombieHealth + (healthWave - 1) * GameConfig.ZombieHealthPerWave) * variant.HealthMultiplier * (isBoss and GameConfig.BossHealthMultiplier or 1) * difficultyData.HealthMultiplier
     humanoid.Health = humanoid.MaxHealth
     humanoid.WalkSpeed = variant.WalkSpeed
-    if isBoss then humanoid.DisplayName = "MUTATED BRUTE" end
-    if not isBoss then humanoid.DisplayName = zombieType end
+    if isBoss then humanoid.DisplayName = "MUTATED BRUTE" else humanoid.DisplayName = zombieType end
+    humanoid.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.Subject
+    humanoid.NameDisplayDistance=isBoss and 250 or 45
+    humanoid.HealthDisplayDistance=isBoss and 250 or 35
     humanoid.AutoRotate=true; humanoid.BreakJointsOnDeath=false
     for _,stateType in ipairs({Enum.HumanoidStateType.Climbing,Enum.HumanoidStateType.Swimming,Enum.HumanoidStateType.Seated,Enum.HumanoidStateType.FallingDown,Enum.HumanoidStateType.Ragdoll,Enum.HumanoidStateType.Flying,Enum.HumanoidStateType.GettingUp}) do
         pcall(function() humanoid:SetStateEnabled(stateType,false) end)
@@ -1435,6 +1437,7 @@ local function setupPlayer(player)
         class="Assault", droneRechargePerk=false, blueCoins=0, classXP={}, weaponXP={},
         classPerks={}, attachments={}, weaponUpgrades={}, ownedSkins={FieldOlive=true}, equippedSkin="FieldOlive", equippedAttachments={}, challengeStats={},
         ownedCompanions={}, equippedCompanion=nil, pcKeybinds={},
+        graphicsSettings=nil,
         campaignUnlockedChapter=1, activeCampaignChapter=1, campaignProgress={}}
     local data, loadError = PlayerStore:Load(player.UserId)
     if type(data) == "table" then
@@ -1472,6 +1475,18 @@ local function setupPlayer(player)
                         usedKeys[key]=true
                     end
                 end
+            end
+        end
+        if type(data.graphicsSettings)=="table" then
+            local savedGraphics=data.graphicsSettings
+            local quality=savedGraphics.quality
+            if quality=="SuperLow" or quality=="Low" or quality=="Medium" or quality=="High" then
+                profile.graphicsSettings={
+                    quality=quality,
+                    bullet=savedGraphics.bullet==true,
+                    blood=savedGraphics.blood==true,
+                    shadows=savedGraphics.shadows==true,
+                }
             end
         end
         profile.campaignUnlockedChapter = math.clamp(math.floor(tonumber(data.campaignUnlockedChapter) or 1), 1, 5)
@@ -1991,10 +2006,26 @@ end)
 
 
 SettingsRemote.OnServerEvent:Connect(function(player,action,payload)
-    if not allowRemote(player,"Settings",0.5) then return end
+    if type(action)~="string" or not allowRemote(player,"Settings_"..action,0.5) then return end
     local profile=profiles[player]
     if not profile then return end
-    if action=="GetPCKeybinds" then
+    if action=="GetGraphics" then
+        SettingsRemote:FireClient(player,{graphicsSettings=profile.graphicsSettings})
+        return
+    elseif action=="SaveGraphicsSettings" then
+        if type(payload)~="table" then return end
+        local quality=payload.quality
+        if quality~="SuperLow" and quality~="Low" and quality~="Medium" and quality~="High" then return end
+        profile.graphicsSettings={
+            quality=quality,
+            bullet=payload.bullet==true,
+            blood=payload.blood==true,
+            shadows=payload.shadows==true,
+        }
+        saveProfile(player)
+        SettingsRemote:FireClient(player,{graphicsSettings=profile.graphicsSettings})
+        return
+    elseif action=="GetPCKeybinds" then
         SettingsRemote:FireClient(player,{pcKeybinds=profile.pcKeybinds or {}})
         return
     end
