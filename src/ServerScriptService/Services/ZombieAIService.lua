@@ -103,8 +103,20 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
             currentWaypoints=nil
             waypointIndex=0
         end
+        -- A target usually remains in the same visibility state for a few frames.
+        -- Cache per-zombie LOS briefly to avoid raycasting on every AI think tick.
+        local lastVisibilityCheck = 0
+        local lastVisibilityTarget = nil
+        local lastVisibilityHumanoid = nil
+        local cachedTargetVisible = false
+        local VISIBILITY_CACHE_INTERVAL = 0.35
         local function canSeeTarget(targetRoot, targetHumanoid)
             if not targetRoot or not targetHumanoid or not targetHumanoid.Parent then return false end
+            local now = os.clock()
+            if targetRoot == lastVisibilityTarget and targetHumanoid == lastVisibilityHumanoid
+                and now - lastVisibilityCheck < VISIBILITY_CACHE_INTERVAL then
+                return cachedTargetVisible
+            end
             local params = RaycastParams.new()
             params.FilterType = Enum.RaycastFilterType.Exclude
             local excluded = {model}
@@ -115,7 +127,11 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
             local origin = root.Position + Vector3.new(0, 1.5, 0)
             local direction = targetRoot.Position - origin
             local hit = Workspace:Raycast(origin, direction, params)
-            return not hit or hit.Instance:IsDescendantOf(targetHumanoid.Parent)
+            cachedTargetVisible = not hit or hit.Instance:IsDescendantOf(targetHumanoid.Parent)
+            lastVisibilityCheck = now
+            lastVisibilityTarget = targetRoot
+            lastVisibilityHumanoid = targetHumanoid
+            return cachedTargetVisible
         end
         local function requestPath(goal)
             if pathBusy or activePathComputes >= pathConcurrency then return false end
