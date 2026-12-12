@@ -78,6 +78,7 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
     task.spawn(function()
         local lastAttack = 0
         local lastMoveCommand = 0
+        local lastMoveGoal = nil
         -- Each zombie gets a stable lateral lane offset so a horde fans out
         -- instead of stacking into one straight line behind the target.
         local lateralJitter = math.random(-45,45) / 10
