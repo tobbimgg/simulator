@@ -1,0 +1,32 @@
+name: Roblox project checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rojo-build:
+    name: Rojo project build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Rojo
+        uses: rojo-rbx/setup-rojo@v1
+        with:
+          version: "7.4.4"
+      - name: Validate project JSON
+        run: python -m json.tool default.project.json > /dev/null
+      - name: Build place model
+        run: rojo build default.project.json --output /tmp/zombie-survival.rbxlx
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zombie-survival-rbxlx
+          path: /tmp/zombie-survival.rbxlx
+          if-no-files-found: error
