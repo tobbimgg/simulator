@@ -1,0 +1,74 @@
+# Roblox Studio test checklist (when a PC is available)
+
+Do not publish publicly until the checks below are completed.
+
+## A. Import and first boot
+
+- [ ] Install Roblox Studio and Rojo on the PC.
+- [ ] Clone `https://github.com/tobbimgg/simulator` and open the repository root.
+- [ ] Run `rojo serve` and connect the Studio Rojo plugin, or follow the manual mapping in INSTALL.md.
+- [ ] Confirm there is exactly one `ZombieSurvival.server.lua` Script under ServerScriptService.
+- [ ] Confirm all 8 ModuleScripts are present under ServerScriptService/Services.
+- [ ] Confirm all 4 LocalScripts are present under StarterPlayer/StarterPlayerScripts.
+- [ ] Check Output for missing modules, infinite yield warnings and runtime errors.
+- [ ] Set Max Players to 6.
+
+## B. Lobby, solo and bots
+
+- [ ] Join as one player; confirm Headquarters opens and character movement works.
+- [ ] Select each class; verify the correct appearance and skill.
+- [ ] Configure 0, 1 and 5 support bots; confirm team size never exceeds 6.
+- [ ] Verify bots follow, shoot, take damage and rescue the owner when appropriate.
+- [ ] Create a City Ruins room and start it with MatchPlaceId = 0; confirm local co-op deployment works.
+- [ ] Repeat with Military Base; verify the map rebuilds before deployment.
+- [ ] Join with 2–6 players; verify leader, ready state, join/leave and room cleanup.
+
+## C. Combat and wave flow
+
+- [ ] Fire every weapon; verify ammo, reload, range, hit registration and server-side damage.
+- [ ] Test PC controls: RMB aim, LMB fire, R reload, V melee, F skill, G grenade, T flashlight, 1–3 weapon slots.
+- [ ] Test mobile shoot/reload/skill/utility controls and camera.
+- [ ] Verify Easy, Normal and Hard voting before Wave 1 and that difficulty locks after deployment.
+- [ ] On Normal, verify Mobile waves are 100/150/200/250/300 and PC waves are 150/225/300/375/450.
+- [ ] Confirm the active caps are 60 Mobile and 240 PC; the full wave should be spawned in batches as slots free up.
+- [ ] Confirm there is no lifetime kill quota or 800-spawn match cap.
+- [ ] Verify boss wave, special infected, gunshot attraction, dormant ambushes and door destruction.
+- [ ] Confirm victory is based on completing the five waves, not reaching a kill count.
+- [ ] Verify optional challenges reward only when their own condition is met.
+
+## D. Maps and AI
+
+- [ ] Check City Ruins and Military Base spawn lanes, safe camp and all room entrances.
+- [ ] Confirm zombies never visibly spawn in front of a survivor.
+- [ ] Confirm zombies can path around buildings and obstacles without getting trapped.
+- [ ] Check that breakable doors take damage, open/destroy correctly and do not block players after destruction.
+- [ ] Check zombie pooling after repeated waves and verify no duplicate Died connections or zombie count drift.
+- [ ] Test reconnecting or leaving while a match is active.
+
+## E. Data and progression
+
+- [ ] Use a separate unpublished test experience and enable Studio Access to API Services.
+- [ ] Buy and equip weapons, upgrade damage, weapon stats, attachments, skins and class perks.
+- [ ] Leave and rejoin; confirm Coins, Kills, unlocks, upgrades, skins, class and XP persist.
+- [ ] Confirm autosave, PlayerRemoving save and BindToClose save do not produce errors.
+- [ ] Verify optional challenges and blue-coin rewards.
+
+## F. Performance matrix
+
+Test at least:
+- [ ] Low-end Android, Low / Super Low.
+- [ ] Mid-range Android, Low / Medium.
+- [ ] PC, Medium / High.
+- [ ] One player and a full 6-player team.
+- [ ] Record client FPS, server Heartbeat, memory, network receive/send and maximum active zombies.
+- [ ] Increase load gradually; do not assume the configured 60 / 240 active caps are guaranteed safe on every device/server.
+- [ ] Check thermal throttling and long-session performance on phones.
+
+## G. Before public release
+
+- [ ] Configure a dedicated Combat Place only if reserved-server separation is desired; set its Place ID in PlatformConfig.lua.
+- [ ] Test TeleportService in a published private test experience.
+- [ ] Replace placeholder audio/animation assets with owned or licensed asset IDs.
+- [ ] Complete the campaign/pet scope only if those features are still wanted after core gameplay tests.
+- [ ] Review all Output errors and run the GitHub Actions workflow again.
+- [ ] Publish to a private test audience first.
