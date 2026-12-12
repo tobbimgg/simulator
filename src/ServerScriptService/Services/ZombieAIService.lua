@@ -24,6 +24,8 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
         local currentWaypoints, waypointIndex = nil, 0
         local currentPath, blockedConnection = nil, nil
         local lastPathGoal = nil
+        -- Prevent this zombie from queuing overlapping ComputeAsync jobs.
+        local pathBusy = false
         local function clearPath()
             if blockedConnection then blockedConnection:Disconnect(); blockedConnection=nil end
             currentPath=nil
@@ -31,7 +33,8 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
             waypointIndex=0
         end
         local function requestPath(goal)
-            if activePathComputes >= pathConcurrency then return false end
+            if pathBusy or activePathComputes >= pathConcurrency then return false end
+            pathBusy = true
             activePathComputes += 1
             local startPosition = root.Position
             local generationAtRequest = generation
@@ -49,6 +52,7 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                     path:ComputeAsync(startPosition, goal)
                 end)
                 activePathComputes = math.max(0, activePathComputes - 1)
+                pathBusy = false
                 if not ok or not path or path.Status ~= Enum.PathStatus.Success
                     or not model.Parent or humanoid.Health <= 0
                     or model:GetAttribute("PoolGeneration") ~= generationAtRequest then
