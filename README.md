@@ -298,3 +298,11 @@ PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-plat
 ## K9 Scout companion
 - Unlock and equip K9 Scout from FIELD DESK > COMPANIONS for 500 Yellow Coins.
 - K9 follows its owner and briefly highlights a nearby infected target for the squad. Ownership and equipped companion persist in the player profile.
+
+
+## Companion expansion
+- K9 Scout — 500 Yellow Coins; follows the handler and marks infected within 55 studs.
+- Recon Drone — 850 Yellow Coins; hovering follower that marks infected within 75 studs.
+- Field Bot — 1,200 Yellow Coins; ground follower that marks infected within 62 studs.
+- All companions are support-only, deal no damage, and use server-controlled follow/mark logic. Ownership and equipped selection persist.
+- PC keybinds can be changed in the in-game KEYS panel for the current session; they are not yet saved across rejoins.
