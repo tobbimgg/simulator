@@ -428,6 +428,8 @@ end
 local function buildRoom(parent, name, center, width, depth, height, wallColor)
     local room = Instance.new("Folder")
     room.Name = name
+    room:SetAttribute("ZombieAmbushRoom", true)
+    room:SetAttribute("AmbushPosition", center + Vector3.new(0, 2, 0))
     room.Parent = parent
     local wall = 1.5
     part(room, "Floor", Vector3.new(width, 1, depth), center + Vector3.new(0, 0, 0), Color3.fromRGB(88,88,82), Enum.Material.Concrete)
@@ -439,6 +441,26 @@ local function buildRoom(parent, name, center, width, depth, height, wallColor)
     part(room, "FrontRight", Vector3.new(width*0.36,height,wall), center + Vector3.new(width*0.32,height/2,depth/2), wallColor, Enum.Material.Concrete)
     part(room, "Lintel", Vector3.new(width*0.28,height*0.35,wall), center + Vector3.new(0,height*0.825,depth/2), wallColor, Enum.Material.Concrete)
     part(room, "Roof", Vector3.new(width+2,1,depth+2), center + Vector3.new(0,height+0.5,0), Color3.fromRGB(45,48,50), Enum.Material.Metal)
+    local roomDoor = part(room, "ZombieBreakableDoor", Vector3.new(width*0.26,height*0.72,wall),
+        center + Vector3.new(0,height*0.36,depth/2), Color3.fromRGB(76,68,55), Enum.Material.WoodPlanks)
+    roomDoor:SetAttribute("ZombieBreakableDoor", true)
+    roomDoor:SetAttribute("DoorHealth", 120)
+    local doorPrompt = Instance.new("ProximityPrompt")
+    doorPrompt.ActionText = "Open"
+    doorPrompt.ObjectText = "Barricaded Door"
+    doorPrompt.KeyboardKeyCode = Enum.KeyCode.E
+    doorPrompt.HoldDuration = 0.4
+    doorPrompt.MaxActivationDistance = 9
+    doorPrompt.RequiresLineOfSight = false
+    doorPrompt.Parent = roomDoor
+    doorPrompt.Triggered:Connect(function(player)
+        local playerRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        if not playerRoot or (playerRoot.Position - roomDoor.Position).Magnitude > 11 then return end
+        roomDoor:SetAttribute("ZombieBreakableDoor", false)
+        roomDoor.CanCollide = false
+        roomDoor.Transparency = 0.65
+        doorPrompt.Enabled = false
+    end)
     -- Invisible corner fillers flatten tiny V-shaped pockets behind interior walls.
     -- They are deliberately tucked into the wall corners, outside the doorway.
     local trapFolder = Instance.new("Folder")
@@ -513,7 +535,9 @@ local function buildMap()
         part(medical,"MedicalMark",Vector3.new(14,5,1),Vector3.new(105,12,-128),Color3.fromRGB(145,48,42),Enum.Material.Metal)
         createSupply(medical,"First Aid Kit",Vector3.new(105,2,-92),Color3.fromRGB(170,55,55),"Heal +50")
         local hangar=buildRoom(map,"AircraftHangar",Vector3.new(0,0,150),104,76,28,Color3.fromRGB(88,94,96))
-        part(hangar,"HangarDoor",Vector3.new(42,18,2),Vector3.new(0,9,188),Color3.fromRGB(60,68,72),Enum.Material.Metal)
+        local hangarDoor = part(hangar,"HangarDoor",Vector3.new(42,18,2),Vector3.new(0,9,188),Color3.fromRGB(60,68,72),Enum.Material.Metal)
+        hangarDoor:SetAttribute("ZombieBreakableDoor", true)
+        hangarDoor:SetAttribute("DoorHealth", 240)
         for i=-2,2 do
             part(map,"CargoContainer",Vector3.new(22,9,10),Vector3.new(i*34,4.5,65),i%2==0 and Color3.fromRGB(70,91,76) or Color3.fromRGB(92,78,60),Enum.Material.Metal)
         end
@@ -1202,6 +1226,7 @@ local function setupPlayer(player)
     if joiningMatch then
         matchActive = true
         currentWave = 0
+        spawnedThisMatch = 0
         matchStats[player] = {kills=0, damage=0, waves=0}
         sessionLoadouts[player] = profile.equipped
         player:SetAttribute("ChallengeUsedSupply", false)
@@ -1847,6 +1872,7 @@ FireRemote.OnServerEvent:Connect(function(player, direction)
 
     state.lastShot = now
     state.ammo -= 1
+    ZombieSensesService.RegisterNoise(head.Position, 190, player.UserId)
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = {character}
@@ -1994,6 +2020,7 @@ task.spawn(function()
                 end
                 matchActive = false
                 currentWave = 0
+                spawnedThisMatch = 0
                 matchStats = {}
                 sessionLoadouts = {}
                 for _,zombie in ipairs(zombiesFolder:GetChildren()) do zombie:Destroy() end
