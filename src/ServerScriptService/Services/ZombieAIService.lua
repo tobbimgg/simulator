@@ -5,6 +5,7 @@ local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 local PathfindingService = game:GetService("PathfindingService")
+local ZombieSensesService = require(script.Parent:WaitForChild("ZombieSensesService"))
 
 local ZombieAIService = {}
 local activePathComputes = 0
@@ -73,7 +74,7 @@ local function getNearestTarget(zombieRoot, botsFolder)
     return nearest, nearestDistance, nearestRoot, nearestHumanoid
 end
 
-function ZombieAIService.Start(model, humanoid, root, zombieType, variant, config, botsFolder, getDifficulty, onScream)
+function ZombieAIService.Start(model, humanoid, root, zombieType, variant, config, botsFolder, getDifficulty, onScream, onDoorDamage)
     local generation=model:GetAttribute("PoolGeneration") or 0
     task.spawn(function()
         local lastAttack = 0
@@ -145,9 +146,29 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
             return true
         end
         while model.Parent and humanoid.Health > 0 and model:GetAttribute("PoolGeneration")==generation do
-            local nearest, nearestDistance, targetRoot, targetHumanoid = getNearestTarget(root, botsFolder)
+            if model:GetAttribute("Dormant") == true then
+                local _, nearbyDistance = getNearestTarget(root, botsFolder)
+                local ambushNoise = ZombieSensesService.GetHeardNoise(root.Position)
+                if (nearbyDistance and nearbyDistance <= 48) or ambushNoise then
+                    model:SetAttribute("Dormant", false)
+                else
+                    task.wait(config.ZombieThinkInterval or 1)
+                    continue
+                end
+            end
 
-            if nearest and targetRoot and targetHumanoid then
+            local nearest, nearestDistance, targetRoot, targetHumanoid = getNearestTarget(root, botsFolder)
+            local noisePosition, noiseDistance = ZombieSensesService.GetHeardNoise(root.Position)
+            local chasingNoise = false
+            if noisePosition and (not nearestDistance or noiseDistance + 25 < nearestDistance) then
+                targetRoot = {Position = noisePosition}
+                nearestDistance = noiseDistance
+                nearest = nil
+                targetHumanoid = nil
+                chasingNoise = true
+            end
+
+            if targetRoot and (targetHumanoid or chasingNoise) then
                     local now = os.clock()
                     local difficulty = getDifficulty()
                     local distance = nearestDistance or math.huge
@@ -162,6 +183,17 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                     local forward = flatDirection.Magnitude > 0.1 and flatDirection.Unit or Vector3.new(0,0,-1)
                     local right = Vector3.new(-forward.Z,0,forward.X)
                     local jitteredGoal = targetRoot.Position + right*lateralJitter + forward*forwardJitter
+
+                    if onDoorDamage then
+                        local doorRayParams = RaycastParams.new()
+                        doorRayParams.FilterType = Enum.RaycastFilterType.Exclude
+                        doorRayParams.FilterDescendantsInstances = {model}
+                        local obstruction = Workspace:Raycast(root.Position + Vector3.new(0,2,0),
+                            targetRoot.Position - root.Position, doorRayParams)
+                        if obstruction and obstruction.Instance:GetAttribute("ZombieBreakableDoor") == true then
+                            onDoorDamage(obstruction.Instance, zombieType)
+                        end
+                    end
 
                     -- Close-range pursuit uses direct movement. Expensive path computation
                     -- is reserved for distant/obstructed pursuit, where it adds real value.
@@ -204,10 +236,10 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                             humanoid:MoveTo(jitteredGoal)
                         end
                     end
-                    if zombieType == "Stalker" and distance > 9 and distance < 28 and now-lastAttack >= 4 then
+                    if targetHumanoid and zombieType == "Stalker" and distance > 9 and distance < 28 and now-lastAttack >= 4 then
                         lastAttack = now
                         root.AssemblyLinearVelocity = (targetRoot.Position-root.Position).Unit*48 + Vector3.new(0,22,0)
-                    elseif zombieType == "Spitter" and distance > 12 and distance < 58 and now-lastAttack >= 4 then
+                    elseif targetHumanoid and zombieType == "Spitter" and distance > 12 and distance < 58 and now-lastAttack >= 4 then
                         lastAttack = now
                         targetHumanoid:TakeDamage(18*difficulty.DamageMultiplier)
                         local acid = Instance.new("Part")
@@ -215,11 +247,11 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                         acid.Material=Enum.Material.Neon; acid.Color=Color3.fromRGB(160,205,55)
                         acid.Anchored=true; acid.CanCollide=false; acid.Position=targetRoot.Position; acid.Parent=Workspace
                         Debris:AddItem(acid,0.5)
-                    elseif zombieType == "Screamer" and distance < 100 and now-lastAttack >= 14 then
+                    elseif targetHumanoid and zombieType == "Screamer" and distance < 100 and now-lastAttack >= 14 then
                         lastAttack = now
                         if onScream then onScream(root.Position) end
                     end
-                    if distance <= attackDistance
+                    if targetHumanoid and distance <= attackDistance
                         and now - lastAttack >= (config.ZombieAttackCooldown or 1.25) then
                         lastAttack = now
                         if zombieType == "Exploder" or zombieType == "Bomber" then
