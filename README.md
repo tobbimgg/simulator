@@ -231,3 +231,13 @@ PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-plat
 - PC profile: up to 200 active zombies, up to 200 per wave, 220 pooled. The five-wave match scales the requested horde from 40 zombies on wave 1 to 200 on wave 5 before difficulty modifiers.
 - A final server-side cap prevents reinforcements/bosses from exceeding the selected platform's active limit. Pool limits also follow the selected platform.
 - 200 active NPCs is a high-load PC target. Real performance depends on server hardware, map complexity, player count, physics, and replication; profile and stress-test in Roblox Studio before public release. Mobile remains separately capped.
+
+
+## V26 — Platform tuning and continuous build checks
+
+- Mobile profile raised to 50 active zombies maximum, 50 per wave, pool 60. Spawn pacing 0.65s, AI think 1.15s (far targets 1.8s), path refresh 7.5s and at most 2 concurrent path computations.
+- PC remains capped at 200 active zombies, 200 per wave and pool 220. Spawn pacing 0.45s, AI think 1.0s (far targets 1.35s), path refresh 5s and at most 6 concurrent path computations.
+- Both platforms now use direct pursuit at close range (18 studs) and reserve PathfindingService for longer pursuits. This reduces unnecessary path computations when a horde is already engaging survivors.
+- AI update frequency is reduced for zombies far from survivors. Existing server-side active caps, pooling, collision-group setup and disabled unnecessary Humanoid states remain in place.
+- Added GitHub Actions build smoke check for Rojo project compilation on pushes, pull requests and manual dispatch. This validates project mapping/buildability only; it is not a Roblox Studio gameplay or performance test.
+- 50 Mobile / 200 PC are upper limits, not guaranteed safe simultaneous counts. Measure device FPS and server heartbeat in Studio/live telemetry before raising them further.
