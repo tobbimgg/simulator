@@ -75,7 +75,6 @@ end
 local combatState, profiles = {}, {}
 local remoteLimits = {}
 local currentWave, aliveZombies = 0, 0
-local spawnedThisMatch = 0
 local doorDamageTimes = {}
 local MAX_MATCH_WAVES = 5
 local matchActive = false
@@ -726,8 +725,7 @@ end
 local function makeZombie(position, wave, zombieType, spawnOptions)
     local _, platformProfile = PlatformConfig.Get(Workspace:GetAttribute("MatchPlatform"))
     local activeCap = platformProfile.MaxAliveZombies or GameConfig.MaxAliveZombies or 28
-    local matchSpawnCap = platformProfile.MaxZombiesPerMatch or 800
-    if aliveZombies >= activeCap or spawnedThisMatch >= matchSpawnCap then return nil end
+    if aliveZombies >= activeCap then return nil end
     spawnOptions = spawnOptions or {}
     if spawnOptions.allowInterior ~= true then
         position = getOutsideSpawnPosition(position)
@@ -820,7 +818,6 @@ local function makeZombie(position, wave, zombieType, spawnOptions)
     model.Parent = zombiesFolder
     root:SetNetworkOwner(nil)
     aliveZombies += 1
-    spawnedThisMatch += 1
     sendState()
 
     local oldDied=zombieDiedConnections[model]
@@ -1037,9 +1034,7 @@ local function spawnWave(wave)
     waveConfig.MaxZombiesPerWave = platformProfile.MaxZombiesPerWave or GameConfig.MaxZombiesPerWave
     waveConfig.BaseZombiesPerWave = platformProfile.BaseZombiesPerWave or GameConfig.BaseZombiesPerWave
     waveConfig.ZombiesPerWaveIncrease = platformProfile.ZombiesPerWaveIncrease or GameConfig.ZombiesPerWaveIncrease
-    local matchSpawnCap = platformProfile.MaxZombiesPerMatch or 800
-    local remainingMatchSpawns = math.max(0, matchSpawnCap - spawnedThisMatch)
-    local count = math.min(WaveService.GetZombieCount(waveConfig, wave, difficultyData), remainingMatchSpawns)
+    local count = WaveService.GetZombieCount(waveConfig, wave, difficultyData)
     local activePlayers = {}
     for _, player in ipairs(Players:GetPlayers()) do if player:GetAttribute("InLobby") ~= true then table.insert(activePlayers, player) end end
     if #activePlayers == 0 then return end
@@ -1162,8 +1157,7 @@ local function spawnWave(wave)
     end
     if WaveService.IsBossWave(wave, GameConfig.BossWaveInterval) then
         local _, bossProfile = PlatformConfig.Get(Workspace:GetAttribute("MatchPlatform"))
-        while aliveZombies >= (bossProfile.MaxAliveZombies or GameConfig.MaxAliveZombies or 28)
-            and spawnedThisMatch < (bossProfile.MaxZombiesPerMatch or 800) do
+        while aliveZombies >= (bossProfile.MaxAliveZombies or GameConfig.MaxAliveZombies or 28) do
             task.wait(0.5)
         end
         local bossPosition = chooseSpawnPosition(GameConfig.PlayerSpawn,Vector2.new(1,0))
@@ -1236,8 +1230,7 @@ local function setupPlayer(player)
         if not matchActive then
             matchActive = true
             currentWave = 0
-            spawnedThisMatch = 0
-        end
+            end
         matchStats[player] = {kills=0, damage=0, waves=0}
         sessionLoadouts[player] = profile.equipped
         player:SetAttribute("ChallengeUsedSupply", false)
@@ -2031,7 +2024,6 @@ task.spawn(function()
                 end
                 matchActive = false
                 currentWave = 0
-                spawnedThisMatch = 0
                 matchStats = {}
                 sessionLoadouts = {}
                 for _,zombie in ipairs(zombiesFolder:GetChildren()) do zombie:Destroy() end
