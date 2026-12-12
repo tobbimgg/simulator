@@ -9,7 +9,7 @@ Do not publish publicly until the checks below are completed.
 - [ ] Run `rojo serve` and connect the Studio Rojo plugin, or follow the manual mapping in INSTALL.md.
 - [ ] Confirm there is exactly one `ZombieSurvival.server.lua` Script under ServerScriptService.
 - [ ] Confirm all 9 ModuleScripts are present under ServerScriptService/Services.
-- [ ] Confirm all 4 LocalScripts are present under StarterPlayer/StarterPlayerScripts.
+- [ ] Confirm all 6 LocalScripts are present under StarterPlayer/StarterPlayerScripts, including CampaignCutscene and CharacterEffects.
 - [ ] Check Output for missing modules, infinite yield warnings and runtime errors.
 - [ ] Set Max Players to 6.
 
@@ -22,6 +22,8 @@ Do not publish publicly until the checks below are completed.
 - [ ] Create a City Ruins room and start it with MatchPlaceId = 0; confirm local co-op deployment works.
 - [ ] Repeat with Military Base; verify the map rebuilds before deployment.
 - [ ] Join with 2–6 players; verify leader, ready state, join/leave and room cleanup.
+- [ ] Publish a test build, enable Studio Access to API Services, launch two public servers, create a room in server A, refresh from server B and join; verify teleport and party auto-join.
+- [ ] Verify global room records expire after 120 seconds and disappear when their owner closes an empty room.
 
 ## C. Combat and wave flow
 
@@ -34,6 +36,8 @@ Do not publish publicly until the checks below are completed.
 - [ ] Confirm the active caps are 60 Mobile and 240 PC; the full wave should be spawned in batches as slots free up.
 - [ ] Confirm there is no lifetime kill quota or 800-spawn match cap.
 - [ ] Verify boss wave, special infected, gunshot attraction, dormant ambushes and door destruction.
+- [ ] Select each campaign chapter, deploy, verify its intro camera/title and Skip button, then inspect its chapter landmark set.
+- [ ] Equip each companion and verify its idle motion; check sprint dust, damage flash and healing pulse on low-end mobile graphics.
 - [ ] Confirm victory is based on completing the five waves, not reaching a kill count.
 - [ ] Verify optional challenges reward only when their own condition is met.
 
