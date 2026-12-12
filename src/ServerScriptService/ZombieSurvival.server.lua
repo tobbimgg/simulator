@@ -875,7 +875,8 @@ local function makeZombie(position, wave, zombieType, spawnOptions)
                 local spawnAt=screamPosition+Vector3.new(math.cos(angle)*16,0,math.sin(angle)*16)
                 makeZombie(spawnAt,wave,"Runner")
             end
-        end
+        end,
+        damageZombieDoor
     )
     return model
 end
