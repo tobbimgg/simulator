@@ -1601,7 +1601,7 @@ local function roomSnapshot()
                 table.insert(members,{userId=member.UserId,name=member.DisplayName,ready=ready})
             end
         end
-        table.insert(result,{id=room.id,leaderId=room.leader.UserId,leader=room.leader.DisplayName,count=#members,max=GameConfig.MaxPlayers or 6,ready=readyCount,mapId=room.mapId,members=members})
+        table.insert(result,{id=room.id,leaderId=room.leader.UserId,leader=room.leader.DisplayName,count=#members,max=GameConfig.MaxPlayers or 6,ready=readyCount,mapId=room.mapId,platform=room.platform,campaignChapter=room.campaignChapter or 1,members=members})
     end
     table.sort(result,function(a,b) return a.id<b.id end)
     return result
@@ -1613,7 +1613,7 @@ publishRooms = function()
         task.spawn(function()
             for _,room in ipairs(snapshot) do
                 pcall(function()
-                    globalRoomMap:SetAsync(room.id,{id=room.id,leaderId=room.leaderId,leader=room.leader,count=room.count,max=room.max,ready=room.ready,mapId=room.mapId,members=room.members,serverId=game.JobId,placeId=game.PlaceId,platform=Workspace:GetAttribute("MatchPlatform") or "Mobile"},120,os.time())
+                    globalRoomMap:SetAsync(room.id,{id=room.id,leaderId=room.leaderId,leader=room.leader,count=room.count,max=room.max,ready=room.ready,mapId=room.mapId,members=room.members,serverId=game.JobId,placeId=game.PlaceId,platform=room.platform or Workspace:GetAttribute("MatchPlatform") or "Mobile",campaignChapter=room.campaignChapter or 1},120,os.time())
                 end)
             end
         end)
