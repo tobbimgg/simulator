@@ -32,7 +32,7 @@ return {
     ZombieAttackCooldown = 1.4,
     ZombieSpawnRadius = 85,
     PlayerSpawn = Vector3.new(0, 4, 0),
-    MapRadius = 240,
+    MapRadius = 470,
     ExploderDetonateDistance = 7,
     ExploderRadius = 12,
     ExploderDamage = 35,
