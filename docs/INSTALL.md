@@ -277,3 +277,13 @@ CI verifies configuration, source-level regression assertions and Rojo build onl
 - Open FIELD DESK > COMPANIONS at Headquarters.
 - Unlock K9 Scout for 500 Yellow Coins, then equip it. The K9 follows its owner and briefly highlights the nearest infected within 55 studs for the whole squad every 3 seconds.
 - Companion ownership and equipped selection are saved to the player profile. Companions can be changed at Headquarters, not during an active wave.
+
+
+## Campaign chapters
+The Field Desk now includes a STORY tab with four persistent chapters:
+1. Dead City — 30 kills and 2 cleared waves; 250 Yellow Coins.
+2. Last Checkpoint — 55 kills and 3 cleared waves; 400 Yellow Coins.
+3. Silent Hospital — 80 kills and 4 cleared waves; 600 Yellow Coins.
+4. Final Extraction — 100 kills and 5 cleared waves; 900 Yellow Coins.
+
+Chapter objectives accumulate across deployments. Select an unlocked chapter while in Headquarters. Campaign objectives are separate from match victory; a match is still won by completing its five waves, with no mandatory kill quota. The listed map is a recommendation, not a hard map lock.
