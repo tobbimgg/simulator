@@ -241,3 +241,12 @@ PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-plat
 - AI update frequency is reduced for zombies far from survivors. Existing server-side active caps, pooling, collision-group setup and disabled unnecessary Humanoid states remain in place.
 - Added GitHub Actions build smoke check for Rojo project compilation on pushes, pull requests and manual dispatch. This validates project mapping/buildability only; it is not a Roblox Studio gameplay or performance test.
 - 50 Mobile / 200 PC are upper limits, not guaranteed safe simultaneous counts. Measure device FPS and server heartbeat in Studio/live telemetry before raising them further.
+
+
+## V25 — Platform scaling and continuous checks
+
+- Mobile profile: up to 50 active zombies, pool 60, slower spawn pacing, 1.15s AI think interval, 7.5s path refresh and at most 2 concurrent path computations.
+- PC profile: up to 200 active zombies, pool 220, 1.0s AI think interval, 5s path refresh and at most 6 concurrent path computations.
+- Zombie AI now prevents one zombie from starting overlapping PathfindingService computations while its previous computation is still running.
+- GitHub Actions runs the Rojo build and a platform-profile regression test on every push to main, pull request, or manual workflow dispatch.
+- Automated checks validate profile values and project build structure; they do not replace live Roblox Studio server/client performance tests.
