@@ -36,6 +36,18 @@ local function render()
   for id,skin in pairs(data.catalogue.Skins or {}) do local owned=data.ownedSkins and data.ownedSkins[id]; row(skin.Name.." | "..(data.equippedSkin==id and "EQUIPPED" or owned and "EQUIP" or tostring(skin.Cost).." COINS"),function() Progression:FireServer(owned and "EquipSkin" or "BuySkin",id) end) end
  elseif page=="Challenges" then
   for id,c in pairs(data.catalogue.Challenges or {}) do row(c.Name.." • +"..c.Reward.." BLUE COINS\n"..c.Description.."\nSELECT CHALLENGE",function() Progression:FireServer("StartChallenge",id) end) end
+ elseif page=="Campaign" then
+  local campaign=data.campaign or {chapters={}}
+  for _,chapter in ipairs(campaign.chapters or {}) do
+   local state=chapter.Completed and "COMPLETED" or not chapter.Unlocked and "LOCKED" or chapter.Id==campaign.activeChapter and "ACTIVE" or "SELECT"
+   local summary=chapter.Name.." • "..state.."\\n"..chapter.Subtitle.." | "..chapter.RecommendedMap
+   local objective="KILLS "..tostring(chapter.ProgressKills).."/"..tostring(chapter.Kills).." • WAVES "..tostring(chapter.ProgressWaves).."/"..tostring(chapter.Waves).." • +"..tostring(chapter.Reward).." COINS"
+   row(summary.."\\n"..chapter.Description.."\\n"..objective,function()
+    if chapter.Unlocked and not chapter.Completed and chapter.Id~=campaign.activeChapter then
+     Progression:FireServer("SelectCampaignChapter",chapter.Id)
+    end
+   end)
+  end
  elseif page=="Companions" then
   local catalogue=data.catalogue.Companions or {}
   for id,c in pairs(catalogue) do
@@ -50,12 +62,17 @@ local function render()
   if data.equippedCompanion then row("RETURN K9 TO KENNEL\nUnequip your active companion",function() Progression:FireServer("UnequipCompanion") end) end
  end
 end
-local tabNames={"Perks","Attachments","Upgrades","Skins","Challenges","Companions"}
+local tabNames={"Perks","Attachments","Upgrades","Skins","Challenges","Campaign","Companions"}
 for i,name in ipairs(tabNames) do
- local b=make("TextButton",tabs,{Size=UDim2.new(1/#tabNames,-3,1,0),Position=UDim2.new((i-1)/#tabNames,0,0,0),BackgroundColor3=Color3.fromRGB(70,77,59),TextColor3=Color3.fromRGB(235,220,185),Font=Enum.Font.Garamond,TextSize=11,Text=name})
+ local b=make("TextButton",tabs,{Size=UDim2.new(1/#tabNames,-3,1,0),Position=UDim2.new((i-1)/#tabNames,0,0,0),BackgroundColor3=Color3.fromRGB(70,77,59),TextColor3=Color3.fromRGB(235,220,185),Font=Enum.Font.Garamond,TextSize=10,Text=(name=="Campaign" and "STORY" or name=="Companions" and "PETS" or name)})
  b.Activated:Connect(function() page=name; render() end)
 end
 open.Activated:Connect(function() panel.Visible=not panel.Visible; if panel.Visible then Progression:FireServer("Get") end end)
 close.Activated:Connect(function() panel.Visible=false end)
-Progression.OnClientEvent:Connect(function(p) if type(p)~="table" then return end; if p.profile then data=p; render() end; if p.message then status.Text=p.message end end)
+Progression.OnClientEvent:Connect(function(p)
+ if type(p)~="table" then return end
+ if p.profile then data=p; render()
+ elseif p.campaign and data then data.campaign=p.campaign; render() end
+ if p.message then status.Text=p.message end
+end)
 Effects.OnClientEvent:Connect(function(p) if type(p)~="table" or p.kind~="hitmarker" then return end; local m=make("TextLabel",gui,{BackgroundTransparency=1,Size=UDim2.fromOffset(42,42),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Text=p.killed and "X" or p.headshot and "+" or "x",TextColor3=p.killed and Color3.fromRGB(235,90,65) or Color3.fromRGB(245,235,205),Font=Enum.Font.GothamBlack,TextSize=28}); task.delay(0.16,function() if m.Parent then m:Destroy() end end) end)
