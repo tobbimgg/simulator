@@ -220,6 +220,12 @@ The match server selects its limits from PlatformConfig.lua using the platform p
 The AI now blocks overlapping path calculations per zombie. GitHub Actions automatically runs the Rojo build and tests/test_platform_profiles.py on pushes to main, pull requests, and manual runs. This catches configuration regressions and build issues, but cannot simulate live Roblox physics, pathfinding, replication or FPS. Test those in Studio with separate mobile/PC devices or emulators before publishing.
 
 
+## V27 target and spawn optimization
+
+The active zombie cap is 60 at once on Mobile and 200 at once on PC. These values do not end a match: the five-wave completion rule remains the victory condition. The per-wave spawn budget is separately set to 60/200. Defeated zombies free an active slot; the pool may reuse their models.
+
+Zombie AI shares a 0.3-second target snapshot across all active zombies, rather than each zombie rebuilding the Players/Bots target list. Close pursuit also avoids repeatedly issuing the same movement destination. CI checks these source-level safeguards; live Roblox Studio physics, replication, pathfinding and FPS testing remain necessary.
+
 ## V26 large-horde stability
 
 Zombie pooling uses a global total counter across all zombie types, rather than allowing the full pool allowance for every type. When a model is reused, the total pooled count decreases; when it is stored, the count increases only if the platform pool limit has room. This keeps the actual retained model count within the Mobile/PC budget. AI tasks are also given a randomized initial delay so 50 or 200 zombies do not all begin their target scan on the same frame.
