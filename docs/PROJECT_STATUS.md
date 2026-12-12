@@ -22,8 +22,8 @@ Last code pass: V31, chapter-specific evacuation routes, transport objectives, a
 - Replace procedural blockout visuals with final authored assets when available.
 - Add real sound and animation asset IDs. Audio config intentionally contains empty placeholders; do not ship unverified asset IDs.
 - Four-chapter campaign progression is implemented in source: persistent chapter unlocks, selectable active chapter, cumulative kill + wave objectives, Yellow Coin completion rewards and a Story tab in Field Desk. Each chapter now generates its own original route layout and transport objective through CampaignMapService; the City Ruins / Military Base foundations are still shared, so these are distinct chapter routes rather than four fully separate place files.
-- Three support companions are implemented through Field Desk with persistent ownership/equip: K9 Scout (nearby threat marking), Recon Drone (longer-range marking) and Field Bot (medium-range marking). They are server-controlled followers and do not deal damage. Dedicated companion animations are not yet implemented.
-- Match rooms are scoped to one public lobby server. There is no global cross-server room browser.
+- Three support companions are implemented through Field Desk with persistent ownership/equip: K9 Scout, Recon Drone and Field Bot. They are server-controlled followers and do not deal damage; procedural idle motion is included, with final rigged animations still pending.
+- Match rooms are listed through a MemoryStore-backed cross-server directory; cross-server joins require live published-server validation.
 
 ## Requires a Roblox account / Creator Dashboard / Studio
 
@@ -67,3 +67,10 @@ GitHub Actions validates repository configuration, static assertions and the Roj
 - Zombie AI now checks line of sight before direct attacks and ranged special attacks, and detects stalled movement to request a fresh path or side-step around obstacles.
 - Normal difficulty plans 2,250 zombie spawns over five waves (350 / 400 / 450 / 500 / 550). Active-at-once caps remain 60 Mobile and 240 PC; the full spawn plan is streamed through those slots.
 - These are original procedural Roblox-style blockouts, not copied or recreated layouts from another game. Roblox Studio playtesting is still required for navigation, collisions, prompt reachability, vehicle feel and performance.
+
+
+## Current evacuation rules
+
+- Normal mode schedules 2,250 zombies per five-wave city deployment (350, 400, 450, 500, 550). The active-at-once limits remain 60 on Mobile and 240 on PC.
+- The route has a preparation interaction and a separate vehicle departure interaction. Living teammates must regroup within the configured radius before departure.
+- Successful departure wins the deployment with remaining zombies alive, grants the evacuation reward, and advances the player's active Campaign chapter.
