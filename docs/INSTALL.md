@@ -239,3 +239,18 @@ Zombie AI shares a 0.3-second target snapshot across all active zombies, rather 
 Zombie pooling uses a global total counter across all zombie types, rather than allowing the full pool allowance for every type. When a model is reused, the total pooled count decreases; when it is stored, the count increases only if the platform pool limit has room. This keeps the actual retained model count within the Mobile/PC budget. AI tasks are also given a randomized initial delay so 50 or 200 zombies do not all begin their target scan on the same frame.
 
 CI checks these safeguards automatically, but it does not run Roblox physics, replication, or device FPS tests. Perform a live server test on both a low-end phone and a PC before publishing.
+
+
+## V29 — Horde scaling and graphics optimization
+
+No lifetime zombie spawn cap remains and no kill quota is required to win. The current match remains five waves; each wave ends when its horde is cleared. Optional challenges may have separate objectives.
+
+Normal wave sizes:
+- Mobile: 100 / 150 / 200 / 250 / 300; at most 60 zombies alive at once.
+- PC: 150 / 225 / 300 / 375 / 450; at most 240 zombies alive at once.
+
+The server staggers spawning and waits when the active-zombie cap is reached. This means wave size is the number of zombies in that wave, not the number spawned simultaneously.
+
+Balance changes: zombie base health 90 (+6 per wave), standard attack cooldown 1.4 seconds, and slightly reduced common zombie damage. Weapon damage is tuned for the new horde scale. Graphics settings: Low disables costly effects, Medium uses reduced-rate bullet effects, High enables full effects/shadows. Mobile starts at Low; PC starts at Medium.
+
+CI verifies configuration, source-level regression assertions and Rojo build only. It does not measure real device FPS or replace Roblox Studio gameplay testing.
