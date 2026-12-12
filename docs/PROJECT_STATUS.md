@@ -97,3 +97,12 @@ GitHub Actions validates repository configuration, static assertions and the Roj
 - A match is cleaned up when its last deployed player leaves or returns to the lobby; wave spawning and Wave 5's evacuation wait stop when no deployed players remain.
 - Pooled zombies receive a fresh Humanoid on reuse so a previous death lifecycle cannot prevent a later wave from observing another death.
 - GitHub Actions source assertions and the Rojo place build pass. These checks do not replace Roblox Studio runtime testing.
+
+
+## V34 — Dormant ambush, explosion and visual-effect fixes
+
+- Dormant room ambushers remain part of the wave. When no active zombies remain, the server wakes any surviving dormant ambushers and notifies the team; they then path toward survivors so the wave cannot soft-lock on a hidden sleeper.
+- Exploder and Bomber blast damage now applies to living support bots in range as well as deployed players.
+- Zombie target-visibility raycasts exclude the entire Workspace.Zombies folder, preventing other zombies from blocking line of sight to players or bots.
+- Blood particle emitters are parented to their world anchor before Emit(5) is called.
+- Source regression assertions and Rojo build validate wiring; Studio combat/AI behavior still requires runtime playtesting.
