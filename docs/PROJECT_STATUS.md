@@ -74,3 +74,15 @@ GitHub Actions validates repository configuration, static assertions and the Roj
 - Normal mode schedules 2,250 zombies per five-wave city deployment (350, 400, 450, 500, 550). The active-at-once limits remain 60 on Mobile and 240 on PC.
 - The route has a preparation interaction and a separate vehicle departure interaction. Living teammates must regroup within the configured radius before departure.
 - Successful departure wins the deployment with remaining zombies alive, grants the evacuation reward, and advances the player's active Campaign chapter.
+
+
+## V32 — Expanded districts and multi-stage extraction
+
+- Expanded each campaign chapter with a 940 × 940 stud playable district extension connected to the existing map core by broad boulevards and outer roads.
+- Added twelve blockout buildings, roadside abandoned vehicles, barriers, outer boundary walls and eight concealed outer spawn lanes. Campaign spawn markers are cleaned before regeneration to avoid duplicates.
+- Chapter-specific route tasks are spread across separate districts; survivors must travel around the map and complete three separate interactions before the transport preparation station unlocks.
+- Transport preparation is a fourth interaction. Only after all three route tasks and vehicle preparation can the final vehicle prompt be used.
+- Server-side extraction validates route completion, vehicle preparation, player health, proximity and team regrouping. Running directly to the vehicle no longer wins the match.
+- Wave 5 is no longer an automatic match result. Horde waves continue until the team completes the evacuation route. Zombie health scaling is capped at Wave 5 while spawn counts remain capped by the platform profile; boss waves continue on their configured interval.
+- Spawn selection now searches farther into the expanded map. Mobile/PC active-zombie caps remain unchanged.
+- Map geometry is an original project-authored blockout. Roblox Studio playtesting is still needed for streaming, pathfinding through the outer districts, collision, prompt access and device performance.
