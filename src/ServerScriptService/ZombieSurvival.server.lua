@@ -2479,6 +2479,12 @@ task.spawn(function()
                     end
                 end
             end
+            if currentWave >= MAX_MATCH_WAVES and not matchEscaped then
+                StateRemote:FireAllClients({notice="Horde đã tràn qua thành phố. Hoàn thành nhiệm vụ tuyến đường và sơ tán để kết thúc chiến dịch."})
+                while matchActive and not matchEscaped and #Players:GetPlayers()>0 do
+                    task.wait(1)
+                end
+            end
             if matchEscaped then
                 for _,player in ipairs(Players:GetPlayers()) do
                     if player:GetAttribute("InLobby") ~= true then
