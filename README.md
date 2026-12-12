@@ -306,3 +306,7 @@ PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-plat
 - Field Bot — 1,200 Yellow Coins; ground follower that marks infected within 62 studs.
 - All companions are support-only, deal no damage, and use server-controlled follow/mark logic. Ownership and equipped selection persist.
 - PC keybinds can be changed in the in-game KEYS panel for the current session; they are not yet saved across rejoins.
+
+
+## Campaign
+The Field Desk STORY tab contains four persistent chapters. Each chapter tracks cumulative zombie kills and cleared waves across deployments, awards Yellow Coins on completion, and unlocks the next chapter. Campaign objectives are optional and do not alter the five-wave match victory condition. Cutscenes and chapter-specific authored set-pieces remain future work.
