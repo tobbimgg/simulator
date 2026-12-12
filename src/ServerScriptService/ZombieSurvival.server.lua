@@ -15,6 +15,7 @@ local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local WeaponConfig = require(Modules:WaitForChild("WeaponConfig"))
 local ProgressionConfig = require(Modules:WaitForChild("ProgressionConfig"))
 local CompanionConfig = require(Modules:WaitForChild("CompanionConfig"))
+local CampaignConfig = require(Modules:WaitForChild("CampaignConfig"))
 local PlatformConfig = require(Modules:WaitForChild("PlatformConfig"))
 local Services = script.Parent:WaitForChild("Services")
 local ZombieService = require(Services:WaitForChild("ZombieService"))
@@ -254,11 +255,65 @@ local function saveProfile(player)
         classPerks=profile.classPerks or {}, attachments=profile.attachments or {}, weaponUpgrades=profile.weaponUpgrades or {},
         ownedSkins=profile.ownedSkins or {FieldOlive=true}, equippedSkin=profile.equippedSkin or "FieldOlive",
         equippedAttachments=profile.equippedAttachments or {}, challengeStats=profile.challengeStats or {},
-        ownedCompanions=profile.ownedCompanions or {}, equippedCompanion=profile.equippedCompanion}
+        ownedCompanions=profile.ownedCompanions or {}, equippedCompanion=profile.equippedCompanion,
+        campaignUnlockedChapter=profile.campaignUnlockedChapter or 1,
+        activeCampaignChapter=profile.activeCampaignChapter or 1,
+        campaignProgress=profile.campaignProgress or {}}
     local ok, err = pcall(function()
         PlayerStore:Save(player.UserId, data)
     end)
     if not ok then warn("Zombie Survival save failed: " .. tostring(err)) end
+end
+
+local function campaignPayload(profile)
+    local chapters = {}
+    local unlocked = math.clamp(math.floor(tonumber(profile.campaignUnlockedChapter) or 1), 1, 5)
+    local active = math.clamp(math.floor(tonumber(profile.activeCampaignChapter) or 1), 1, 4)
+    for id, definition in pairs(CampaignConfig.Chapters) do
+        local progress = profile.campaignProgress[id] or {kills=0, waves=0, completed=false}
+        table.insert(chapters, {
+            Id=id, Name=definition.Name, Subtitle=definition.Subtitle,
+            Description=definition.Description, RecommendedMap=definition.RecommendedMap,
+            Kills=definition.Kills, Waves=definition.Waves, Reward=definition.Reward,
+            ProgressKills=progress.kills or 0, ProgressWaves=progress.waves or 0,
+            Completed=progress.completed==true, Unlocked=id<=unlocked,
+        })
+    end
+    table.sort(chapters, function(a,b) return a.Id < b.Id end)
+    return {activeChapter=active, unlockedChapter=unlocked, chapters=chapters}
+end
+
+local function updateCampaignProgress(player, metric, amount)
+    if not player or player:GetAttribute("InLobby")==true then return end
+    local profile = profiles[player]
+    if not profile then return end
+    local chapterId = math.clamp(math.floor(tonumber(profile.activeCampaignChapter) or 1), 1, 4)
+    local definition = CampaignConfig.Chapters[chapterId]
+    if not definition then return end
+    profile.campaignProgress = profile.campaignProgress or {}
+    local progress = profile.campaignProgress[chapterId] or {kills=0, waves=0, completed=false}
+    profile.campaignProgress[chapterId] = progress
+    if progress.completed then return end
+    if metric=="kills" then
+        progress.kills = math.min(definition.Kills, (progress.kills or 0) + (amount or 1))
+    elseif metric=="waves" then
+        progress.waves = math.min(definition.Waves, (progress.waves or 0) + (amount or 1))
+    else
+        return
+    end
+
+    local completedNow = progress.kills >= definition.Kills and progress.waves >= definition.Waves
+    local message = "Campaign: "..definition.Name.." • "..progress.kills.."/"..definition.Kills.." kills • "..progress.waves.."/"..definition.Waves.." waves"
+    if completedNow then
+        progress.completed = true
+        profile.campaignUnlockedChapter = math.max(profile.campaignUnlockedChapter or 1, math.min(5, chapterId + 1))
+        local stats = player:FindFirstChild("leaderstats")
+        if stats and stats:FindFirstChild("Coins") then stats.Coins.Value += definition.Reward end
+        if chapterId < 4 then profile.activeCampaignChapter = chapterId + 1 end
+        message = "CHAPTER COMPLETE: "..definition.Name.." • +"..definition.Reward.." Yellow Coins"
+        saveProfile(player)
+    end
+    ProgressionRemote:FireClient(player, {campaign=campaignPayload(profile), message=message})
 end
 
 local function part(parent, name, size, position, color, material)
@@ -962,6 +1017,7 @@ local function makeZombie(position, wave, zombieType, spawnOptions)
                 local baseReward = isBoss and GameConfig.BossReward or 10
                 stats.Coins.Value += math.floor(baseReward * difficultyData.RewardMultiplier)
                 if matchStats[tag.Value] then matchStats[tag.Value].kills += 1 end
+                updateCampaignProgress(tag.Value, "kills", 1)
                 local weaponName = combatState[tag.Value] and combatState[tag.Value].weapon
                 if weaponName and profiles[tag.Value] then
                     local xp = profiles[tag.Value].weaponXP
@@ -1323,7 +1379,8 @@ local function setupPlayer(player)
     local profile = {unlocked={[DEFAULT_WEAPON]=true}, equipped=DEFAULT_WEAPON, damageLevel=0,
         class="Assault", droneRechargePerk=false, blueCoins=0, classXP={}, weaponXP={},
         classPerks={}, attachments={}, weaponUpgrades={}, ownedSkins={FieldOlive=true}, equippedSkin="FieldOlive", equippedAttachments={}, challengeStats={},
-        ownedCompanions={}, equippedCompanion=nil}
+        ownedCompanions={}, equippedCompanion=nil,
+        campaignUnlockedChapter=1, activeCampaignChapter=1, campaignProgress={}}
     local data, loadError = PlayerStore:Load(player.UserId)
     if type(data) == "table" then
         coins.Value = math.max(0, tonumber(data.coins) or 0)
@@ -1349,6 +1406,23 @@ local function setupPlayer(player)
         if type(data.challengeStats)=="table" then profile.challengeStats=data.challengeStats end
         if type(data.ownedCompanions)=="table" then for id,owned in pairs(data.ownedCompanions) do if CompanionConfig[id] and owned==true then profile.ownedCompanions[id]=true end end end
         if type(data.equippedCompanion)=="string" and profile.ownedCompanions[data.equippedCompanion] and CompanionConfig[data.equippedCompanion] then profile.equippedCompanion=data.equippedCompanion end
+        profile.campaignUnlockedChapter = math.clamp(math.floor(tonumber(data.campaignUnlockedChapter) or 1), 1, 5)
+        profile.activeCampaignChapter = math.clamp(math.floor(tonumber(data.activeCampaignChapter) or 1), 1, 4)
+        if profile.activeCampaignChapter > profile.campaignUnlockedChapter then profile.activeCampaignChapter = profile.campaignUnlockedChapter end
+        if type(data.campaignProgress)=="table" then
+            for rawId, saved in pairs(data.campaignProgress) do
+                local id = tonumber(rawId)
+                local definition = id and CampaignConfig.Chapters[id]
+                if definition and type(saved)=="table" then
+                    local kills = math.clamp(math.floor(tonumber(saved.kills) or 0), 0, definition.Kills)
+                    local waves = math.clamp(math.floor(tonumber(saved.waves) or 0), 0, definition.Waves)
+                    local completed = saved.completed==true and kills>=definition.Kills and waves>=definition.Waves
+                    profile.campaignProgress[id] = {kills=kills, waves=waves, completed=completed}
+                    if completed then profile.campaignUnlockedChapter = math.max(profile.campaignUnlockedChapter, math.min(5,id+1)) end
+                end
+            end
+        end
+        if profile.activeCampaignChapter > 4 then profile.activeCampaignChapter = 4 end
     elseif loadError then
         warn("Zombie Survival load failed: " .. tostring(loadError))
     end
@@ -1685,8 +1759,10 @@ local function sendProgression(player,message)
         weaponUpgrades=p.weaponUpgrades or {},ownedSkins=p.ownedSkins or {},equippedSkin=p.equippedSkin or "FieldOlive",
         equippedAttachments=p.equippedAttachments or {},weapon=p.equipped,challengeStats=p.challengeStats or {},
         catalogue={ClassPerks=ProgressionConfig.ClassPerks,Attachments=ProgressionConfig.Attachments,
-        WeaponUpgrades=ProgressionConfig.WeaponUpgrades,Skins=ProgressionConfig.Skins,Challenges=ProgressionConfig.Challenges,Companions=CompanionConfig},
-        ownedCompanions=p.ownedCompanions or {},equippedCompanion=p.equippedCompanion,message=message or ""})
+        WeaponUpgrades=ProgressionConfig.WeaponUpgrades,Skins=ProgressionConfig.Skins,Challenges=ProgressionConfig.Challenges,Companions=CompanionConfig,
+        Campaign=CampaignConfig.Chapters},
+        ownedCompanions=p.ownedCompanions or {},equippedCompanion=p.equippedCompanion,
+        campaign=campaignPayload(p),message=message or ""})
 end
 local function getWeaponLevelForClass(p,className)
     return progressionLevel(((p.classXP or {})[className]) or 0)
@@ -1696,6 +1772,18 @@ ProgressionRemote.OnServerEvent:Connect(function(player,action,a,b)
     local p=profiles[player]; local stats=player:FindFirstChild("leaderstats")
     if not p or not stats or type(action)~="string" then return end
     if action=="Get" then sendProgression(player); return end
+    if action=="SelectCampaignChapter" then
+        if player:GetAttribute("InLobby")~=true then sendProgression(player,"Campaign chapter can only be selected in Headquarters"); return end
+        local chapterId=tonumber(a)
+        if not chapterId or chapterId%1~=0 or not CampaignConfig.Chapters[chapterId] then return end
+        if chapterId>(p.campaignUnlockedChapter or 1) then sendProgression(player,"Complete the previous chapter first"); return end
+        local progress=p.campaignProgress[chapterId]
+        if progress and progress.completed then sendProgression(player,"This chapter is already complete"); return end
+        p.activeCampaignChapter=chapterId
+        saveProfile(player)
+        sendProgression(player,"Selected campaign: "..CampaignConfig.Chapters[chapterId].Name)
+        return
+    end
     local coins=stats.Coins
     if action=="UnlockPerk" then
         local perkId=tostring(a or ""); local className=p.class
@@ -2191,6 +2279,7 @@ task.spawn(function()
                     if profile then
                         local className = profile.class or "Assault"
                         profile.classXP[className] = (profile.classXP[className] or 0) + 25
+                        updateCampaignProgress(player, "waves", 1)
                     end
                 end
             end
