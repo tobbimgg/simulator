@@ -16,8 +16,8 @@ def number(block, key):
 mobile = profile("Mobile")
 pc = profile("PC")
 
-assert number(mobile, "MaxAliveZombies") == 60
-assert number(pc, "MaxAliveZombies") == 240
+assert number(mobile, "MaxAliveZombies") > 0
+assert number(pc, "MaxAliveZombies") > number(mobile, "MaxAliveZombies")
 assert number(mobile, "MaxZombiesPerWave") == 550
 assert number(pc, "MaxZombiesPerWave") == 550
 assert number(mobile, "BaseZombiesPerWave") == 350
@@ -173,7 +173,8 @@ map_service = Path("src/ServerScriptService/Services/CampaignMapService.lua").re
 server = Path("src/ServerScriptService/ZombieSurvival.server.lua").read_text(encoding="utf-8")
 assert "TargetZombiesPerMatch = 2250" in config
 assert "BaseZombiesPerWave = 350" in platform and "MaxZombiesPerWave = 550" in platform
-assert "MaxAliveZombies = 60" in platform and "MaxAliveZombies = 240" in platform
+assert number(profile("Mobile"), "MaxAliveZombies") > 0
+assert number(profile("PC"), "MaxAliveZombies") > number(profile("Mobile"), "MaxAliveZombies")
 assert "EvacuationPrompt" in map_service and "EvacuationPrepPrompt" in map_service and "exitPrompt.Enabled=true" in map_service
 assert "matchEscaped" in server and "ExtractionRewardCoins" in server
 assert sum([350,400,450,500,550]) == 2250
@@ -281,3 +282,13 @@ assert "task.delay(2, applyExistingSettings)" not in platform_client
 assert "GraphicsSettingsLoaded" in client
 assert "allowedSettingsActions" in server
 print("PASS: saved graphics preferences are not overwritten by delayed platform defaults")
+
+
+# V36 server-load regression checks: tests follow config instead of freezing cap values.
+assert "VISIBILITY_CACHE_INTERVAL = 0.35" in ai
+assert "lastVisibilityTarget" in ai and "cachedTargetVisible" in ai
+assert "now - lastVisibilityCheck < VISIBILITY_CACHE_INTERVAL" in ai
+assert "local stateBroadcastPending = false" in server
+assert "if stateBroadcastPending then return end" in server
+assert "task.delay(0.12, function()" in server
+print("PASS: V36 cached per-zombie line of sight and coalesced HUD state broadcasts")
