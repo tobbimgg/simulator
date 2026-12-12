@@ -58,7 +58,8 @@ zombiesFolder.Parent = Workspace
 local zombiePoolFolder = ServerStorage:FindFirstChild("ZombiePool") or Instance.new("Folder")
 zombiePoolFolder.Name = "ZombiePool"; zombiePoolFolder.Parent = ServerStorage
 local zombiePool, zombieDiedConnections = {}, {}
-local MAX_POOLED_ZOMBIES = GameConfig.MaxPooledZombies or 40 -- fallback; platform profile overrides this per match
+local pooledZombieCount = 0
+local MAX_POOLED_ZOMBIES = GameConfig.MaxPooledZombies or 40 -- global pool fallback; platform profile overrides this per match
 local ZOMBIE_COLLISION_GROUP = "ZombieGroup"
 pcall(function() PhysicsService:RegisterCollisionGroup(ZOMBIE_COLLISION_GROUP) end)
 pcall(function() PhysicsService:CollisionGroupSetCollidable(ZOMBIE_COLLISION_GROUP,ZOMBIE_COLLISION_GROUP,false) end)
@@ -686,6 +687,7 @@ local function makeZombie(position, wave, zombieType)
     local variant = GameConfig.ZombieTypes[zombieType] or GameConfig.ZombieTypes.Walker
     local pool = zombiePool[zombieType] or {}; zombiePool[zombieType] = pool
     local model = table.remove(pool)
+    if model then pooledZombieCount = math.max(0, pooledZombieCount - 1) end
     if not model then model = Instance.new("Model") end
     local isBoss = zombieType == "Boss"
     model.Name = isBoss and "Mutated Brute Boss" or zombieType
@@ -816,7 +818,14 @@ local function makeZombie(position, wave, zombieType)
             local bucket=zombiePool[zombieType] or {}; zombiePool[zombieType]=bucket
             local _, poolProfile = PlatformConfig.Get(Workspace:GetAttribute("MatchPlatform"))
             local poolLimit = poolProfile.MaxPooledZombies or MAX_POOLED_ZOMBIES
-            if #bucket<poolLimit then model.Parent=zombiePoolFolder; table.insert(bucket,model) else model:Destroy() end
+            -- The limit is shared across all zombie types, not repeated per type.
+            if pooledZombieCount < poolLimit then
+                model.Parent=zombiePoolFolder
+                table.insert(bucket,model)
+                pooledZombieCount += 1
+            else
+                model:Destroy()
+            end
         end)
     end)
 
