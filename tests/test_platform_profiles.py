@@ -274,3 +274,10 @@ assert 'humanoid.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.Subject' i
 assert 'humanoid.NameDisplayDistance=isBoss and 250 or 45' in server
 assert 'humanoid.HealthDisplayDistance=isBoss and 250 or 35' in server
 print("PASS: V35 zombie display ranges, real Super Low rendering, pooled tracers and saved graphics preferences")
+
+platform_client = Path("src/StarterPlayer/StarterPlayerScripts/PlatformClient.client.lua").read_text(encoding="utf-8")
+assert "Do not reapply a delayed" in platform_client
+assert "task.delay(2, applyExistingSettings)" not in platform_client
+assert "GraphicsSettingsLoaded" in client
+assert "allowedSettingsActions" in server
+print("PASS: saved graphics preferences are not overwritten by delayed platform defaults")
