@@ -6,8 +6,8 @@ PlatformConfig.MatchPlaceId = 0 -- Set this to the dedicated Combat Place ID in 
 
 PlatformConfig.Profiles = {
     Mobile = {
-        MaxAliveZombies = 50,
-        MaxZombiesPerWave = 50,
+        MaxAliveZombies = 60,
+        MaxZombiesPerWave = 60,
         BaseZombiesPerWave = 10,
         ZombiesPerWaveIncrease = 10,
         MaxPooledZombies = 60,
