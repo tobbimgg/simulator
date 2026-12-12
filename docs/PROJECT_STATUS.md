@@ -115,3 +115,5 @@ GitHub Actions validates repository configuration, static assertions and the Roj
 - Bullet tracers now use a client-side reusable pool capped at 20 Parts. When all 20 are active, additional cosmetic tracers are skipped instead of allocating more Parts.
 - Graphics preset and individual bullet/blood/shadow toggles are sanitized and saved in the existing player profile through the Settings RemoteEvent. Existing PC keybind persistence remains separate.
 - Source regression assertions and the Rojo build validate the code path. FPS, memory, rendering restoration, and device-specific impact still require Roblox Studio and real-device profiling.
+
+- V35 follow-up: platform startup no longer reapplies delayed graphics defaults over saved preferences; the Settings RemoteEvent now accepts only the four supported graphics/keybind actions.
