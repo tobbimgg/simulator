@@ -300,8 +300,8 @@ print("PASS: V36 cached per-zombie line of sight and coalesced HUD state broadca
 
 
 # V37 distance-based zombie AI LOD
-mobile = profile("Mobile")
-pc = profile("PC")
+mobile = platform_profile("Mobile")
+pc = platform_profile("PC")
 assert number(mobile, "VeryFarZombieThinkInterval") > number(mobile, "FarZombieThinkInterval")
 assert number(pc, "VeryFarZombieThinkInterval") > number(pc, "FarZombieThinkInterval")
 assert number(mobile, "FarZombieThinkInterval") > number(mobile, "ZombieThinkInterval")
