@@ -7,6 +7,7 @@ local remotes = ReplicatedStorage:WaitForChild("ZombieRemotes")
 local FireRemote, ReloadRemote, StateRemote, ShopRemote, ClassRemote, DifficultyRemote = remotes:WaitForChild("Fire"), remotes:WaitForChild("Reload"), remotes:WaitForChild("State"), remotes:WaitForChild("Shop"), remotes:WaitForChild("Class"), remotes:WaitForChild("Difficulty")
 local BotRemote, EffectsRemote = remotes:WaitForChild("Bots"), remotes:WaitForChild("Effects")
 local DroneRemote = remotes:WaitForChild("Drone")
+local SettingsRemote = remotes:WaitForChild("Settings")
 player.CameraMode = Enum.CameraMode.Classic
 player.CameraMinZoomDistance, player.CameraMaxZoomDistance = 8, 16
 
@@ -403,6 +404,24 @@ if pcMode then
     local function refreshRows()
         for action,row in pairs(rows) do row.Text=names[action]..": "..keyText(action) end
     end
+    local function persistKeybinds()
+        local payload={}
+        for action,value in pairs(keybinds) do
+            if typeof(value)=="EnumItem" and value.EnumType==Enum.KeyCode then payload[action]=value.Name end
+        end
+        SettingsRemote:FireServer("SavePCKeybinds",payload)
+    end
+    SettingsRemote.OnClientEvent:Connect(function(data)
+        if type(data)~="table" or type(data.pcKeybinds)~="table" then return end
+        for action,keyName in pairs(data.pcKeybinds) do
+            if keybinds[action]~=nil and type(keyName)=="string" then
+                local ok,key=pcall(function() return Enum.KeyCode[keyName] end)
+                if ok and key and key~=Enum.KeyCode.Unknown then keybinds[action]=key end
+            end
+        end
+        refreshRows()
+    end)
+    SettingsRemote:FireServer("GetPCKeybinds")
     refreshRows()
     local settingsButton=button(gui,"PCSettings","KEYS",UDim2.fromOffset(76,32),UDim2.new(1,-90,0,12),Color3.fromRGB(60,70,60))
     settingsButton.Activated:Connect(function() keyPanel.Visible=not keyPanel.Visible end)
@@ -415,7 +434,15 @@ if pcMode then
     end
     UserInputService.InputBegan:Connect(function(input,processed)
         if waitingFor and input.UserInputType==Enum.UserInputType.Keyboard then
-            keybinds[waitingFor]=input.KeyCode; waitingFor=nil; refreshRows(); return
+            local duplicate=false
+            for action,value in pairs(keybinds) do
+                if action~=waitingFor and value==input.KeyCode then duplicate=true break end
+            end
+            if not duplicate and input.KeyCode~=Enum.KeyCode.Escape and input.KeyCode~=Enum.KeyCode.Backspace then
+                keybinds[waitingFor]=input.KeyCode
+                persistKeybinds()
+            end
+            waitingFor=nil; refreshRows(); return
         end
         if processed or not combatActive then return end
         if input.UserInputType==Enum.UserInputType.MouseButton1 then startFire()
