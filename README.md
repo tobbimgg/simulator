@@ -252,6 +252,14 @@ PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-plat
 - Automated checks validate profile values and project build structure; they do not replace live Roblox Studio server/client performance tests.
 
 
+## V28 — Gunshot hearing, room ambushes and equal match budgets
+
+- Mobile and PC now share the same five-wave schedule: 40, 80, 120, 160 and 200 standard zombies at Normal difficulty, with a shared hard cap of 800 zombie spawns per match including bosses and Screamer reinforcements.
+- Simultaneous active caps remain platform-specific for performance: Mobile 60, PC 200. The 800 limit is a lifetime-per-match spawn budget, not a victory condition; completing all five waves remains the win condition.
+- Validated player gunshots create short-lived server-side sound events. Nearby zombies can investigate gunfire, and dormant room ambushers wake when a survivor approaches or a shot is heard.
+- Room interiors receive dormant ambush spawn points and barricaded entrance doors. Players can open doors; zombies damage tagged doors and destroy them before pursuing through the opening. The military hangar and reinforced secret-armory door are also breakable.
+- These mechanics are source/build checked; Roblox Studio pathfinding, door collision and gameplay balance still require live testing.
+
 ## V27 — Shared target cache and spawn limits
 
 - Mobile matches now allow up to 60 active zombies at once; PC matches allow up to 200 active zombies at once. These are concurrency caps, not victory conditions or lifetime spawn totals. A zombie slot becomes available when a zombie is removed/defeated.
