@@ -261,8 +261,11 @@ local function applySavedGraphics(settings)
 end
 
 SettingsRemote.OnClientEvent:Connect(function(data)
-    if type(data)=="table" and type(data.graphicsSettings)=="table" then
-        applySavedGraphics(data.graphicsSettings)
+    if type(data)=="table" then
+        player:SetAttribute("GraphicsSettingsLoaded",true)
+        if type(data.graphicsSettings)=="table" then
+            applySavedGraphics(data.graphicsSettings)
+        end
     end
 end)
 
