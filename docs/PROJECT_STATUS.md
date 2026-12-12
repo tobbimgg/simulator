@@ -1,6 +1,6 @@
 # Project status — Zombie Survival
 
-Last code pass: V30, chapter intro scenes and landmarks, procedural companion idle animation, and cross-server public room directory.
+Last code pass: V31, chapter-specific evacuation routes, transport objectives, and zombie navigation recovery.
 
 ## Implemented in the repository
 
@@ -21,7 +21,7 @@ Last code pass: V30, chapter intro scenes and landmarks, procedural companion id
 - Review balancing values after the first real playtest; source-level numbers are only initial tuning.
 - Replace procedural blockout visuals with final authored assets when available.
 - Add real sound and animation asset IDs. Audio config intentionally contains empty placeholders; do not ship unverified asset IDs.
-- Four-chapter campaign progression is implemented in source: persistent chapter unlocks, selectable active chapter, cumulative kill + wave objectives, Yellow Coin completion rewards and a Story tab in Field Desk. Chapters are progression tracks over the existing City Ruins / Military Base maps; chapter-specific cutscenes and unique map layouts remain unfinished.
+- Four-chapter campaign progression is implemented in source: persistent chapter unlocks, selectable active chapter, cumulative kill + wave objectives, Yellow Coin completion rewards and a Story tab in Field Desk. Each chapter now generates its own original route layout and transport objective through CampaignMapService; the City Ruins / Military Base foundations are still shared, so these are distinct chapter routes rather than four fully separate place files.
 - Three support companions are implemented through Field Desk with persistent ownership/equip: K9 Scout (nearby threat marking), Recon Drone (longer-range marking) and Field Bot (medium-range marking). They are server-controlled followers and do not deal damage. Dedicated companion animations are not yet implemented.
 - Match rooms are scoped to one public lobby server. There is no global cross-server room browser.
 
@@ -56,3 +56,14 @@ GitHub Actions validates repository configuration, static assertions and the Roj
 - Every chapter has an evacuation vehicle prompt. Living teammates must gather within 60 studs; one survivor can trigger departure.
 - Escaping ends the match successfully without clearing remaining zombies, awards the extraction bonus, and unlocks/selects the next campaign city. Kills are not an extraction requirement.
 - Studio validation remains required for prompt placement, spawn throughput, mobile performance and multiplayer extraction.
+
+
+## V31 — Original evacuation routes and zombie AI recovery
+
+- Four original chapter route sets are generated in source: Dead City canal dock with a rescue boat; Last Checkpoint rail yard with an evacuation train; Silent Hospital ambulance bay; Final Extraction airfield with a transport plane.
+- Each route has a two-step departure objective: prepare the route (lower dock gate / switch rail / install ambulance battery / fuel aircraft), then activate the vehicle's evacuation prompt.
+- The server validates that the activating survivor is alive and close to the prompt. Living teammates must be within the configured team radius; one player cannot extract a scattered team.
+- Evacuation ends the deployment successfully while any remaining zombies are left behind. It awards the extraction bonus and advances campaign chapter unlocks without a kill quota.
+- Zombie AI now checks line of sight before direct attacks and ranged special attacks, and detects stalled movement to request a fresh path or side-step around obstacles.
+- Normal difficulty plans 2,250 zombie spawns over five waves (350 / 400 / 450 / 500 / 550). Active-at-once caps remain 60 Mobile and 240 PC; the full spawn plan is streamed through those slots.
+- These are original procedural Roblox-style blockouts, not copied or recreated layouts from another game. Roblox Studio playtesting is still required for navigation, collisions, prompt reachability, vehicle feel and performance.
