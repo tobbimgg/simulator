@@ -20,7 +20,7 @@ layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() body.C
 local status=make("TextLabel",panel,{Size=UDim2.new(1,-20,0,24),Position=UDim2.new(0,10,1,-28),BackgroundTransparency=1,Text="",TextColor3=Color3.fromRGB(210,190,135),Font=Enum.Font.Garamond,TextSize=16,TextXAlignment=Enum.TextXAlignment.Left})
 local data=nil; local page="Perks"
 local function clear() for _,v in ipairs(body:GetChildren()) do if v:IsA("GuiObject") and v~=layout then v:Destroy() end end end
-local function row(text,action) local b=make("TextButton",body,{Size=UDim2.new(1,-8,0,48),BackgroundColor3=Color3.fromRGB(57,66,51),TextColor3=Color3.fromRGB(235,222,190),Font=Enum.Font.Garamond,TextSize=16,TextWrapped=true,Text=text}); b.Activated:Connect(action) end
+local function row(text,action,height) local b=make("TextButton",body,{Size=UDim2.new(1,-8,0,height or 48),BackgroundColor3=Color3.fromRGB(57,66,51),TextColor3=Color3.fromRGB(235,222,190),Font=Enum.Font.Garamond,TextSize=16,TextWrapped=true,Text=text}); b.Activated:Connect(action) end
 local function render()
  clear(); if not data then return end
  balance.Text="YELLOW "..tostring(data.coins or 0).." | BLUE "..tostring(data.blueCoins or 0).." | "..tostring(data.class or "Assault").." LV."..tostring(data.classLevel or 1)
@@ -46,7 +46,7 @@ local function render()
     if chapter.Unlocked and not chapter.Completed and chapter.Id~=campaign.activeChapter then
      Progression:FireServer("SelectCampaignChapter",chapter.Id)
     end
-   end)
+   end,92)
   end
  elseif page=="Companions" then
   local catalogue=data.catalogue.Companions or {}
@@ -64,7 +64,7 @@ local function render()
 end
 local tabNames={"Perks","Attachments","Upgrades","Skins","Challenges","Campaign","Companions"}
 for i,name in ipairs(tabNames) do
- local b=make("TextButton",tabs,{Size=UDim2.new(1/#tabNames,-3,1,0),Position=UDim2.new((i-1)/#tabNames,0,0,0),BackgroundColor3=Color3.fromRGB(70,77,59),TextColor3=Color3.fromRGB(235,220,185),Font=Enum.Font.Garamond,TextSize=10,Text=(name=="Campaign" and "STORY" or name=="Companions" and "PETS" or name)})
+ local b=make("TextButton",tabs,{Size=UDim2.new(1/#tabNames,-3,1,0),Position=UDim2.new((i-1)/#tabNames,0,0,0),BackgroundColor3=Color3.fromRGB(70,77,59),TextColor3=Color3.fromRGB(235,220,185),Font=Enum.Font.Garamond,TextSize=9,Text=(name=="Campaign" and "STORY" or name=="Companions" and "PETS" or name=="Attachments" and "ATTACH" or name=="Challenges" and "CHALL" or name=="Upgrades" and "UPGR" or name)})
  b.Activated:Connect(function() page=name; render() end)
 end
 open.Activated:Connect(function() panel.Visible=not panel.Visible; if panel.Visible then Progression:FireServer("Get") end end)
