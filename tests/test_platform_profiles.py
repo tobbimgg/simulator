@@ -221,4 +221,6 @@ assert "math.min(wave, MAX_MATCH_WAVES)" in server
 assert "RouteObjectivesComplete" in server and "EvacuationPrepared" in server
 assert "if matchEscaped then" in server
 assert "if currentWave >= MAX_MATCH_WAVES or matchEscaped then" not in server
-print("PASS: 940-stud district, outer spawn lanes, 3 route tasks + preparation + regrouped extraction; waves continue until escape")
+assert "while matchActive and not matchEscaped and #Players:GetPlayers()>0 do" in server
+assert "Horde đã tràn qua thành phố" in server
+print("PASS: 940-stud district, outer spawn lanes, 3 route tasks + preparation + regrouped extraction; Wave 5 waits for evacuation instead of auto-winning")
