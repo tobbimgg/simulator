@@ -61,6 +61,83 @@ local function createK9(player)
     return model
 end
 
+
+local function createRootedModel(player, name)
+    local model = Instance.new("Model")
+    model.Name = name .. "_" .. tostring(player.UserId)
+    model:SetAttribute("CompanionOwnerUserId", player.UserId)
+    local root = Instance.new("Part")
+    root.Name = "Root"
+    root.Size = Vector3.new(1, 1, 1)
+    root.Transparency = 1
+    root.Anchored = true
+    root.CanCollide = false
+    root.CanTouch = false
+    root.CanQuery = false
+    root.Parent = model
+    model.PrimaryPart = root
+    return model
+end
+
+local function createReconDrone(player)
+    local model = createRootedModel(player, "ReconDrone")
+    local shell = addPart(model, "DroneShell", Vector3.new(1.8, 0.65, 1.8),
+        Color3.fromRGB(65, 83, 98), Vector3.new(0, 0, 0), Enum.PartType.Ball)
+    shell.Material = Enum.Material.Metal
+    local eye = addPart(model, "ScannerEye", Vector3.new(0.48, 0.48, 0.48),
+        Color3.fromRGB(85, 190, 255), Vector3.new(0, -0.05, -0.82), Enum.PartType.Ball)
+    eye.Material = Enum.Material.Neon
+    local glow = Instance.new("PointLight")
+    glow.Color = eye.Color
+    glow.Brightness = 0.65
+    glow.Range = 12
+    glow.Shadows = false
+    glow.Parent = eye
+    for _, side in ipairs({-1, 1}) do
+        for _, forward in ipairs({-1, 1}) do
+            local arm = addPart(model, "RotorArm", Vector3.new(1.1, 0.12, 0.18),
+                Color3.fromRGB(42, 49, 57), Vector3.new(side * 0.9, 0.12, forward * 0.72))
+            arm.Orientation = Vector3.new(0, side * forward * 35, 0)
+            local rotor = addPart(model, "Rotor", Vector3.new(0.62, 0.08, 0.62),
+                Color3.fromRGB(125, 145, 155), Vector3.new(side * 1.28, 0.2, forward * 1.02),
+                Enum.PartType.Cylinder)
+            rotor.Orientation = Vector3.new(0, 0, 90)
+        end
+    end
+    model.Parent = workspace
+    return model
+end
+
+local function createFieldBot(player)
+    local model = createRootedModel(player, "FieldBot")
+    local body = addPart(model, "Body", Vector3.new(1.45, 1.55, 1.05),
+        Color3.fromRGB(74, 91, 82), Vector3.new(0, 0.05, 0))
+    body.Material = Enum.Material.Metal
+    local head = addPart(model, "Head", Vector3.new(1.15, 0.72, 0.82),
+        Color3.fromRGB(91, 111, 103), Vector3.new(0, 0.95, -0.08))
+    head.Material = Enum.Material.Metal
+    local visor = addPart(model, "Visor", Vector3.new(0.72, 0.2, 0.12),
+        Color3.fromRGB(105, 225, 170), Vector3.new(0, 0.98, -0.51))
+    visor.Material = Enum.Material.Neon
+    for _, x in ipairs({-0.48, 0.48}) do
+        addPart(model, "Arm", Vector3.new(0.28, 1.05, 0.32),
+            Color3.fromRGB(48, 57, 54), Vector3.new(x, -0.12, 0))
+        addPart(model, "Foot", Vector3.new(0.48, 0.25, 0.62),
+            Color3.fromRGB(39, 45, 43), Vector3.new(x, -0.9, -0.08))
+    end
+    local beacon = addPart(model, "Beacon", Vector3.new(0.28, 0.28, 0.28),
+        Color3.fromRGB(105, 225, 170), Vector3.new(0, 1.45, 0), Enum.PartType.Ball)
+    beacon.Material = Enum.Material.Neon
+    model.Parent = workspace
+    return model
+end
+
+local function createCompanion(player, companionId, definition)
+    if definition.Model == "Drone" then return createReconDrone(player) end
+    if definition.Model == "Bot" then return createFieldBot(player) end
+    return createK9(player)
+end
+
 function CompanionService.Unequip(player)
     local record = active[player]
     if record then
@@ -74,7 +151,7 @@ function CompanionService.Equip(player, companionId, zombiesFolder)
     local definition = CompanionConfig[companionId]
     if not definition or not player or not player.Parent then return false end
     CompanionService.Unequip(player)
-    local model = createK9(player)
+    local model = createCompanion(player, companionId, definition)
     local record = {model = model, running = true}
     active[player] = record
 
@@ -84,8 +161,9 @@ function CompanionService.Equip(player, companionId, zombiesFolder)
             local character = player.Character
             local ownerRoot = character and character:FindFirstChild("HumanoidRootPart")
             if ownerRoot then
-                local desired = ownerRoot.Position - ownerRoot.CFrame.LookVector * 4 + ownerRoot.CFrame.RightVector * 2
-                desired = Vector3.new(desired.X, ownerRoot.Position.Y - 2.4, desired.Z)
+                local desired = ownerRoot.Position - ownerRoot.CFrame.LookVector * (definition.FollowDistance or 4)
+                    + ownerRoot.CFrame.RightVector * (definition.FollowSideOffset or 2)
+                desired = Vector3.new(desired.X, ownerRoot.Position.Y + (definition.FollowHeight or -2.4), desired.Z)
                 local current = model:GetPivot().Position
                 local follow = current:Lerp(desired, 0.28)
                 local lookAt = Vector3.new(ownerRoot.Position.X, follow.Y, ownerRoot.Position.Z)
@@ -109,13 +187,14 @@ function CompanionService.Equip(player, companionId, zombiesFolder)
                         end
                     end
                     if nearest then
-                        local old = nearest:FindFirstChild("K9ScoutMark")
+                        local markName = "CompanionMark_" .. tostring(player.UserId)
+                        local old = nearest:FindFirstChild(markName)
                         if old then old:Destroy() end
                         local highlight = Instance.new("Highlight")
-                        highlight.Name = "K9ScoutMark"
+                        highlight.Name = markName
                         highlight.Adornee = nearest
-                        highlight.FillColor = Color3.fromRGB(210, 155, 65)
-                        highlight.OutlineColor = Color3.fromRGB(255, 225, 150)
+                        highlight.FillColor = definition.MarkColor or Color3.fromRGB(210, 155, 65)
+                        highlight.OutlineColor = definition.MarkColor or Color3.fromRGB(255, 225, 150)
                         highlight.FillTransparency = 0.78
                         highlight.OutlineTransparency = 0
                         highlight.DepthMode = Enum.HighlightDepthMode.Occluded
