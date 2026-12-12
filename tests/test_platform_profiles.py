@@ -18,13 +18,15 @@ pc = profile("PC")
 
 assert number(mobile, "MaxAliveZombies") == 60
 assert number(pc, "MaxAliveZombies") == 200
-assert number(mobile, "MaxZombiesPerWave") == 200
-assert number(pc, "MaxZombiesPerWave") == 200
-assert number(mobile, "MaxZombiesPerMatch") == number(pc, "MaxZombiesPerMatch") == 800
-assert number(mobile, "BaseZombiesPerWave") == number(pc, "BaseZombiesPerWave") == 40
-assert number(mobile, "ZombiesPerWaveIncrease") == number(pc, "ZombiesPerWaveIncrease") == 40
-assert number(pc, "MaxZombiesPerWave") <= number(pc, "MaxAliveZombies")
+assert number(mobile, "MaxZombiesPerWave") == 300
+assert number(pc, "MaxZombiesPerWave") == 450
+assert number(mobile, "BaseZombiesPerWave") == 100
+assert number(mobile, "ZombiesPerWaveIncrease") == 50
+assert number(pc, "BaseZombiesPerWave") == 150
+assert number(pc, "ZombiesPerWaveIncrease") == 75
+assert number(pc, "MaxAliveZombies") > number(mobile, "MaxAliveZombies")
 assert number(mobile, "MaxAliveZombies") < number(mobile, "MaxZombiesPerWave")
+assert "MaxZombiesPerMatch" not in config
 assert number(mobile, "MaxPooledZombies") >= number(mobile, "MaxAliveZombies")
 assert number(pc, "MaxPooledZombies") >= number(pc, "MaxAliveZombies")
 assert number(mobile, "ZombieSpawnInterval") > number(pc, "ZombieSpawnInterval")
@@ -54,7 +56,9 @@ print("PASS: shared target snapshot and reduced redundant movement commands")
 
 assert "ZombieSensesService.RegisterNoise(head.Position, 190, player.UserId)" in server
 assert "ZombieAmbushRoom" in server and "dormant = true" in server
-assert "spawnedThisMatch >= matchSpawnCap" in server
+assert "spawnedThisMatch" not in server
+assert "MaxZombiesPerMatch" not in server
+assert "local count = WaveService.GetZombieCount(waveConfig, wave, difficultyData)" in server
 assert "ZombieBreakableDoor" in server and "damageZombieDoor" in server
 assert "ZombieSensesService.GetHeardNoise" in ai
 assert "function ZombieSensesService.RegisterNoise" in senses
