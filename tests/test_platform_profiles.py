@@ -100,7 +100,7 @@ assert "BindToClose" in server
 assert '"PlatformClient"' in project
 assert "CreateRoom" in lobby and "StartRoom" in lobby
 service_dir = Path("src/ServerScriptService/Services")
-assert len(list(service_dir.glob("*.lua"))) == 8
+assert len(list(service_dir.glob("*.lua"))) == 9
 print("PASS: local co-op fallback, optional reserved Place, DataStore lifecycle and Rojo mappings")
 
 companion_config = Path("src/ReplicatedStorage/Modules/CompanionConfig.lua").read_text(encoding="utf-8")
