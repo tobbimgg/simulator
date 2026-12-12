@@ -202,3 +202,19 @@ PC hiện có tâm ngắm động và camera recoil nhẹ. Ragdoll xác zombie, 
 - AI update frequency is reduced for zombies far from survivors. Existing server-side active caps, pooling, collision-group setup and disabled unnecessary Humanoid states remain in place.
 - Added GitHub Actions build smoke check for Rojo project compilation on pushes, pull requests and manual dispatch. This validates project mapping/buildability only; it is not a Roblox Studio gameplay or performance test.
 - 50 Mobile / 200 PC are upper limits, not guaranteed safe simultaneous counts. Measure device FPS and server heartbeat in Studio/live telemetry before raising them further.
+
+
+## V25 platform performance profiles
+
+The match server selects its limits from PlatformConfig.lua using the platform passed through matchmaking:
+
+| Setting | Mobile | PC |
+|---|---:|---:|
+| Active zombies | 50 | 200 |
+| Pooled zombies | 60 | 220 |
+| Spawn interval | 0.65s | 0.45s |
+| AI think interval | 1.15s | 1.0s |
+| Path refresh | 7.5s | 5.0s |
+| Concurrent path computations | 2 | 6 |
+
+The AI now blocks overlapping path calculations per zombie. GitHub Actions automatically runs the Rojo build and tests/test_platform_profiles.py on pushes to main, pull requests, and manual runs. This catches configuration regressions and build issues, but cannot simulate live Roblox physics, pathfinding, replication or FPS. Test those in Studio with separate mobile/PC devices or emulators before publishing.
