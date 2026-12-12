@@ -183,9 +183,9 @@ local function makeVehicle(folder,chapterId,vehiclePosition)
         block(folder,"AmbulanceCab",Vector3.new(7,5,8),vehicle.Position+Vector3.new(11,3,0),Color3.fromRGB(125,174,177),Enum.Material.Glass)
         block(folder,"AmbulanceStripe",Vector3.new(1,0.8,10.1),vehicle.Position+Vector3.new(0,0.5,0),Color3.fromRGB(175,50,45),Enum.Material.Neon).CanCollide=false
     else
-        addRoad(folder,"RunwayExtension",Vector3.new(112,0.5,180),vehiclePosition+Vector3.new(0,-1.7,0))
+        addRoad(folder,"RunwayExtension",Vector3.new(112,0.5,180),vehiclePosition+Vector3.new(0,0.12,0))
         for z=-65,65,22 do
-            local stripe=block(folder,"RunwayCenterMark",Vector3.new(2,0.08,10),vehiclePosition+Vector3.new(0,-1.1,z),Color3.fromRGB(225,220,195),Enum.Material.Neon); stripe.CanCollide=false
+            local stripe=block(folder,"RunwayCenterMark",Vector3.new(2,0.08,10),vehiclePosition+Vector3.new(0,0.75,z),Color3.fromRGB(225,220,195),Enum.Material.Neon); stripe.CanCollide=false
         end
         block(folder,"Hangar",Vector3.new(58,24,44),vehiclePosition+Vector3.new(-100,11,-15),Color3.fromRGB(91,100,101),Enum.Material.Metal)
         block(folder,"HangarDoor",Vector3.new(2,17,30),vehiclePosition+Vector3.new(-70,8,-15),Color3.fromRGB(58,66,69),Enum.Material.Metal)
@@ -249,6 +249,15 @@ function CampaignMapService.Apply(workspace,chapterId)
     if old and old:GetAttribute("CampaignChapter")==chapterId then return true end
     if old then old:Destroy() end
 
+    if base.Name=="ZombieMilitaryMap" then
+        -- Chapter missions leave the old training perimeter through several damaged gates.
+        for _,item in ipairs(base:GetDescendants()) do
+            if item:IsA("BasePart") and item.Name=="PerimeterWall" then
+                item.CanCollide=false
+                item.Transparency=0.42
+            end
+        end
+    end
     local district=buildExpandedDistrict(base,chapterId)
     local folder=Instance.new("Folder"); folder.Name="CampaignChapterLandmarks"; folder.Parent=base
     folder:SetAttribute("CampaignChapter",chapterId)
@@ -259,7 +268,7 @@ function CampaignMapService.Apply(workspace,chapterId)
     folder:SetAttribute("EvacuationPrepared",false)
 
     local completed={}
-    local prepObject=block(folder,"EvacuationPrepStation",Vector3.new(5,5,5),route.vehicle+Vector3.new(0,3,0),COLORS.metal,Enum.Material.Metal)
+    local prepObject=block(folder,"EvacuationPrepStation",Vector3.new(5,5,5),route.vehicle+Vector3.new(-24,3,16),COLORS.metal,Enum.Material.Metal)
     lamp(prepObject,COLORS.warning,0.7,14)
     local prepPrompt=prompt(prepObject,"EvacuationPrepPrompt",route.prep.action,route.prep.name,4,11,false)
     local vehicle=makeVehicle(folder,chapterId,route.vehicle)
