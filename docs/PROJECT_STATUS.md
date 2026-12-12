@@ -22,7 +22,7 @@ Last code pass: V29 plus the local co-op fallback pass.
 - Replace procedural blockout visuals with final authored assets when available.
 - Add real sound and animation asset IDs. Audio config intentionally contains empty placeholders.
 - Campaign chapter names/objectives exist in config, but the full chapter progression, cutscenes and chapter-specific mission scripting are not implemented.
-- There is a Dronemaster defense drone, but no separate collectible/equippable pet companion system yet.
+- K9 Scout companion is implemented: buy/equip at Field Desk, persistent ownership/equip, follows its owner and briefly marks nearby infected for the squad. More pet types/animations are not yet implemented.
 - Match rooms are scoped to one public lobby server. There is no global cross-server room browser.
 
 ## Requires a Roblox account / Creator Dashboard / Studio
