@@ -12,7 +12,7 @@ Last code pass: V29, same-server co-op fallback, Roblox-style atmospheric map pa
 - Five-wave matches, difficulty voting, optional personal kill mission, optional end-of-match challenges and boss waves.
 - Zombie variants, gunshot hearing, dormant room ambushes, breakable doors, concealed spawning, pathfinding throttling, pooling and shared target caching.
 - Mobile/PC performance profiles and client Low/Medium/High/Super Low visual presets.
-- PC controls: right mouse aim, left mouse fire, R reload, V melee, F class skill, G grenade, T flashlight, 1–3 weapon slots. A compact in-game KEYS panel supports session-only keyboard rebinding; bindings are not persisted after leaving.
+- PC controls: right mouse aim, left mouse fire, R reload, V melee, F class skill, G grenade, T flashlight, 1–3 weapon slots. The in-game KEYS panel supports keyboard rebinding; server validation rejects invalid/reserved/duplicate keys and saves preferences in the player profile.
 - CI source/config tests and Rojo project build.
 
 ## Remaining work that can be prepared without Roblox Studio
