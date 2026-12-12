@@ -1,4 +1,4 @@
-# Zombie Survival - Roblox Studio setup (V17)
+# Zombie Survival - Roblox Studio setup (V29)
 
 Roblox Studio has no official Android app. Android can edit this repository, but importing, testing and publishing require Roblox Studio on Windows/macOS or a remote computer. Avoid unofficial Studio APKs.
 
@@ -11,13 +11,21 @@ Create a Baseplate experience. Add a Folder named `Modules` under ReplicatedStor
 | `src/ReplicatedStorage/Modules/GameConfig.lua` | ReplicatedStorage > Modules | ModuleScript |
 | `src/ReplicatedStorage/Modules/WeaponConfig.lua` | ReplicatedStorage > Modules | ModuleScript |
 | `src/ReplicatedStorage/Modules/ProgressionConfig.lua` | ReplicatedStorage > Modules | ModuleScript |
+| `src/ReplicatedStorage/Modules/PlatformConfig.lua` | ReplicatedStorage > Modules | ModuleScript |
 | `src/ServerScriptService/ZombieSurvival.server.lua` | ServerScriptService | Script |
 | `src/StarterPlayer/StarterPlayerScripts/ZombieClient.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
 | `src/StarterPlayer/StarterPlayerScripts/LobbyMenu.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
 | `src/StarterPlayer/StarterPlayerScripts/ProgressionMenu.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
-| `src/ServerScriptService/Services/*.lua` | ServerScriptService > Services | 7 ModuleScripts |
+| `src/StarterPlayer/StarterPlayerScripts/PlatformClient.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
+| `src/ServerScriptService/Services/*.lua` | ServerScriptService > Services | 8 ModuleScripts |
 
-Create the `Services` Folder under ServerScriptService and add all seven service ModuleScripts from the repository. Add both LocalScripts under StarterPlayerScripts. Do not also add older experimental V1 scripts. RemoteEvents are created automatically.
+Create the `Services` Folder under ServerScriptService and add all eight service ModuleScripts from the repository. Add all four LocalScripts under StarterPlayerScripts. Do not also add older experimental V1 scripts. RemoteEvents are created automatically.
+
+## Current co-op room setup (V29)
+- The room browser lists rooms created in the same public lobby server; it is not a global cross-server browser.
+- With `PlatformConfig.MatchPlaceId = 0` (default), the room leader can start the party in the current server. The server rebuilds the selected City Ruins or Military Base map and deploys the ready party together.
+- To use dedicated reserved match servers instead, create a second Place inside the same Roblox Experience and set its numeric Place ID in `PlatformConfig.MatchPlaceId`. Test TeleportService in a published private test experience; Studio local tests do not fully reproduce reserved-server teleport behavior.
+- Party size is limited to 6. The leader is ready automatically; other members must mark Ready.
 
 ## V10 team rescue and performance
 - In Creator Dashboard / Configure Experience, set Max Players to 6. The server also rejects players beyond the configured cap as a safety check.
@@ -254,3 +262,11 @@ The server staggers spawning and waits when the active-zombie cap is reached. Th
 Balance changes: zombie base health 90 (+6 per wave), standard attack cooldown 1.4 seconds, and slightly reduced common zombie damage. Weapon damage is tuned for the new horde scale. Graphics settings: Low disables costly effects, Medium uses reduced-rate bullet effects, High enables full effects/shadows. Mobile starts at Low; PC starts at Medium.
 
 CI verifies configuration, source-level regression assertions and Rojo build only. It does not measure real device FPS or replace Roblox Studio gameplay testing.
+
+
+## V29 graphics and horde profiles
+- Normal Mobile waves: 100 / 150 / 200 / 250 / 300; active-at-once cap 60.
+- Normal PC waves: 150 / 225 / 300 / 375 / 450; active-at-once cap 240.
+- There is no lifetime zombie spawn cap and no kill quota required to win. Five-wave completion remains the match victory condition; optional challenges have their own optional objectives.
+- Low disables local particles, blood and shadows. Medium uses reduced-rate bullet effects. High enables full local effects and shadows. Mobile defaults to Low; PC defaults to Medium.
+- See [PROJECT_STATUS.md](PROJECT_STATUS.md) for implemented/deferred scope and [PC_TEST_CHECKLIST.md](PC_TEST_CHECKLIST.md) for the full Studio test plan.
