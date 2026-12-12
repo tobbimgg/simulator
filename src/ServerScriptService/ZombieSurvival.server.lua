@@ -27,6 +27,7 @@ local BotService = require(Services:WaitForChild("BotService"))
 local WaveService = require(Services:WaitForChild("WaveService"))
 local ProfileStoreService = require(Services:WaitForChild("ProfileStoreService"))
 local CompanionService = require(Services:WaitForChild("CompanionService"))
+local CampaignMapService = require(Services:WaitForChild("CampaignMapService"))
 local PlayerStore = ProfileStoreService.new(DataStoreService, "ZombieSurvival_PlayerData_v2")
 local DEFAULT_WEAPON = "Rifle"
 local MAX_DAMAGE_LEVEL = 5
@@ -57,6 +58,7 @@ local ProgressionRemote = getRemote("Progression")
 local MatchmakingRemote = getRemote("Matchmaking")
 local UtilityRemote = getRemote("Utility")
 local SettingsRemote = getRemote("Settings")
+local CampaignSceneRemote = getRemote("CampaignScene")
 
 local zombiesFolder = Workspace:FindFirstChild("Zombies") or Instance.new("Folder")
 zombiesFolder.Name = "Zombies"
@@ -1362,6 +1364,7 @@ local function setupPlayer(player)
     player:SetAttribute("MatchPlatform", matchPlatform)
     Workspace:SetAttribute("MatchPlatform", matchPlatform)
     local joiningMatch = teleportData.mode == "Horde"
+    player:SetAttribute("CampaignChapter",math.clamp(math.floor(tonumber(teleportData.campaignChapter) or 1),1,4))
     if joiningMatch and (teleportData.mapId == "MilitaryBase" or teleportData.mapId == "CityRuins") then activeMapId = teleportData.mapId end
     player:SetAttribute("InLobby", not joiningMatch)
     player:SetAttribute("Bandages", GameConfig.StartingBandages or 6)
@@ -1615,6 +1618,7 @@ local function startRoomInCurrentServer(room, party, platform)
     if oldBase then oldBase:Destroy() end
     activeMapId = room.mapId == "MilitaryBase" and "MilitaryBase" or "CityRuins"
     buildMap()
+    CampaignMapService.Apply(Workspace, room.campaignChapter or 1)
 
     Workspace:SetAttribute("MatchPlatform", platform)
     matchActive = true
@@ -1630,6 +1634,7 @@ local function startRoomInCurrentServer(room, party, platform)
         member:SetAttribute("MatchPlatform", platform)
         member:SetAttribute("InLobby", false)
         member:SetAttribute("ChallengeUsedSupply", false)
+        CampaignSceneRemote:FireClient(member,{chapter=room.campaignChapter or 1,phase="intro"})
         StateRemote:FireClient(member,{notice="Đội đã triển khai! Wave 1 sắp bắt đầu."})
     end
     lobbyRooms[room.id] = nil
@@ -1663,7 +1668,7 @@ local function teleportRoom(room)
     end
     local options=Instance.new("TeleportOptions")
     options.ReservedServerAccessCode=accessCode
-    options:SetTeleportData({platform=platform,mode="Horde",mapId=room.mapId,roomId=room.id,createdBy=room.leader.UserId,version=2})
+    options:SetTeleportData({platform=platform,mode="Horde",mapId=room.mapId,roomId=room.id,campaignChapter=room.campaignChapter or 1,createdBy=room.leader.UserId,version=3})
     local sent,err=pcall(function() TeleportService:TeleportAsync(placeId,party,options) end)
     if not sent then
         StateRemote:FireClient(room.leader,{notice="Chuyển đội vào trận thất bại. Vui lòng thử lại."})
@@ -1678,7 +1683,8 @@ MatchmakingRemote.OnServerEvent:Connect(function(player,action,value,requestedPl
         if playerRoom[player] then removeFromRoom(player) end
         roomSequence+=1
         local mapId=value=="MilitaryBase" and "MilitaryBase" or "CityRuins"
-        local room={id=string.format("%d-%d",player.UserId,roomSequence),leader=player,members={player},ready={[player.UserId]=true},mapId=mapId,platform=PlatformConfig.Normalize(requestedPlatform)}
+        local chapter=math.clamp(math.floor(tonumber(profiles[player] and profiles[player].activeCampaignChapter) or 1),1,4)
+        local room={id=string.format("%d-%d",player.UserId,roomSequence),leader=player,members={player},ready={[player.UserId]=true},mapId=mapId,platform=PlatformConfig.Normalize(requestedPlatform),campaignChapter=chapter}
         lobbyRooms[room.id]=room; playerRoom[player]=room
         MatchmakingRemote:FireClient(player,{roomJoined=room.id,notice="Đã tạo phòng. Mời đồng đội tham gia."})
         publishRooms()
@@ -2287,6 +2293,9 @@ ReloadRemote.OnServerEvent:Connect(function(player)
 end)
 
 buildMap()
+local initialChapter = 1
+for _, joiningPlayer in ipairs(Players:GetPlayers()) do initialChapter = math.clamp(math.floor(tonumber(joiningPlayer:GetAttribute("CampaignChapter")) or 1),1,4); break end
+CampaignMapService.Apply(Workspace, initialChapter)
 task.spawn(function()
     while true do
         task.wait(1)
