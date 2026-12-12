@@ -102,3 +102,18 @@ assert "CreateRoom" in lobby and "StartRoom" in lobby
 service_dir = Path("src/ServerScriptService/Services")
 assert len(list(service_dir.glob("*.lua"))) == 8
 print("PASS: local co-op fallback, optional reserved Place, DataStore lifecycle and Rojo mappings")
+
+companion_config = Path("src/ReplicatedStorage/Modules/CompanionConfig.lua").read_text(encoding="utf-8")
+companion_service = Path("src/ServerScriptService/Services/CompanionService.lua").read_text(encoding="utf-8")
+progression_menu = Path("src/StarterPlayer/StarterPlayerScripts/ProgressionMenu.client.lua").read_text(encoding="utf-8")
+assert "K9Scout" in companion_config and "MarkRange = 55" in companion_config
+assert "function CompanionService.Equip" in companion_service
+assert "function CompanionService.Unequip" in companion_service
+assert "K9ScoutMark" in companion_service and "Highlight" in companion_service
+assert "CompanionService.Equip(player,companionId,zombiesFolder)" in server
+assert "ownedCompanions=profile.ownedCompanions or {}" in server
+assert "equippedCompanion=profile.equippedCompanion" in server
+assert "BuyCompanion" in server and "EquipCompanion" in server and "UnequipCompanion" in server
+assert 'page=="Companions"' in progression_menu and '"Companions"' in progression_menu
+assert len(list(Path("src/ServerScriptService/Services").glob("*.lua"))) == 9
+print("PASS: K9 Scout companion config, persistence, server control and Field Desk UI")
