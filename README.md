@@ -293,3 +293,8 @@ PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-plat
 - See [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) for implemented systems, known gaps and tasks blocked on Roblox Studio/Creator Dashboard.
 - See [docs/PC_TEST_CHECKLIST.md](docs/PC_TEST_CHECKLIST.md) for the full import, gameplay, multiplayer, DataStore and performance test plan.
 - Rooms now support same-server co-op when `PlatformConfig.MatchPlaceId = 0`; a separate reserved Combat Place is optional.
+
+
+## K9 Scout companion
+- Unlock and equip K9 Scout from FIELD DESK > COMPANIONS for 500 Yellow Coins.
+- K9 follows its owner and briefly highlights a nearby infected target for the squad. Ownership and equipped companion persist in the player profile.
