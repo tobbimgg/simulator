@@ -117,3 +117,12 @@ GitHub Actions validates repository configuration, static assertions and the Roj
 - Source regression assertions and the Rojo build validate the code path. FPS, memory, rendering restoration, and device-specific impact still require Roblox Studio and real-device profiling.
 
 - V35 follow-up: platform startup no longer reapplies delayed graphics defaults over saved preferences; the Settings RemoteEvent now accepts only the four supported graphics/keybind actions.
+
+
+## V36 — Server work reduction and config-driven tests
+
+- Zombie AI caches each zombie's line-of-sight result for 0.35 seconds while it is tracking the same target. This reduces repeated raycasts on every think tick; target changes trigger an immediate fresh check.
+- Wave/HUD state broadcasts are coalesced over a 0.12-second window so rapid spawn/death bursts send the latest state once instead of one RemoteEvent per event.
+- Performance tests now compare Mobile/PC zombie caps relationally and read the configured values instead of requiring the literal values 60 and 240. Changing caps no longer requires editing those assertions.
+- This pass does not change zombie caps, pathfinding intervals, or the 100-stud visibility requirement. It does not claim an FPS gain; server MicroProfiler/Heartbeat and network traffic still need a live Studio test.
+- Workspace StreamingMinRadius/StreamingTargetRadius are place-wide Workspace streaming settings, not a safe per-player view-distance slider. The game supports mixed mobile/PC players in a shared server, so per-player view distance must use client-only, allowlisted decorative-object culling rather than changing global streaming settings. Protected gameplay geometry, objectives, evacuation vehicles, bosses, and zombies must remain visible.
