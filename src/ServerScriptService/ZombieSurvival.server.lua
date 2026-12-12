@@ -416,6 +416,8 @@ end
 
 local function createBreachDoor(parent,position)
  local door=part(parent,"ReinforcedSecretDoor",Vector3.new(12,12,2),position,Color3.fromRGB(55,58,65),Enum.Material.Metal)
+ door:SetAttribute("ZombieBreakableDoor", true)
+ door:SetAttribute("DoorHealth", 180)
  local prompt=Instance.new("ProximityPrompt"); prompt.ActionText="Use 1 Breaching Charge"; prompt.ObjectText="Locked Secret Armory"; prompt.KeyboardKeyCode=Enum.KeyCode.E; prompt.HoldDuration=2; prompt.MaxActivationDistance=10; prompt.RequiresLineOfSight=false; prompt.Parent=door
  prompt.Triggered:Connect(function(player)
   local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart"); if not root or (root.Position-door.Position).Magnitude>12 then return end
@@ -441,6 +443,7 @@ local function buildRoom(parent, name, center, width, depth, height, wallColor)
     part(room, "FrontRight", Vector3.new(width*0.36,height,wall), center + Vector3.new(width*0.32,height/2,depth/2), wallColor, Enum.Material.Concrete)
     part(room, "Lintel", Vector3.new(width*0.28,height*0.35,wall), center + Vector3.new(0,height*0.825,depth/2), wallColor, Enum.Material.Concrete)
     part(room, "Roof", Vector3.new(width+2,1,depth+2), center + Vector3.new(0,height+0.5,0), Color3.fromRGB(45,48,50), Enum.Material.Metal)
+    if name ~= "AircraftHangar" then
     local roomDoor = part(room, "ZombieBreakableDoor", Vector3.new(width*0.26,height*0.72,wall),
         center + Vector3.new(0,height*0.36,depth/2), Color3.fromRGB(76,68,55), Enum.Material.WoodPlanks)
     roomDoor:SetAttribute("ZombieBreakableDoor", true)
@@ -461,6 +464,7 @@ local function buildRoom(parent, name, center, width, depth, height, wallColor)
         roomDoor.Transparency = 0.65
         doorPrompt.Enabled = false
     end)
+    end
     -- Invisible corner fillers flatten tiny V-shaped pockets behind interior walls.
     -- They are deliberately tucked into the wall corners, outside the doorway.
     local trapFolder = Instance.new("Folder")
