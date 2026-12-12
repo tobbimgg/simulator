@@ -90,3 +90,15 @@ Test at least:
 - [ ] Trigger evacuation while zombies remain; confirm success, cleanup, extraction bonus and next chapter unlock.
 - [ ] Confirm Normal plans 2,250 zombie spawns over five waves (350/400/450/500/550); Easy/Hard apply difficulty multipliers.
 - [ ] Confirm Mobile keeps a 60-active-zombie cap and PC keeps 240 while the horde streams in batches.
+
+
+## V32 expanded map and extraction playtest
+- [ ] Confirm the outer district extends beyond the original city/base core and all four outer sectors are reachable.
+- [ ] Confirm campaign map generation does not duplicate outer spawn markers when re-applied.
+- [ ] Confirm the three chapter route tasks are in separate districts and cannot be completed from the vehicle.
+- [ ] Confirm the preparation prompt stays locked until all three route tasks are complete.
+- [ ] Confirm the final vehicle prompt stays locked until preparation is complete.
+- [ ] Attempt to activate the vehicle directly at match start; extraction must be rejected.
+- [ ] Complete all tasks, then attempt extraction while a living teammate is far away; extraction must be rejected until the team regroups.
+- [ ] Verify waves continue after Wave 5 until extraction, with zombie health not scaling beyond the Wave 5 profile.
+- [ ] Test zombie pathfinding, spawn visibility and performance in the new outer districts on Mobile and PC.
