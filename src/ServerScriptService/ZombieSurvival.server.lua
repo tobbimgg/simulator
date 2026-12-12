@@ -1161,6 +1161,11 @@ local function spawnWave(wave)
         task.wait(platformProfile.ZombieSpawnInterval or GameConfig.ZombieSpawnInterval or 0.45)
     end
     if WaveService.IsBossWave(wave, GameConfig.BossWaveInterval) then
+        local _, bossProfile = PlatformConfig.Get(Workspace:GetAttribute("MatchPlatform"))
+        while aliveZombies >= (bossProfile.MaxAliveZombies or GameConfig.MaxAliveZombies or 28)
+            and spawnedThisMatch < (bossProfile.MaxZombiesPerMatch or 800) do
+            task.wait(0.5)
+        end
         local bossPosition = chooseSpawnPosition(GameConfig.PlayerSpawn,Vector2.new(1,0))
         if bossPosition then makeZombie(bossPosition, wave, "Boss") end
         StateRemote:FireAllClients({notice="BOSS WAVE! MUTATED BRUTE INCOMING"})
@@ -1228,9 +1233,11 @@ local function setupPlayer(player)
     profiles[player] = profile
     missions[player] = {type="KillZombies", progress=0, target=GameConfig.MissionKillTarget, completed=false}
     if joiningMatch then
-        matchActive = true
-        currentWave = 0
-        spawnedThisMatch = 0
+        if not matchActive then
+            matchActive = true
+            currentWave = 0
+            spawnedThisMatch = 0
+        end
         matchStats[player] = {kills=0, damage=0, waves=0}
         sessionLoadouts[player] = profile.equipped
         player:SetAttribute("ChallengeUsedSupply", false)
