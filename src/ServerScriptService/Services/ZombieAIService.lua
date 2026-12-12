@@ -21,6 +21,8 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
         local pathInterval = config.PathRecomputeInterval or 4.5
         local pathConcurrency = config.MaxConcurrentPathComputes or 6
         local nextPathAt = os.clock() + math.random() * pathInterval
+        -- Spread initial AI wake-ups so a large horde does not scan targets on one frame.
+        task.wait(math.random() * math.min(config.ZombieThinkInterval or 0.8, 1))
         local currentWaypoints, waypointIndex = nil, 0
         local currentPath, blockedConnection = nil, nil
         local lastPathGoal = nil
