@@ -310,3 +310,11 @@ PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-plat
 
 ## Campaign
 The Field Desk STORY tab contains four persistent chapters. Each chapter tracks cumulative zombie kills and cleared waves across deployments, awards Yellow Coins on completion, and unlocks the next chapter. Campaign objectives are optional and do not alter the five-wave match victory condition. Cutscenes and chapter-specific authored set-pieces remain future work.
+
+
+## V35 - Graphics optimization and saved preferences
+- Standard zombie nameplates appear only within 45 studs and health bars within 35 studs; the Mutated Brute boss keeps both within 250 studs.
+- Super Low hides Decal/Texture instances and temporarily converts BasePart materials to SmoothPlastic. Original transparency and materials are restored when switching back to Low, Medium or High.
+- Bullet tracers reuse a client-only pool capped at 20 Parts; excess simultaneous cosmetic tracers are skipped rather than creating more instances.
+- Graphics preset and bullet/blood/shadow toggles are saved to the player's existing DataStore profile. PC platform startup no longer reapplies a delayed default over the saved preference.
+- CI checks source assertions and the Rojo build. Actual FPS, memory and device impact still require Roblox Studio and real-device profiling.
