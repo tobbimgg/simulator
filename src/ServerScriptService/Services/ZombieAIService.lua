@@ -116,33 +116,43 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                     else
                         humanoid.WalkSpeed = variant.WalkSpeed
                     end
-                    -- Follow the current computed path; advance only when the
-                    -- zombie reaches a waypoint. This avoids issuing MoveTo every AI tick.
-                    if currentWaypoints and currentWaypoints[waypointIndex] then
-                        local waypoint = currentWaypoints[waypointIndex]
-                        if (root.Position-waypoint.Position).Magnitude <= 3.5 then
-                            waypointIndex += 1
-                            waypoint = currentWaypoints[waypointIndex]
-                            if waypoint then
-                                if waypoint.Action == Enum.PathWaypointAction.Jump then humanoid.Jump = true end
-                                humanoid:MoveTo(waypoint.Position)
-                            end
-                        end
-                    end
                     local flatDirection = Vector3.new(targetRoot.Position.X-root.Position.X,0,targetRoot.Position.Z-root.Position.Z)
                     local forward = flatDirection.Magnitude > 0.1 and flatDirection.Unit or Vector3.new(0,0,-1)
                     local right = Vector3.new(-forward.Z,0,forward.X)
                     local jitteredGoal = targetRoot.Position + right*lateralJitter + forward*forwardJitter
-                    if now >= nextPathAt and activePathComputes < pathConcurrency then
-                        nextPathAt = now + pathInterval
-                        lastMoveCommand = now
-                        if not requestPath(jitteredGoal) then
+
+                    -- Close-range pursuit uses direct movement. Expensive path computation
+                    -- is reserved for distant/obstructed pursuit, where it adds real value.
+                    if distance <= 18 then
+                        if currentWaypoints then clearPath() end
+                        if now-lastMoveCommand >= 1.25 then
+                            lastMoveCommand = now
                             humanoid:MoveTo(jitteredGoal)
                         end
-                    elseif not currentWaypoints and now-lastMoveCommand >= 1.6 then
-                        lastMoveCommand = now
-                        -- Safe fallback if no valid path can be computed.
-                        humanoid:MoveTo(jitteredGoal)
+                    else
+                        -- Follow waypoints without issuing MoveTo every AI tick.
+                        if currentWaypoints and currentWaypoints[waypointIndex] then
+                            local waypoint = currentWaypoints[waypointIndex]
+                            if (root.Position-waypoint.Position).Magnitude <= 3.5 then
+                                waypointIndex += 1
+                                waypoint = currentWaypoints[waypointIndex]
+                                if waypoint then
+                                    if waypoint.Action == Enum.PathWaypointAction.Jump then humanoid.Jump = true end
+                                    humanoid:MoveTo(waypoint.Position)
+                                end
+                            end
+                        end
+                        if now >= nextPathAt and activePathComputes < pathConcurrency then
+                            nextPathAt = now + pathInterval
+                            lastMoveCommand = now
+                            if not requestPath(jitteredGoal) then
+                                humanoid:MoveTo(jitteredGoal)
+                            end
+                        elseif (not currentWaypoints or not currentWaypoints[waypointIndex]) and now-lastMoveCommand >= 1.6 then
+                            lastMoveCommand = now
+                            -- Safe fallback if no valid path can be computed or a path ends.
+                            humanoid:MoveTo(jitteredGoal)
+                        end
                     end
                     if zombieType == "Stalker" and distance > 9 and distance < 28 and now-lastAttack >= 4 then
                         lastAttack = now
@@ -208,7 +218,11 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                     end
                 end
             end
-            task.wait(config.ZombieThinkInterval or 0.8)
+            local thinkInterval = config.ZombieThinkInterval or 0.8
+            if nearestDistance and nearestDistance > 110 then
+                thinkInterval = config.FarZombieThinkInterval or (thinkInterval * 1.35)
+            end
+            task.wait(thinkInterval)
         end
         clearPath()
     end)
