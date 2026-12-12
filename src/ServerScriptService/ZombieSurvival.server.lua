@@ -443,7 +443,7 @@ local function buildRoom(parent, name, center, width, depth, height, wallColor)
     part(room, "FrontRight", Vector3.new(width*0.36,height,wall), center + Vector3.new(width*0.32,height/2,depth/2), wallColor, Enum.Material.Concrete)
     part(room, "Lintel", Vector3.new(width*0.28,height*0.35,wall), center + Vector3.new(0,height*0.825,depth/2), wallColor, Enum.Material.Concrete)
     part(room, "Roof", Vector3.new(width+2,1,depth+2), center + Vector3.new(0,height+0.5,0), Color3.fromRGB(45,48,50), Enum.Material.Metal)
-    if name ~= "AircraftHangar" then
+    if name ~= "AircraftHangar" and name ~= "ClassifiedArmory" then
     local roomDoor = part(room, "ZombieBreakableDoor", Vector3.new(width*0.26,height*0.72,wall),
         center + Vector3.new(0,height*0.36,depth/2), Color3.fromRGB(76,68,55), Enum.Material.WoodPlanks)
     roomDoor:SetAttribute("ZombieBreakableDoor", true)
