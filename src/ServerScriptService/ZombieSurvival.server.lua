@@ -1008,7 +1008,9 @@ local function spawnWave(wave)
     waveConfig.MaxZombiesPerWave = platformProfile.MaxZombiesPerWave or GameConfig.MaxZombiesPerWave
     waveConfig.BaseZombiesPerWave = platformProfile.BaseZombiesPerWave or GameConfig.BaseZombiesPerWave
     waveConfig.ZombiesPerWaveIncrease = platformProfile.ZombiesPerWaveIncrease or GameConfig.ZombiesPerWaveIncrease
-    local count = WaveService.GetZombieCount(waveConfig, wave, difficultyData)
+    local matchSpawnCap = platformProfile.MaxZombiesPerMatch or 800
+    local remainingMatchSpawns = math.max(0, matchSpawnCap - spawnedThisMatch)
+    local count = math.min(WaveService.GetZombieCount(waveConfig, wave, difficultyData), remainingMatchSpawns)
     local activePlayers = {}
     for _, player in ipairs(Players:GetPlayers()) do if player:GetAttribute("InLobby") ~= true then table.insert(activePlayers, player) end end
     if #activePlayers == 0 then return end
