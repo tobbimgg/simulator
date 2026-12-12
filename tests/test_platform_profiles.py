@@ -18,9 +18,13 @@ pc = profile("PC")
 
 assert number(mobile, "MaxAliveZombies") == 60
 assert number(pc, "MaxAliveZombies") == 200
-assert number(mobile, "MaxZombiesPerWave") == 60
+assert number(mobile, "MaxZombiesPerWave") == 200
 assert number(pc, "MaxZombiesPerWave") == 200
+assert number(mobile, "MaxZombiesPerMatch") == number(pc, "MaxZombiesPerMatch") == 800
+assert number(mobile, "BaseZombiesPerWave") == number(pc, "BaseZombiesPerWave") == 40
+assert number(mobile, "ZombiesPerWaveIncrease") == number(pc, "ZombiesPerWaveIncrease") == 40
 assert number(pc, "MaxZombiesPerWave") <= number(pc, "MaxAliveZombies")
+assert number(mobile, "MaxAliveZombies") < number(mobile, "MaxZombiesPerWave")
 assert number(mobile, "MaxPooledZombies") >= number(mobile, "MaxAliveZombies")
 assert number(pc, "MaxPooledZombies") >= number(pc, "MaxAliveZombies")
 assert number(mobile, "ZombieSpawnInterval") > number(pc, "ZombieSpawnInterval")
@@ -46,3 +50,11 @@ assert "TARGET_CACHE_INTERVAL = 0.3" in ai
 assert "getNearestTarget(root, botsFolder)" in ai
 assert "Reissue only when the goal meaningfully changes" in ai
 print("PASS: shared target snapshot and reduced redundant movement commands")
+
+assert "ZombieSensesService.RegisterNoise(head.Position, 190, player.UserId)" in server
+assert "ZombieAmbushRoom" in server and "dormant = true" in server
+assert "spawnedThisMatch >= matchSpawnCap" in server
+assert "ZombieBreakableDoor" in server and "damageZombieDoor" in server
+assert "ZombieSensesService.GetHeardNoise" in ai
+assert "chasingNoise = true" in ai
+print("PASS: V28 gunshot hearing, dormant room ambushes, breakable doors and equal 800 match budget")
