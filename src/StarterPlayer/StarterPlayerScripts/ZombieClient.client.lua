@@ -157,7 +157,14 @@ local function applyVisualObject(object)
     local low=graphics.quality=="Low"
     local high=graphics.quality=="High"
     local superLow=graphics.quality=="SuperLow"
-    if object:IsA("ParticleEmitter") or object:IsA("Trail") or object:IsA("Beam")
+    if object:IsA("Decal") or object:IsA("Texture") then
+        local savedTransparency=object:GetAttribute("ZS_OriginalTransparency")
+        if savedTransparency==nil then
+            savedTransparency=object.Transparency
+            object:SetAttribute("ZS_OriginalTransparency",savedTransparency)
+        end
+        object.Transparency=superLow and 1 or savedTransparency
+    elseif object:IsA("ParticleEmitter") or object:IsA("Trail") or object:IsA("Beam")
         or object:IsA("Smoke") or object:IsA("Fire") or object:IsA("Sparkles") then
         local enabled = originalEnabled(object)
         local isBlood = object.Name:lower():find("blood") ~= nil
@@ -185,6 +192,18 @@ local function applyVisualObject(object)
             object:SetAttribute("ZS_OriginalCastShadow", saved)
         end
         object.CastShadow = saved and graphics.shadows and not low and not superLow
+
+        local originalMaterial=object:GetAttribute("ZS_OriginalMaterial")
+        if originalMaterial==nil then
+            originalMaterial=object.Material.Name
+            object:SetAttribute("ZS_OriginalMaterial",originalMaterial)
+        end
+        if superLow then
+            object.Material=Enum.Material.SmoothPlastic
+        else
+            local restoreMaterial=Enum.Material[originalMaterial]
+            if restoreMaterial then object.Material=restoreMaterial end
+        end
     end
 end
 
@@ -202,7 +221,19 @@ local function applyGraphics()
     shadowToggle.Text="SHADOWS: "..(graphics.shadows and "ON" or "OFF")
 end
 
-local function setQuality(name)
+local graphicsSaveGeneration=0
+local function queueGraphicsSave()
+    graphicsSaveGeneration+=1
+    local generation=graphicsSaveGeneration
+    task.delay(0.75,function()
+        if generation~=graphicsSaveGeneration then return end
+        SettingsRemote:FireServer("SaveGraphicsSettings",{
+            quality=graphics.quality,bullet=graphics.bullet,blood=graphics.blood,shadows=graphics.shadows
+        })
+    end)
+end
+
+local function setQuality(name,skipSave)
     graphics.quality=name
     if name=="High" then
         graphics.bullet=true; graphics.blood=true; graphics.shadows=true
@@ -215,17 +246,35 @@ local function setQuality(name)
         graphics.bullet=true; graphics.blood=false; graphics.shadows=false
     end
     applyGraphics()
+    if not skipSave then queueGraphicsSave() end
 end
+
+local function applySavedGraphics(settings)
+    if type(settings)~="table" then return end
+    local quality=settings.quality
+    if quality~="SuperLow" and quality~="Low" and quality~="Medium" and quality~="High" then return end
+    setQuality(quality,true)
+    if type(settings.bullet)=="boolean" then graphics.bullet=settings.bullet end
+    if type(settings.blood)=="boolean" then graphics.blood=settings.blood end
+    if type(settings.shadows)=="boolean" then graphics.shadows=settings.shadows end
+    applyGraphics()
+end
+
+SettingsRemote.OnClientEvent:Connect(function(data)
+    if type(data)=="table" and type(data.graphicsSettings)=="table" then
+        applySavedGraphics(data.graphicsSettings)
+    end
+end)
 
 graphicsControl.Event:Connect(function(action, value)
     if action == "Quality" and (value == "SuperLow" or value == "Low" or value == "Medium" or value == "High") then
         setQuality(value)
     elseif action == "BulletEffects" then
-        graphics.bullet = value == true; applyGraphics()
+        graphics.bullet = value == true; applyGraphics(); queueGraphicsSave()
     elseif action == "BloodEffects" then
-        graphics.blood = value == true; applyGraphics()
+        graphics.blood = value == true; applyGraphics(); queueGraphicsSave()
     elseif action == "Shadows" then
-        graphics.shadows = value == true; applyGraphics()
+        graphics.shadows = value == true; applyGraphics(); queueGraphicsSave()
     end
 end)
 
@@ -235,23 +284,54 @@ superLowQuality.Activated:Connect(function() setQuality("SuperLow") end)
 lowQuality.Activated:Connect(function() setQuality("Low") end)
 mediumQuality.Activated:Connect(function() setQuality("Medium") end)
 highQuality.Activated:Connect(function() setQuality("High") end)
-bulletToggle.Activated:Connect(function() graphics.bullet=not graphics.bullet; applyGraphics() end)
-bloodToggle.Activated:Connect(function() graphics.blood=not graphics.blood; applyGraphics() end)
-shadowToggle.Activated:Connect(function() graphics.shadows=not graphics.shadows; applyGraphics() end)
+bulletToggle.Activated:Connect(function() graphics.bullet=not graphics.bullet; applyGraphics(); queueGraphicsSave() end)
+bloodToggle.Activated:Connect(function() graphics.blood=not graphics.blood; applyGraphics(); queueGraphicsSave() end)
+shadowToggle.Activated:Connect(function() graphics.shadows=not graphics.shadows; applyGraphics(); queueGraphicsSave() end)
 workspace.DescendantAdded:Connect(function(object) applyVisualObject(object) end)
 game:GetService("Lighting").DescendantAdded:Connect(function(object) applyVisualObject(object) end)
 local mobileProfile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-setQuality(mobileProfile and "Low" or "Medium")
+setQuality(mobileProfile and "Low" or "Medium",true)
+SettingsRemote:FireServer("GetGraphics")
+
+-- Client-only tracer pool: no more than 20 Parts are ever allocated for bullet streaks.
+local tracerPool={}
+local MAX_ACTIVE_TRACERS=20
+local function acquireTracer()
+    for _,entry in ipairs(tracerPool) do
+        if not entry.busy then
+            entry.busy=true
+            entry.generation+=1
+            return entry,entry.generation
+        end
+    end
+    if #tracerPool>=MAX_ACTIVE_TRACERS then return nil end
+    local beamPart=Instance.new("Part")
+    beamPart.Name="LocalBulletTracer"
+    beamPart.Anchored=true; beamPart.CanCollide=false; beamPart.CanQuery=false; beamPart.CanTouch=false
+    beamPart.CastShadow=false; beamPart.Material=Enum.Material.Neon
+    beamPart.Color=Color3.fromRGB(255,220,125); beamPart.Transparency=1
+    beamPart.Parent=workspace
+    local entry={part=beamPart,busy=true,generation=1}
+    table.insert(tracerPool,entry)
+    return entry,entry.generation
+end
 
 local function drawTracer(fromPosition,toPosition)
     if not graphics.bullet then return end
-    local beamPart=Instance.new("Part")
-    beamPart.Name="LocalBulletTracer"; beamPart.Anchored=true; beamPart.CanCollide=false
-    beamPart.CanQuery=false; beamPart.CanTouch=false; beamPart.Material=Enum.Material.Neon
-    beamPart.Color=Color3.fromRGB(255,220,125); beamPart.Size=Vector3.new(0.07,0.07,(toPosition-fromPosition).Magnitude)
+    local direction=toPosition-fromPosition
+    local distance=direction.Magnitude
+    if distance<0.01 then return end
+    local entry,generation=acquireTracer()
+    if not entry then return end
+    local beamPart=entry.part
+    beamPart.Size=Vector3.new(0.07,0.07,distance)
     beamPart.CFrame=CFrame.lookAt((fromPosition+toPosition)/2,toPosition)
-    beamPart.Parent=workspace
-    game:GetService("Debris"):AddItem(beamPart,0.055)
+    beamPart.Transparency=0
+    task.delay(0.055,function()
+        if entry.generation~=generation then return end
+        if beamPart.Parent then beamPart.Transparency=1 end
+        entry.busy=false
+    end)
 end
 local function drawBlood(position)
     if not graphics.blood then return end
