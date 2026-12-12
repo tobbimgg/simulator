@@ -1,6 +1,6 @@
 # Project status — Zombie Survival
 
-Last code pass: V29, same-server co-op fallback, Roblox-style atmospheric map pass and three-companion pass.
+Last code pass: V29, same-server co-op fallback, Roblox-style atmospheric map pass, three companions and four-chapter campaign progression.
 
 ## Implemented in the repository
 
@@ -21,7 +21,7 @@ Last code pass: V29, same-server co-op fallback, Roblox-style atmospheric map pa
 - Review balancing values after the first real playtest; source-level numbers are only initial tuning.
 - Replace procedural blockout visuals with final authored assets when available.
 - Add real sound and animation asset IDs. Audio config intentionally contains empty placeholders; do not ship unverified asset IDs.
-- Campaign chapter names/objectives exist in config, but the full chapter progression, cutscenes and chapter-specific mission scripting are not implemented.
+- Four-chapter campaign progression is implemented in source: persistent chapter unlocks, selectable active chapter, cumulative kill + wave objectives, Yellow Coin completion rewards and a Story tab in Field Desk. Chapters are progression tracks over the existing City Ruins / Military Base maps; chapter-specific cutscenes, unique map layouts, voice acting and scripted set-pieces remain unfinished.
 - Three support companions are implemented through Field Desk with persistent ownership/equip: K9 Scout (nearby threat marking), Recon Drone (longer-range marking) and Field Bot (medium-range marking). They are server-controlled followers and do not deal damage. Dedicated companion animations are not yet implemented.
 - Match rooms are scoped to one public lobby server. There is no global cross-server room browser.
 
