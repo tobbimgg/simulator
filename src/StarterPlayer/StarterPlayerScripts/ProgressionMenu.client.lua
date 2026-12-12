@@ -40,9 +40,9 @@ local function render()
   local campaign=data.campaign or {chapters={}}
   for _,chapter in ipairs(campaign.chapters or {}) do
    local state=chapter.Completed and "COMPLETED" or not chapter.Unlocked and "LOCKED" or chapter.Id==campaign.activeChapter and "ACTIVE" or "SELECT"
-   local summary=chapter.Name.." • "..state.."\\n"..chapter.Subtitle.." | "..chapter.RecommendedMap
+   local summary=chapter.Name.." • "..state.."\n"..chapter.Subtitle.." | "..chapter.RecommendedMap
    local objective="KILLS "..tostring(chapter.ProgressKills).."/"..tostring(chapter.Kills).." • WAVES "..tostring(chapter.ProgressWaves).."/"..tostring(chapter.Waves).." • +"..tostring(chapter.Reward).." COINS"
-   row(summary.."\\n"..chapter.Description.."\\n"..objective,function()
+   row(summary.."\n"..chapter.Description.."\n"..objective,function()
     if chapter.Unlocked and not chapter.Completed and chapter.Id~=campaign.activeChapter then
      Progression:FireServer("SelectCampaignChapter",chapter.Id)
     end
