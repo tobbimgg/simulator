@@ -253,3 +253,24 @@ assert "table.insert(excluded, zombiesFolder)" in ai
 assert "emitter.Parent=anchor" in client and "emitter:Emit(5)" in client
 assert client.index("emitter.Parent=anchor") < client.index("emitter:Emit(5)")
 print("PASS: V34 dormant ambush wake-up, explosive bot damage, zombie-ignored LOS raycast and blood emitter parenting")
+
+
+# V35 graphics rendering and persistence regression checks
+client = Path("src/StarterPlayer/StarterPlayerScripts/ZombieClient.client.lua").read_text(encoding="utf-8")
+server = Path("src/ServerScriptService/ZombieSurvival.server.lua").read_text(encoding="utf-8")
+assert 'object:IsA("Decal") or object:IsA("Texture")' in client
+assert 'object.Transparency=superLow and 1 or savedTransparency' in client
+assert 'object.Material=Enum.Material.SmoothPlastic' in client
+assert 'Enum.Material[originalMaterial]' in client
+assert 'local MAX_ACTIVE_TRACERS=20' in client
+assert 'if #tracerPool>=MAX_ACTIVE_TRACERS then return nil end' in client
+assert 'task.delay(0.055,function()' in client and 'entry.busy=false' in client
+assert 'SettingsRemote:FireServer("GetGraphics")' in client
+assert 'SettingsRemote:FireServer("SaveGraphicsSettings"' in client
+assert 'graphicsSettings=profile.graphicsSettings' in server
+assert 'profile.graphicsSettings={' in server
+assert 'SettingsRemote:FireClient(player,{graphicsSettings=profile.graphicsSettings})' in server
+assert 'humanoid.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.Subject' in server
+assert 'humanoid.NameDisplayDistance=isBoss and 250 or 45' in server
+assert 'humanoid.HealthDisplayDistance=isBoss and 250 or 35' in server
+print("PASS: V35 zombie display ranges, real Super Low rendering, pooled tracers and saved graphics preferences")
