@@ -9,6 +9,70 @@ local PathfindingService = game:GetService("PathfindingService")
 local ZombieAIService = {}
 local activePathComputes = 0
 
+-- Shared short-lived target snapshot: every zombie reuses the same survivor
+-- lookup instead of independently walking Players and the bot folder.
+local targetCache = {}
+local targetCacheExpires = 0
+local TARGET_CACHE_INTERVAL = 0.3
+
+local function getNearestTarget(zombieRoot, botsFolder)
+    local now = os.clock()
+    if now >= targetCacheExpires then
+        local refreshed = {}
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player:GetAttribute("InLobby") ~= true then
+                local character = player.Character
+                local targetRoot = character and character:FindFirstChild("HumanoidRootPart")
+                local targetHumanoid = character and character:FindFirstChildOfClass("Humanoid")
+                if targetRoot and targetHumanoid and targetHumanoid.Health > 0 then
+                    table.insert(refreshed, {
+                        subject = player,
+                        character = character,
+                        root = targetRoot,
+                        humanoid = targetHumanoid,
+                        isPlayer = true,
+                    })
+                end
+            end
+        end
+        for _, bot in ipairs(botsFolder:GetChildren()) do
+            local targetRoot = bot:FindFirstChild("HumanoidRootPart")
+            local targetHumanoid = bot:FindFirstChildOfClass("Humanoid")
+            if targetRoot and targetHumanoid and targetHumanoid.Health > 0 then
+                table.insert(refreshed, {
+                    subject = bot,
+                    character = bot,
+                    root = targetRoot,
+                    humanoid = targetHumanoid,
+                    isPlayer = false,
+                })
+            end
+        end
+        targetCache = refreshed
+        targetCacheExpires = now + TARGET_CACHE_INTERVAL
+    end
+
+    local nearest, nearestDistance, nearestRoot, nearestHumanoid
+    for _, entry in ipairs(targetCache) do
+        local validSubject = entry.subject.Parent ~= nil
+        if entry.isPlayer then
+            validSubject = validSubject
+                and entry.subject:GetAttribute("InLobby") ~= true
+                and entry.subject.Character == entry.character
+        end
+        if validSubject and entry.root.Parent and entry.humanoid.Parent and entry.humanoid.Health > 0 then
+            local distance = (entry.root.Position - zombieRoot.Position).Magnitude
+            if not nearestDistance or distance < nearestDistance then
+                nearest = entry.subject
+                nearestDistance = distance
+                nearestRoot = entry.root
+                nearestHumanoid = entry.humanoid
+            end
+        end
+    end
+    return nearest, nearestDistance, nearestRoot, nearestHumanoid
+end
+
 function ZombieAIService.Start(model, humanoid, root, zombieType, variant, config, botsFolder, getDifficulty, onScream)
     local generation=model:GetAttribute("PoolGeneration") or 0
     task.spawn(function()
@@ -80,38 +144,9 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
             return true
         end
         while model.Parent and humanoid.Health > 0 and model:GetAttribute("PoolGeneration")==generation do
-            local nearest, nearestDistance
+            local nearest, nearestDistance, targetRoot, targetHumanoid = getNearestTarget(root, botsFolder)
 
-            for _, player in ipairs(Players:GetPlayers()) do
-                if player:GetAttribute("InLobby") ~= true then
-                    local character = player.Character
-                    local targetRoot = character and character:FindFirstChild("HumanoidRootPart")
-                    local targetHumanoid = character and character:FindFirstChildOfClass("Humanoid")
-                    if targetRoot and targetHumanoid and targetHumanoid.Health > 0 then
-                        local distance = (targetRoot.Position - root.Position).Magnitude
-                        if not nearestDistance or distance < nearestDistance then
-                            nearest, nearestDistance = player, distance
-                        end
-                    end
-                end
-            end
-
-            for _, bot in ipairs(botsFolder:GetChildren()) do
-                local targetRoot = bot:FindFirstChild("HumanoidRootPart")
-                local targetHumanoid = bot:FindFirstChildOfClass("Humanoid")
-                if targetRoot and targetHumanoid and targetHumanoid.Health > 0 then
-                    local distance = (targetRoot.Position - root.Position).Magnitude
-                    if not nearestDistance or distance < nearestDistance then
-                        nearest, nearestDistance = bot, distance
-                    end
-                end
-            end
-
-            if nearest then
-                local targetCharacter = nearest:IsA("Player") and nearest.Character or nearest
-                local targetRoot = targetCharacter and targetCharacter:FindFirstChild("HumanoidRootPart")
-                local targetHumanoid = targetCharacter and targetCharacter:FindFirstChildOfClass("Humanoid")
-                if targetRoot and targetHumanoid then
+            if nearest and targetRoot and targetHumanoid then
                     local now = os.clock()
                     local difficulty = getDifficulty()
                     local distance = nearestDistance or math.huge
@@ -131,8 +166,12 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                     -- is reserved for distant/obstructed pursuit, where it adds real value.
                     if distance <= 18 then
                         if currentWaypoints then clearPath() end
-                        if now-lastMoveCommand >= 1.25 then
+                        -- Reissue only when the goal meaningfully changes or the
+                        -- previous MoveTo needs a periodic refresh.
+                        if not lastMoveGoal or (jitteredGoal-lastMoveGoal).Magnitude >= 2.5
+                            or now-lastMoveCommand >= 3.5 then
                             lastMoveCommand = now
+                            lastMoveGoal = jitteredGoal
                             humanoid:MoveTo(jitteredGoal)
                         end
                     else
@@ -144,6 +183,8 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                                 waypoint = currentWaypoints[waypointIndex]
                                 if waypoint then
                                     if waypoint.Action == Enum.PathWaypointAction.Jump then humanoid.Jump = true end
+                                    lastMoveGoal = waypoint.Position
+                                    lastMoveCommand = now
                                     humanoid:MoveTo(waypoint.Position)
                                 end
                             end
@@ -151,11 +192,13 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                         if now >= nextPathAt and activePathComputes < pathConcurrency then
                             nextPathAt = now + pathInterval
                             lastMoveCommand = now
+                            lastMoveGoal = jitteredGoal
                             if not requestPath(jitteredGoal) then
                                 humanoid:MoveTo(jitteredGoal)
                             end
                         elseif (not currentWaypoints or not currentWaypoints[waypointIndex]) and now-lastMoveCommand >= 1.6 then
                             lastMoveCommand = now
+                            lastMoveGoal = jitteredGoal
                             -- Safe fallback if no valid path can be computed or a path ends.
                             humanoid:MoveTo(jitteredGoal)
                         end
