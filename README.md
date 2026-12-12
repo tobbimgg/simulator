@@ -252,6 +252,14 @@ PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-plat
 - Automated checks validate profile values and project build structure; they do not replace live Roblox Studio server/client performance tests.
 
 
+## V27 — Shared target cache and spawn limits
+
+- Mobile matches now allow up to 60 active zombies at once; PC matches allow up to 200 active zombies at once. These are concurrency caps, not victory conditions or lifetime spawn totals. A zombie slot becomes available when a zombie is removed/defeated.
+- Per-wave spawn budgets are configured to 60 on Mobile and 200 on PC; the five-wave match completion rule remains separate.
+- Zombie AI shares a short-lived 0.3-second survivor target snapshot, avoiding a full Players/Bots scan for every zombie on every think cycle.
+- Close-range movement commands are refreshed only after a meaningful goal change or a timed refresh, reducing redundant MoveTo calls.
+- CI adds regression checks for the shared target cache and movement throttling.
+
 ## V26 — Large-horde stability
 
 - Zombie pooling now enforces one shared total pool limit across all zombie types: 60 on Mobile and 220 on PC. Previously, applying the limit independently to each type could retain far more models than intended.
