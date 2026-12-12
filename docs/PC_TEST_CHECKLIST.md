@@ -80,3 +80,8 @@ Test at least:
 - [ ] Confirm campaign progression is optional and does not change the five-wave match victory condition.
 - [ ] Review all Output errors and run the GitHub Actions workflow again.
 - [ ] Publish to a private test audience first.
+
+- [ ] Verify each chapter's evacuation vehicle is reachable; trigger it and confirm living teammates must be within 60 studs.
+- [ ] Trigger evacuation while zombies remain; confirm success, cleanup, extraction bonus and next chapter unlock.
+- [ ] Confirm Normal plans 2,250 zombie spawns over five waves (350/400/450/500/550); Easy/Hard apply difficulty multipliers.
+- [ ] Confirm Mobile keeps a 60-active-zombie cap and PC keeps 240 while the horde streams in batches.
