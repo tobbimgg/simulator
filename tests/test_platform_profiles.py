@@ -36,6 +36,7 @@ print("PASS: Mobile/PC zombie caps, pool sizes, spawn pacing and AI budgets")
 
 server = Path("src/ServerScriptService/ZombieSurvival.server.lua").read_text(encoding="utf-8")
 ai = Path("src/ServerScriptService/Services/ZombieAIService.lua").read_text(encoding="utf-8")
+senses = Path("src/ServerScriptService/Services/ZombieSensesService.lua").read_text(encoding="utf-8")
 assert "local pooledZombieCount = 0" in server
 assert "pooledZombieCount < poolLimit" in server
 assert "pooledZombieCount += 1" in server
@@ -56,5 +57,8 @@ assert "ZombieAmbushRoom" in server and "dormant = true" in server
 assert "spawnedThisMatch >= matchSpawnCap" in server
 assert "ZombieBreakableDoor" in server and "damageZombieDoor" in server
 assert "ZombieSensesService.GetHeardNoise" in ai
+assert "function ZombieSensesService.RegisterNoise" in senses
+assert "function ZombieSensesService.GetHeardNoise" in senses
+assert "local NOISE_LIFETIME = 8" in senses
 assert "chasingNoise = true" in ai
 print("PASS: V28 gunshot hearing, dormant room ambushes, breakable doors and equal 800 match budget")
