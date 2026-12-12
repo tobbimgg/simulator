@@ -173,8 +173,13 @@ map_service = Path("src/ServerScriptService/Services/CampaignMapService.lua").re
 server = Path("src/ServerScriptService/ZombieSurvival.server.lua").read_text(encoding="utf-8")
 assert "TargetZombiesPerMatch = 2250" in config
 assert "BaseZombiesPerWave = 350" in platform and "MaxZombiesPerWave = 550" in platform
-assert number(profile("Mobile"), "MaxAliveZombies") > 0
-assert number(profile("PC"), "MaxAliveZombies") > number(profile("Mobile"), "MaxAliveZombies")
+def platform_profile(name):
+    match = re.search(rf"{name} = \\{{(.*?)\\n    \\}},", platform, re.S)
+    assert match, f"Missing {name} platform profile"
+    return match.group(1)
+
+assert number(platform_profile("Mobile"), "MaxAliveZombies") > 0
+assert number(platform_profile("PC"), "MaxAliveZombies") > number(platform_profile("Mobile"), "MaxAliveZombies")
 assert "EvacuationPrompt" in map_service and "EvacuationPrepPrompt" in map_service and "exitPrompt.Enabled=true" in map_service
 assert "matchEscaped" in server and "ExtractionRewardCoins" in server
 assert sum([350,400,450,500,550]) == 2250
