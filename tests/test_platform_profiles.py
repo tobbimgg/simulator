@@ -124,3 +124,17 @@ assert "PCKeybindSettings" in client and "local keybinds = {" in client
 assert "waitingFor" in client and "keybinds[waitingFor]=input.KeyCode" in client
 assert len(list(Path("src/ServerScriptService/Services").glob("*.lua"))) == 9
 print("PASS: K9 Scout, Recon Drone and Field Bot config, models, persistence and Field Desk UI")
+
+campaign_config = Path("src/ReplicatedStorage/Modules/CampaignConfig.lua").read_text(encoding="utf-8")
+assert "The First Signal" in campaign_config and "Hold the Line" in campaign_config
+assert "No One Left Behind" in campaign_config and "Last Flight Out" in campaign_config
+assert campaign_config.count("Kills = ") == 4 and campaign_config.count("Waves = ") == 4
+assert "local function campaignPayload(profile)" in server
+assert "local function updateCampaignProgress(player, metric, amount)" in server
+assert 'updateCampaignProgress(tag.Value, "kills", 1)' in server
+assert 'updateCampaignProgress(player, "waves", 1)' in server
+assert "campaignUnlockedChapter" in server and "campaignProgress=profile.campaignProgress or {}" in server
+assert "SelectCampaignChapter" in server and "Campaign=CampaignConfig.Chapters" in server
+assert 'elseif page=="Campaign" then' in progression_menu
+assert 'Progression:FireServer("SelectCampaignChapter",chapter.Id)' in progression_menu
+print("PASS: four-chapter persistent campaign, kill/wave objectives, rewards, unlocks and Story tab")
