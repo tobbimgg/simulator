@@ -80,6 +80,9 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
         local lastAttack = 0
         local lastMoveCommand = 0
         local lastMoveGoal = nil
+        local lastProgressPosition = root.Position
+        local lastProgressAt = os.clock()
+        local stuckRecoveryCount = 0
         -- Each zombie gets a stable lateral lane offset so a horde fans out
         -- instead of stacking into one straight line behind the target.
         local lateralJitter = math.random(-45,45) / 10
@@ -99,6 +102,17 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
             currentPath=nil
             currentWaypoints=nil
             waypointIndex=0
+        end
+        local function canSeeTarget(targetRoot, targetHumanoid)
+            if not targetRoot or not targetHumanoid or not targetHumanoid.Parent then return false end
+            local params = RaycastParams.new()
+            params.FilterType = Enum.RaycastFilterType.Exclude
+            params.FilterDescendantsInstances = {model}
+            params.IgnoreWater = true
+            local origin = root.Position + Vector3.new(0, 1.5, 0)
+            local direction = targetRoot.Position - origin
+            local hit = Workspace:Raycast(origin, direction, params)
+            return not hit or hit.Instance:IsDescendantOf(targetHumanoid.Parent)
         end
         local function requestPath(goal)
             if pathBusy or activePathComputes >= pathConcurrency then return false end
@@ -172,6 +186,7 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                     local now = os.clock()
                     local difficulty = getDifficulty()
                     local distance = nearestDistance or math.huge
+                    local targetVisible = targetHumanoid and canSeeTarget(targetRoot, targetHumanoid) or false
                     local attackDistance = (zombieType == "Exploder" or zombieType == "Bomber")
                         and config.ExploderDetonateDistance or config.ZombieAttackDistance
                     if zombieType == "Charger" and distance > 7 and distance < 38 then
@@ -195,9 +210,37 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                         end
                     end
 
+                    -- Detect stalled Humanoids and force a fresh route or a short side-step.
+                    -- This prevents zombies from endlessly pushing into corners and door frames.
+                    local movedSinceCheck = (root.Position - lastProgressPosition).Magnitude
+                    if movedSinceCheck >= 1.2 then
+                        lastProgressPosition = root.Position
+                        lastProgressAt = now
+                    end
+                    local recoveringFromStuck = false
+                    if distance > 6 and now - lastProgressAt >= 4.5 then
+                        recoveringFromStuck = true
+                        stuckRecoveryCount += 1
+                        lastProgressPosition = root.Position
+                        lastProgressAt = now
+                        clearPath()
+                        nextPathAt = 0
+                        humanoid.Jump = true
+                        if stuckRecoveryCount % 2 == 1 then
+                            if not requestPath(jitteredGoal) then
+                                local sideStep = right * (stuckRecoveryCount % 4 == 1 and 9 or -9)
+                                humanoid:MoveTo(root.Position + sideStep + forward * 5)
+                            end
+                        else
+                            local sideStep = right * (stuckRecoveryCount % 4 == 0 and -9 or 9)
+                            humanoid:MoveTo(root.Position + sideStep + forward * 5)
+                        end
+                        lastMoveCommand = now
+                    end
+
                     -- Close-range pursuit uses direct movement. Expensive path computation
                     -- is reserved for distant/obstructed pursuit, where it adds real value.
-                    if distance <= 18 then
+                    if not recoveringFromStuck and distance <= 18 then
                         if currentWaypoints then clearPath() end
                         -- Reissue only when the goal meaningfully changes or the
                         -- previous MoveTo needs a periodic refresh.
@@ -207,7 +250,7 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                             lastMoveGoal = jitteredGoal
                             humanoid:MoveTo(jitteredGoal)
                         end
-                    else
+                    elseif not recoveringFromStuck then
                         -- Follow waypoints without issuing MoveTo every AI tick.
                         if currentWaypoints and currentWaypoints[waypointIndex] then
                             local waypoint = currentWaypoints[waypointIndex]
@@ -236,10 +279,10 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                             humanoid:MoveTo(jitteredGoal)
                         end
                     end
-                    if targetHumanoid and zombieType == "Stalker" and distance > 9 and distance < 28 and now-lastAttack >= 4 then
+                    if targetHumanoid and targetVisible and zombieType == "Stalker" and distance > 9 and distance < 28 and now-lastAttack >= 4 then
                         lastAttack = now
                         root.AssemblyLinearVelocity = (targetRoot.Position-root.Position).Unit*48 + Vector3.new(0,22,0)
-                    elseif targetHumanoid and zombieType == "Spitter" and distance > 12 and distance < 58 and now-lastAttack >= 4 then
+                    elseif targetHumanoid and targetVisible and zombieType == "Spitter" and distance > 12 and distance < 58 and now-lastAttack >= 4 then
                         lastAttack = now
                         targetHumanoid:TakeDamage(18*difficulty.DamageMultiplier)
                         local acid = Instance.new("Part")
@@ -251,7 +294,7 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                         lastAttack = now
                         if onScream then onScream(root.Position) end
                     end
-                    if targetHumanoid and distance <= attackDistance
+                    if targetHumanoid and targetVisible and distance <= attackDistance
                         and now - lastAttack >= (config.ZombieAttackCooldown or 1.25) then
                         lastAttack = now
                         if zombieType == "Exploder" or zombieType == "Bomber" then
