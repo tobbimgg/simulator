@@ -250,3 +250,12 @@ PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-plat
 - Zombie AI now prevents one zombie from starting overlapping PathfindingService computations while its previous computation is still running.
 - GitHub Actions runs the Rojo build and a platform-profile regression test on every push to main, pull request, or manual workflow dispatch.
 - Automated checks validate profile values and project build structure; they do not replace live Roblox Studio server/client performance tests.
+
+
+## V26 — Large-horde stability
+
+- Zombie pooling now enforces one shared total pool limit across all zombie types: 60 on Mobile and 220 on PC. Previously, applying the limit independently to each type could retain far more models than intended.
+- Recycled models decrement the shared pool counter when taken out of storage.
+- Zombie AI startup is staggered across the first think interval to avoid all newly spawned zombies scanning targets on the same server frame.
+- CI regression tests now check platform profiles, the shared pool accounting, staggered AI startup and the per-zombie path-computation guard.
+- Roblox Studio runtime and device performance testing are still required before release.
