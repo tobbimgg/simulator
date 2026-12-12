@@ -297,3 +297,17 @@ assert "local stateBroadcastPending = false" in server
 assert "if stateBroadcastPending then return end" in server
 assert "task.delay(0.12, function()" in server
 print("PASS: V36 cached per-zombie line of sight and coalesced HUD state broadcasts")
+
+
+# V37 distance-based zombie AI LOD
+mobile = profile("Mobile")
+pc = profile("PC")
+assert number(mobile, "VeryFarZombieThinkInterval") > number(mobile, "FarZombieThinkInterval")
+assert number(pc, "VeryFarZombieThinkInterval") > number(pc, "FarZombieThinkInterval")
+assert number(mobile, "FarZombieThinkInterval") > number(mobile, "ZombieThinkInterval")
+assert number(pc, "FarZombieThinkInterval") > number(pc, "ZombieThinkInterval")
+assert "VeryFarZombieThinkInterval = platformProfile.VeryFarZombieThinkInterval" in server
+assert "nearestDistance and nearestDistance > 180" in ai
+assert "nearestDistance and nearestDistance > 110" in ai
+assert "This changes server AI cadence only" in ai
+print("PASS: V37 distance-based AI LOD keeps near zombies responsive and throttles distant thinking")
