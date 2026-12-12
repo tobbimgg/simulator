@@ -8,7 +8,7 @@ Do not publish publicly until the checks below are completed.
 - [ ] Clone `https://github.com/tobbimgg/simulator` and open the repository root.
 - [ ] Run `rojo serve` and connect the Studio Rojo plugin, or follow the manual mapping in INSTALL.md.
 - [ ] Confirm there is exactly one `ZombieSurvival.server.lua` Script under ServerScriptService.
-- [ ] Confirm all 8 ModuleScripts are present under ServerScriptService/Services.
+- [ ] Confirm all 9 ModuleScripts are present under ServerScriptService/Services.
 - [ ] Confirm all 4 LocalScripts are present under StarterPlayer/StarterPlayerScripts.
 - [ ] Check Output for missing modules, infinite yield warnings and runtime errors.
 - [ ] Set Max Players to 6.
@@ -27,6 +27,7 @@ Do not publish publicly until the checks below are completed.
 
 - [ ] Fire every weapon; verify ammo, reload, range, hit registration and server-side damage.
 - [ ] Test PC controls: RMB aim, LMB fire, R reload, V melee, F skill, G grenade, T flashlight, 1–3 weapon slots.
+- [ ] Open KEYS and rebind each keyboard action; verify input works after rebinding and note that bindings currently reset after leaving.
 - [ ] Test mobile shoot/reload/skill/utility controls and camera.
 - [ ] Verify Easy, Normal and Hard voting before Wave 1 and that difficulty locks after deployment.
 - [ ] On Normal, verify Mobile waves are 100/150/200/250/300 and PC waves are 150/225/300/375/450.
@@ -52,7 +53,7 @@ Do not publish publicly until the checks below are completed.
 - [ ] Leave and rejoin; confirm Coins, Kills, unlocks, upgrades, skins, class and XP persist.
 - [ ] Confirm autosave, PlayerRemoving save and BindToClose save do not produce errors.
 - [ ] Verify optional challenges and blue-coin rewards.
-- [ ] Unlock K9 Scout, equip/unequip it, respawn and rejoin; verify the companion follows and marks nearby infected without blocking movement.
+- [ ] Unlock K9 Scout, Recon Drone and Field Bot; equip/unequip each, respawn and rejoin; verify correct follower model, follow height, marking range and no collision with players.
 
 ## F. Performance matrix
 
