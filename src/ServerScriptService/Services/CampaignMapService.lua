@@ -122,7 +122,7 @@ function CampaignMapService.Apply(workspace,chapterId)
     local base=workspace:FindFirstChild("ZombieCityMap") or workspace:FindFirstChild("ZombieMilitaryMap")
     if not base then return false end
 
-    local old=workspace:FindFirstChild("CampaignChapterLandmarks")
+    local old=workspace:FindFirstChild("CampaignChapterLandmarks",true)
     if old and old:GetAttribute("CampaignChapter")==chapterId then
         return true -- preserve a prepared vehicle when additional party members finish loading
     end
