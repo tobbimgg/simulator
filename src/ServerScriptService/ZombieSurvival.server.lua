@@ -1664,12 +1664,16 @@ local function bindExtractionPrompt()
     local vehicle=folder and folder:FindFirstChild("ExtractionVehicle")
     local prompt=vehicle and vehicle:FindFirstChild("EvacuationPrompt")
     if not prompt or not prompt:IsA("ProximityPrompt") then return end
+    if prompt:GetAttribute("ServerBound")==true then return end
+    prompt:SetAttribute("ServerBound",true)
     prompt.Triggered:Connect(function(player)
         if matchEscaped or not matchActive or not player or player:GetAttribute("InLobby")==true then return end
         local promptCharacter=player.Character
         local promptHumanoid=promptCharacter and promptCharacter:FindFirstChildOfClass("Humanoid")
         local promptRoot=promptCharacter and promptCharacter:FindFirstChild("HumanoidRootPart")
-        if not promptHumanoid or promptHumanoid.Health<=0 or not promptRoot then return end
+        local promptPart=prompt.Parent
+        if not promptHumanoid or promptHumanoid.Health<=0 or not promptRoot or not promptPart or not promptPart:IsA("BasePart") then return end
+        if (promptRoot.Position-promptPart.Position).Magnitude>(prompt.MaxActivationDistance+5) then return end
         for _,member in ipairs(Players:GetPlayers()) do
             if member:GetAttribute("InLobby")~=true then
                 local character=member.Character
