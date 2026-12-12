@@ -1,6 +1,6 @@
 # Project status — Zombie Survival
 
-Last code pass: V35, zombie display distance, true Super Low rendering, pooled bullet tracers, and persistent graphics preferences.
+Last code pass: V37, distance-based zombie AI LOD, V36 server work reduction, and V35 graphics preferences.
 
 ## Implemented in the repository
 
@@ -126,3 +126,12 @@ GitHub Actions validates repository configuration, static assertions and the Roj
 - Performance tests now compare Mobile/PC zombie caps relationally and read the configured values instead of requiring the literal values 60 and 240. Changing caps no longer requires editing those assertions.
 - This pass does not change zombie caps, pathfinding intervals, or the 100-stud visibility requirement. It does not claim an FPS gain; server MicroProfiler/Heartbeat and network traffic still need a live Studio test.
 - Workspace StreamingMinRadius/StreamingTargetRadius are place-wide Workspace streaming settings, not a safe per-player view-distance slider. The game supports mixed mobile/PC players in a shared server, so per-player view distance must use client-only, allowlisted decorative-object culling rather than changing global streaming settings. Protected gameplay geometry, objectives, evacuation vehicles, bosses, and zombies must remain visible.
+
+
+## V37 — Distance-based zombie AI LOD
+
+- Added a three-tier AI think cadence: full configured interval within 110 studs, far interval beyond 110 studs, and very-far interval beyond 180 studs.
+- Mobile profile uses 1.15 / 1.8 / 2.6 seconds; PC uses 0.85 / 1.25 / 1.8 seconds for near / far / very-far tiers.
+- The LOD changes server-side AI scheduling only. It does not hide zombies, alter client render distance, reduce zombie spawn totals, or change attack damage. Zombies remain subject to normal client visibility and the 100-stud minimum visibility requirement in the planned client culling system.
+- Trade-off: distant zombies can reacquire targets, respond to noise, or refresh pursuit decisions more slowly. Nearby combat keeps the original think interval.
+- Source regression tests validate the tier configuration and thresholds. Actual server CPU/Heartbeat impact and gameplay responsiveness require Studio profiling with identical wave/player conditions; no FPS or CPU gain is claimed.
