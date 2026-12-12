@@ -178,3 +178,5 @@ assert "EvacuationPrompt" in map_service and "Rời thành phố" in map_service
 assert "matchEscaped" in server and "ExtractionRewardCoins" in server
 assert sum([350,400,450,500,550]) == 2250
 print("PASS: horde target and evacuation source wiring")
+
+assert "local completed = saved.completed==true" in server
