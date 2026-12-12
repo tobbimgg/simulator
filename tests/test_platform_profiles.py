@@ -199,3 +199,23 @@ assert "Lắp bình điện" in map_service and "Bơm nhiên liệu" in map_serv
 print("PASS: chapter-specific boat/train/ambulance/airplane escape routes, two-step prompts and zombie LOS/stuck recovery")
 
 assert "ZombieCountMultiplier=0.9" in config and "ZombieCountMultiplier=1.1" in config
+
+
+# V32 expanded districts and multi-stage evacuation checks
+expanded_map = Path("src/ServerScriptService/Services/CampaignMapService.lua").read_text(encoding="utf-8")
+assert "Vector3.new(940,1,940)" in expanded_map
+assert "ExpandedCampaignDistrict" in expanded_map and "NorthSouthBoulevard" in expanded_map
+assert "DistrictBlock_" in expanded_map and "AbandonedVehicle_" in expanded_map
+assert "RouteObjectiveCount" in expanded_map and "ObjectivesCompleted" in expanded_map
+assert "RouteObjectivesComplete" in expanded_map and "EvacuationPrepared" in expanded_map
+assert "count>=#route.objectives" in expanded_map
+assert "local prepPrompt=prompt(prepObject" in expanded_map and "prepPrompt.Enabled=true" in expanded_map
+assert "buildExpandedDistrict(base,chapterId)" in expanded_map
+assert "CampaignSpawn_" in expanded_map
+assert "MapRadius = 470" in config
+assert "MAX_SPAWN_DISTANCE=420" in server and "math.random(150,380)" in server
+assert "math.min(wave, MAX_MATCH_WAVES)" in server
+assert "RouteObjectivesComplete" in server and "EvacuationPrepared" in server
+assert "if matchEscaped then" in server
+assert "if currentWave >= MAX_MATCH_WAVES or matchEscaped then" not in server
+print("PASS: 940-stud district, outer spawn lanes, 3 route tasks + preparation + regrouped extraction; waves continue until escape")
