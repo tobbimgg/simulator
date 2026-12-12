@@ -1,12 +1,43 @@
 -- CompanionConfig.lua
--- Server-authoritative companion catalogue.
+-- Server-authoritative companion catalogue. All companions are support-only and deal no damage.
 return {
     K9Scout = {
         Name = "K9 Scout",
         Description = "Follows its handler and briefly marks nearby infected for the squad.",
         Cost = 500,
+        Model = "K9",
+        FollowHeight = -2.4,
+        FollowDistance = 4,
+        FollowSideOffset = 2,
         MarkRange = 55,
         MarkInterval = 3,
         MarkDuration = 1.6,
+        MarkColor = Color3.fromRGB(210, 155, 65),
+    },
+    ReconDrone = {
+        Name = "Recon Drone",
+        Description = "A hovering scout drone that spots infected from farther away.",
+        Cost = 850,
+        Model = "Drone",
+        FollowHeight = 1.5,
+        FollowDistance = 5,
+        FollowSideOffset = -2.5,
+        MarkRange = 75,
+        MarkInterval = 2.5,
+        MarkDuration = 1.8,
+        MarkColor = Color3.fromRGB(85, 190, 255),
+    },
+    FieldBot = {
+        Name = "Field Bot",
+        Description = "A compact support robot that stays close and marks nearby threats.",
+        Cost = 1200,
+        Model = "Bot",
+        FollowHeight = -1.8,
+        FollowDistance = 3.5,
+        FollowSideOffset = -2.5,
+        MarkRange = 62,
+        MarkInterval = 3.2,
+        MarkDuration = 2,
+        MarkColor = Color3.fromRGB(105, 225, 170),
     },
 }
