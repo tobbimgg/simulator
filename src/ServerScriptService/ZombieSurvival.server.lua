@@ -924,6 +924,33 @@ local function sendState()
     })
 end
 
+-- Sleeping room ambushes remain part of the wave, but must never soft-lock it.
+-- If every active zombie is dead and only dormant ambushers remain, wake them
+-- so they path toward the survivors instead of forcing a blind room search.
+local function wakeDormantAmbushesIfLastThreats()
+    local activeCount, dormant = 0, {}
+    for _, zombie in ipairs(zombiesFolder:GetChildren()) do
+        local zombieHumanoid = zombie:FindFirstChildOfClass("Humanoid")
+        if zombieHumanoid and zombieHumanoid.Health > 0 then
+            if zombie:GetAttribute("Dormant") == true then
+                table.insert(dormant, zombie)
+            else
+                activeCount += 1
+            end
+        end
+    end
+    if activeCount == 0 and #dormant > 0 then
+        for _, zombie in ipairs(dormant) do
+            zombie:SetAttribute("Dormant", false)
+        end
+        StateRemote:FireAllClients({
+            notice = "Mai phục trong các tòa nhà đã thức tỉnh và đang tiến về đội. Hãy chuẩn bị!"
+        })
+        return true
+    end
+    return false
+end
+
 local function makeZombie(position, wave, zombieType, spawnOptions)
     local _, platformProfile = PlatformConfig.Get(Workspace:GetAttribute("MatchPlatform"))
     local activeCap = platformProfile.MaxAliveZombies or GameConfig.MaxAliveZombies or 28
@@ -2511,6 +2538,7 @@ task.spawn(function()
             sendState()
             spawnWave(currentWave)
             while aliveZombies > 0 and matchActive and WaveService.HasActivePlayers(Players:GetPlayers()) and not matchEscaped do
+                wakeDormantAmbushesIfLastThreats()
                 task.wait(1)
             end
             if not matchActive then continue end
