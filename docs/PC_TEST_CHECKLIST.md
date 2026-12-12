@@ -71,6 +71,7 @@ Test at least:
 - [ ] Configure a dedicated Combat Place only if reserved-server separation is desired; set its Place ID in PlatformConfig.lua.
 - [ ] Test TeleportService in a published private test experience.
 - [ ] Replace placeholder audio/animation assets with owned or licensed asset IDs.
-- [ ] Complete the campaign/pet scope only if those features are still wanted after core gameplay tests.
+- [ ] Test all four campaign chapters: select only unlocked chapters, accumulate kills and cleared waves across deployments, confirm completion reward and next-chapter unlock persist after rejoin.
+- [ ] Confirm campaign progression is optional and does not change the five-wave match victory condition.
 - [ ] Review all Output errors and run the GitHub Actions workflow again.
 - [ ] Publish to a private test audience first.
