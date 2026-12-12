@@ -174,7 +174,7 @@ server = Path("src/ServerScriptService/ZombieSurvival.server.lua").read_text(enc
 assert "TargetZombiesPerMatch = 2250" in config
 assert "BaseZombiesPerWave = 350" in platform and "MaxZombiesPerWave = 550" in platform
 def platform_profile(name):
-    match = re.search(rf"{name} = \\{{(.*?)\\n    \\}},", platform, re.S)
+    match = re.search(rf"{name} = \{{(.*?)\n    \}},", platform, re.S)
     assert match, f"Missing {name} platform profile"
     return match.group(1)
 
