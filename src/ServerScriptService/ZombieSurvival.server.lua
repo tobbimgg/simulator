@@ -14,6 +14,7 @@ local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local WeaponConfig = require(Modules:WaitForChild("WeaponConfig"))
 local ProgressionConfig = require(Modules:WaitForChild("ProgressionConfig"))
+local CompanionConfig = require(Modules:WaitForChild("CompanionConfig"))
 local PlatformConfig = require(Modules:WaitForChild("PlatformConfig"))
 local Services = script.Parent:WaitForChild("Services")
 local ZombieService = require(Services:WaitForChild("ZombieService"))
@@ -24,6 +25,7 @@ local ClassService = require(Services:WaitForChild("ClassService"))
 local BotService = require(Services:WaitForChild("BotService"))
 local WaveService = require(Services:WaitForChild("WaveService"))
 local ProfileStoreService = require(Services:WaitForChild("ProfileStoreService"))
+local CompanionService = require(Services:WaitForChild("CompanionService"))
 local PlayerStore = ProfileStoreService.new(DataStoreService, "ZombieSurvival_PlayerData_v2")
 local DEFAULT_WEAPON = "Rifle"
 local MAX_DAMAGE_LEVEL = 5
@@ -251,7 +253,8 @@ local function saveProfile(player)
         classXP=profile.classXP or {}, weaponXP=profile.weaponXP or {},
         classPerks=profile.classPerks or {}, attachments=profile.attachments or {}, weaponUpgrades=profile.weaponUpgrades or {},
         ownedSkins=profile.ownedSkins or {FieldOlive=true}, equippedSkin=profile.equippedSkin or "FieldOlive",
-        equippedAttachments=profile.equippedAttachments or {}, challengeStats=profile.challengeStats or {}}
+        equippedAttachments=profile.equippedAttachments or {}, challengeStats=profile.challengeStats or {},
+        ownedCompanions=profile.ownedCompanions or {}, equippedCompanion=profile.equippedCompanion}
     local ok, err = pcall(function()
         PlayerStore:Save(player.UserId, data)
     end)
@@ -1196,7 +1199,8 @@ local function setupPlayer(player)
 
     local profile = {unlocked={[DEFAULT_WEAPON]=true}, equipped=DEFAULT_WEAPON, damageLevel=0,
         class="Assault", droneRechargePerk=false, blueCoins=0, classXP={}, weaponXP={},
-        classPerks={}, attachments={}, weaponUpgrades={}, ownedSkins={FieldOlive=true}, equippedSkin="FieldOlive", equippedAttachments={}, challengeStats={}}
+        classPerks={}, attachments={}, weaponUpgrades={}, ownedSkins={FieldOlive=true}, equippedSkin="FieldOlive", equippedAttachments={}, challengeStats={},
+        ownedCompanions={}, equippedCompanion=nil}
     local data, loadError = PlayerStore:Load(player.UserId)
     if type(data) == "table" then
         coins.Value = math.max(0, tonumber(data.coins) or 0)
@@ -1220,6 +1224,8 @@ local function setupPlayer(player)
         if type(data.equippedSkin)=="string" and profile.ownedSkins[data.equippedSkin] then profile.equippedSkin=data.equippedSkin end
         if type(data.equippedAttachments)=="table" then for weaponName,items in pairs(data.equippedAttachments) do if WeaponConfig[weaponName] and type(items)=="table" then profile.equippedAttachments[weaponName]=items end end end
         if type(data.challengeStats)=="table" then profile.challengeStats=data.challengeStats end
+        if type(data.ownedCompanions)=="table" then for id,owned in pairs(data.ownedCompanions) do if CompanionConfig[id] and owned==true then profile.ownedCompanions[id]=true end end end
+        if type(data.equippedCompanion)=="string" and profile.ownedCompanions[data.equippedCompanion] and CompanionConfig[data.equippedCompanion] then profile.equippedCompanion=data.equippedCompanion end
     elseif loadError then
         warn("Zombie Survival load failed: " .. tostring(loadError))
     end
@@ -1266,6 +1272,7 @@ local function setupPlayer(player)
         end
         task.wait(0.25)
         updateCharacterAppearance(player)
+        if profile.equippedCompanion then CompanionService.Equip(player,profile.equippedCompanion,zombiesFolder) end
         if root and not root:FindFirstChild("RescuePrompt") then
             local rescuePrompt = Instance.new("ProximityPrompt")
             rescuePrompt.Name = "RescuePrompt"
@@ -1304,6 +1311,7 @@ local function setupPlayer(player)
         local currentHumanoid = player.Character:FindFirstChildOfClass("Humanoid")
         if currentHumanoid then currentHumanoid.WalkSpeed = ClassService.GetWalkSpeed(GameConfig.Classes, profile.class) end
         task.defer(updateCharacterAppearance, player)
+        if profile.equippedCompanion then task.defer(CompanionService.Equip,player,profile.equippedCompanion,zombiesFolder) end
     end
     profilePayload(player, "Welcome back")
     StateRemote:FireClient(player, {mission={type="KillZombies", progress=0, target=GameConfig.MissionKillTarget, completed=false}})
@@ -1320,6 +1328,7 @@ for _, player in ipairs(Players:GetPlayers()) do setupPlayer(player) end
 Players.PlayerRemoving:Connect(function(player)
     if removeFromRoom then removeFromRoom(player) end
     stopDrone(player)
+    CompanionService.Unequip(player)
     saveProfile(player)
     remoteLimits[player] = nil
     combatState[player] = nil
@@ -1553,7 +1562,8 @@ local function sendProgression(player,message)
         weaponUpgrades=p.weaponUpgrades or {},ownedSkins=p.ownedSkins or {},equippedSkin=p.equippedSkin or "FieldOlive",
         equippedAttachments=p.equippedAttachments or {},weapon=p.equipped,challengeStats=p.challengeStats or {},
         catalogue={ClassPerks=ProgressionConfig.ClassPerks,Attachments=ProgressionConfig.Attachments,
-        WeaponUpgrades=ProgressionConfig.WeaponUpgrades,Skins=ProgressionConfig.Skins,Challenges=ProgressionConfig.Challenges},message=message or ""})
+        WeaponUpgrades=ProgressionConfig.WeaponUpgrades,Skins=ProgressionConfig.Skins,Challenges=ProgressionConfig.Challenges,Companions=CompanionConfig},
+        ownedCompanions=p.ownedCompanions or {},equippedCompanion=p.equippedCompanion,message=message or ""})
 end
 local function getWeaponLevelForClass(p,className)
     return progressionLevel(((p.classXP or {})[className]) or 0)
@@ -1614,6 +1624,31 @@ ProgressionRemote.OnServerEvent:Connect(function(player,action,a,b)
         end
         updateCharacterAppearance(player)
         saveProfile(player); sendProgression(player,"Skin updated"); return
+    elseif action=="BuyCompanion" or action=="EquipCompanion" or action=="UnequipCompanion" then
+        if player:GetAttribute("InLobby") ~= true or currentWave > 0 then
+            sendProgression(player,"Companions can only be changed at Headquarters")
+            return
+        end
+        p.ownedCompanions = p.ownedCompanions or {}
+        if action=="UnequipCompanion" then
+            p.equippedCompanion = nil
+            CompanionService.Unequip(player)
+            saveProfile(player); sendProgression(player,"K9 companion returned to kennel"); return
+        end
+        local companionId=tostring(a or "")
+        local definition=CompanionConfig[companionId]
+        if not definition then return end
+        if action=="BuyCompanion" then
+            if p.ownedCompanions[companionId] then sendProgression(player,"Companion already owned"); return end
+            if coins.Value < (definition.Cost or 0) then sendProgression(player,"Not enough Yellow Coins"); return end
+            coins.Value -= definition.Cost or 0
+            p.ownedCompanions[companionId] = true
+            saveProfile(player); sendProgression(player,"Companion unlocked: "..definition.Name); return
+        end
+        if not p.ownedCompanions[companionId] then sendProgression(player,"Unlock this companion first"); return end
+        p.equippedCompanion = companionId
+        CompanionService.Equip(player,companionId,zombiesFolder)
+        saveProfile(player); sendProgression(player,"Companion equipped: "..definition.Name); return
     elseif action=="StartChallenge" then
         local challengeId=tostring(a or "")
         if not ProgressionConfig.Challenges[challengeId] then return end
