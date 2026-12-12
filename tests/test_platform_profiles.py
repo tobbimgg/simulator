@@ -146,3 +146,21 @@ assert 'SettingsRemote:FireServer("GetPCKeybinds")' in client
 assert 'SettingsRemote:FireServer("SavePCKeybinds",payload)' in client
 assert "persistKeybinds()" in client
 print("PASS: server-validated persistent PC keybind preferences")
+
+
+# V30 cinematic, map, companion and cross-server source checks
+server = Path("src/ServerScriptService/ZombieSurvival.server.lua").read_text(encoding="utf-8")
+companion = Path("src/ServerScriptService/Services/CompanionService.lua").read_text(encoding="utf-8")
+map_service = Path("src/ServerScriptService/Services/CampaignMapService.lua").read_text(encoding="utf-8")
+cutscene = Path("src/StarterPlayer/StarterPlayerScripts/CampaignCutscene.client.lua").read_text(encoding="utf-8")
+character_fx = Path("src/StarterPlayer/StarterPlayerScripts/CharacterEffects.client.lua").read_text(encoding="utf-8")
+project = Path("default.project.json").read_text(encoding="utf-8")
+assert 'GetSortedMap("ZombieSurvival_GlobalRooms_v1")' in server
+assert 'TeleportToPlaceInstance' in server and 'globalRoomId' in server
+assert 'CampaignMapService.Apply' in server
+assert 'CampaignSceneRemote:FireClient' in server
+assert 'animateCompanion' in companion and 'part.Name == "Rotor"' in companion
+assert 'SKIP' in cutscene and 'CameraType.Scriptable' in cutscene
+assert 'HealthChanged' in character_fx and 'SprintDust' in character_fx
+assert 'CampaignCutscene.client.lua' in project and 'CharacterEffects.client.lua' in project
+print("PASS: campaign scenes/landmarks, companion motion, survivor effects and cross-server room wiring")
