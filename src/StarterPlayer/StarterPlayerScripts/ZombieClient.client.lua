@@ -207,8 +207,11 @@ local function setQuality(name)
         graphics.bullet=true; graphics.blood=true; graphics.shadows=true
     elseif name=="Medium" then
         graphics.bullet=true; graphics.blood=false; graphics.shadows=false
-    else
+    elseif name=="Low" or name=="SuperLow" then
         graphics.bullet=false; graphics.blood=false; graphics.shadows=false
+    else
+        graphics.quality="Medium"
+        graphics.bullet=true; graphics.blood=false; graphics.shadows=false
     end
     applyGraphics()
 end
