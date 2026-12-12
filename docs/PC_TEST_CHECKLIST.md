@@ -130,3 +130,5 @@ Test at least:
 - [ ] Change graphics preset and each individual toggle, leave and rejoin; confirm all saved graphics settings load on the next session.
 - [ ] Verify a fresh profile still defaults to Low on touch-only mobile and Medium on PC.
 - [ ] Compare client FPS, memory, server Heartbeat and network usage with the same map, player count and wave before/after; record results separately for Low-end Android, mid-range Android and PC.
+
+- [ ] Confirm PlatformClient does not overwrite saved graphics choices after the initial player settings load.
