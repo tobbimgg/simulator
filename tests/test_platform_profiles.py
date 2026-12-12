@@ -17,7 +17,7 @@ mobile = profile("Mobile")
 pc = profile("PC")
 
 assert number(mobile, "MaxAliveZombies") == 60
-assert number(pc, "MaxAliveZombies") == 200
+assert number(pc, "MaxAliveZombies") == 240
 assert number(mobile, "MaxZombiesPerWave") == 300
 assert number(pc, "MaxZombiesPerWave") == 450
 assert number(mobile, "BaseZombiesPerWave") == 100
@@ -65,7 +65,7 @@ assert "function ZombieSensesService.RegisterNoise" in senses
 assert "function ZombieSensesService.GetHeardNoise" in senses
 assert "local NOISE_LIFETIME = 8" in senses
 assert "chasingNoise = true" in ai
-print("PASS: V28 gunshot hearing, dormant room ambushes, breakable doors and equal 800 match budget")
+print("PASS: V28 gunshot hearing, dormant room ambushes, breakable doors and no lifetime spawn cap")
 
 game_config = Path("src/ReplicatedStorage/Modules/GameConfig.lua").read_text(encoding="utf-8")
 weapon_config = Path("src/ReplicatedStorage/Modules/WeaponConfig.lua").read_text(encoding="utf-8")
