@@ -223,4 +223,18 @@ assert "if matchEscaped then" in server
 assert "if currentWave >= MAX_MATCH_WAVES or matchEscaped then" not in server
 assert "while matchActive and not matchEscaped and #Players:GetPlayers()>0 do" in server
 assert "Horde đã tràn qua thành phố" in server
+
+# V33 runtime-regression source checks
+assert server.index("local remoteLimits = {}") < server.index("local function allowRemote")
+assert "local stopDrone" in server and "stopDrone = function(player)" in server
+assert "local bindExtractionPrompt" in server and "bindExtractionPrompt = function()" in server
+assert "profile.loadFailed = true" in server and "if profile.loadFailed then" in server
+assert "saving is disabled to protect existing data" in server
+assert 'profile.equipped == itemName and state.weapon == itemName' in server
+assert 'player:GetAttribute("InLobby") ~= true' in server
+assert "WaveService.HasActivePlayers(Players:GetPlayers())" in server
+assert "if not matchActive then continue end" in server
+assert "if humanoid then humanoid:Destroy() end" in server
+print("PASS: V33 remote scope, forward declarations, DataStore overwrite guard, lobby-only weapon equip, abandoned match cleanup and fresh pooled Humanoids")
+
 print("PASS: 940-stud district, outer spawn lanes, 3 route tasks + preparation + regrouped extraction; Wave 5 waits for evacuation instead of auto-winning")
