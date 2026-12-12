@@ -287,3 +287,9 @@ PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-plat
 - Weapon damage has been tuned slightly: SMG 18, Auto Shotgun 56, LMG 25, DMR 80, Sniper 120, Grenade Launcher 90, Heavy MG 32, Rocket Launcher 200. Other weapon values remain unchanged.
 - Graphics presets now work distinctly: Low disables particles/blood/shadows; Medium enables reduced-rate bullet effects but keeps blood/shadows off; High enables full local effects and shadows. Mobile defaults to Low, PC defaults to Medium.
 - CI validates source/configuration and Rojo build. Actual FPS, touch performance, weapon time-to-kill, and horde pathfinding still need Roblox Studio/device playtests.
+
+
+## Project status and PC testing
+- See [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) for implemented systems, known gaps and tasks blocked on Roblox Studio/Creator Dashboard.
+- See [docs/PC_TEST_CHECKLIST.md](docs/PC_TEST_CHECKLIST.md) for the full import, gameplay, multiplayer, DataStore and performance test plan.
+- Rooms now support same-server co-op when `PlatformConfig.MatchPlaceId = 0`; a separate reserved Combat Place is optional.
