@@ -30,6 +30,7 @@ local CompanionService = require(Services:WaitForChild("CompanionService"))
 local PlayerStore = ProfileStoreService.new(DataStoreService, "ZombieSurvival_PlayerData_v2")
 local DEFAULT_WEAPON = "Rifle"
 local MAX_DAMAGE_LEVEL = 5
+local PC_KEY_ACTIONS = {Aim=true, Reload=true, Melee=true, Skill=true, Grenade=true, Flashlight=true, Slot1=true, Slot2=true, Slot3=true}
 
 local remotes = ReplicatedStorage:FindFirstChild("ZombieRemotes") or Instance.new("Folder")
 remotes.Name = "ZombieRemotes"
@@ -55,6 +56,7 @@ local LobbyRemote = getRemote("Lobby")
 local ProgressionRemote = getRemote("Progression")
 local MatchmakingRemote = getRemote("Matchmaking")
 local UtilityRemote = getRemote("Utility")
+local SettingsRemote = getRemote("Settings")
 
 local zombiesFolder = Workspace:FindFirstChild("Zombies") or Instance.new("Folder")
 zombiesFolder.Name = "Zombies"
@@ -256,6 +258,7 @@ local function saveProfile(player)
         ownedSkins=profile.ownedSkins or {FieldOlive=true}, equippedSkin=profile.equippedSkin or "FieldOlive",
         equippedAttachments=profile.equippedAttachments or {}, challengeStats=profile.challengeStats or {},
         ownedCompanions=profile.ownedCompanions or {}, equippedCompanion=profile.equippedCompanion,
+        pcKeybinds=profile.pcKeybinds or {},
         campaignUnlockedChapter=profile.campaignUnlockedChapter or 1,
         activeCampaignChapter=profile.activeCampaignChapter or 1,
         campaignProgress=profile.campaignProgress or {}}
@@ -1379,7 +1382,7 @@ local function setupPlayer(player)
     local profile = {unlocked={[DEFAULT_WEAPON]=true}, equipped=DEFAULT_WEAPON, damageLevel=0,
         class="Assault", droneRechargePerk=false, blueCoins=0, classXP={}, weaponXP={},
         classPerks={}, attachments={}, weaponUpgrades={}, ownedSkins={FieldOlive=true}, equippedSkin="FieldOlive", equippedAttachments={}, challengeStats={},
-        ownedCompanions={}, equippedCompanion=nil,
+        ownedCompanions={}, equippedCompanion=nil, pcKeybinds={},
         campaignUnlockedChapter=1, activeCampaignChapter=1, campaignProgress={}}
     local data, loadError = PlayerStore:Load(player.UserId)
     if type(data) == "table" then
@@ -1406,6 +1409,19 @@ local function setupPlayer(player)
         if type(data.challengeStats)=="table" then profile.challengeStats=data.challengeStats end
         if type(data.ownedCompanions)=="table" then for id,owned in pairs(data.ownedCompanions) do if CompanionConfig[id] and owned==true then profile.ownedCompanions[id]=true end end end
         if type(data.equippedCompanion)=="string" and profile.ownedCompanions[data.equippedCompanion] and CompanionConfig[data.equippedCompanion] then profile.equippedCompanion=data.equippedCompanion end
+        if type(data.pcKeybinds)=="table" then
+            local usedKeys={}
+            for action,keyName in pairs(data.pcKeybinds) do
+                if PC_KEY_ACTIONS[action] and type(keyName)=="string" then
+                    local ok,key=pcall(function() return Enum.KeyCode[keyName] end)
+                    if ok and key and key~=Enum.KeyCode.Unknown and key~=Enum.KeyCode.Escape
+                        and key~=Enum.KeyCode.Backspace and not usedKeys[key] then
+                        profile.pcKeybinds[action]=key.Name
+                        usedKeys[key]=true
+                    end
+                end
+            end
+        end
         profile.campaignUnlockedChapter = math.clamp(math.floor(tonumber(data.campaignUnlockedChapter) or 1), 1, 5)
         profile.activeCampaignChapter = math.clamp(math.floor(tonumber(data.activeCampaignChapter) or 1), 1, 4)
         if profile.activeCampaignChapter > profile.campaignUnlockedChapter then profile.activeCampaignChapter = profile.campaignUnlockedChapter end
@@ -1749,6 +1765,31 @@ ShopRemote.OnServerEvent:Connect(function(player, action, itemName)
     end
 end)
 
+
+SettingsRemote.OnServerEvent:Connect(function(player,action,payload)
+    if not allowRemote(player,"Settings",0.5) then return end
+    local profile=profiles[player]
+    if not profile then return end
+    if action=="GetPCKeybinds" then
+        SettingsRemote:FireClient(player,{pcKeybinds=profile.pcKeybinds or {}})
+        return
+    end
+    if action~="SavePCKeybinds" or type(payload)~="table" then return end
+    local sanitized,usedKeys={},{}
+    for keyAction,keyName in pairs(payload) do
+        if PC_KEY_ACTIONS[keyAction] and type(keyName)=="string" then
+            local ok,key=pcall(function() return Enum.KeyCode[keyName] end)
+            if ok and key and key~=Enum.KeyCode.Unknown and key~=Enum.KeyCode.Escape
+                and key~=Enum.KeyCode.Backspace and not usedKeys[key] then
+                sanitized[keyAction]=key.Name
+                usedKeys[key]=true
+            end
+        end
+    end
+    profile.pcKeybinds=sanitized
+    saveProfile(player)
+    SettingsRemote:FireClient(player,{pcKeybinds=sanitized})
+end)
 
 local function progressionLevel(xp) return math.floor(math.sqrt(math.max(0,tonumber(xp) or 0)/100))+1 end
 local function sendProgression(player,message)
