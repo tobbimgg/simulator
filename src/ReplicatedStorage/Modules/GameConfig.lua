@@ -48,9 +48,9 @@ return {
         {Id="Evacuation", Name="Cuộc di tản", Objective="Bảo vệ điểm sơ tán cho đến khi đội cứu hộ đến."},
     },
     Difficulties = {
-        Easy = {HealthMultiplier=0.8, DamageMultiplier=0.75, ZombieCountMultiplier=0.8, RewardMultiplier=0.8, DisplayName="Easy"},
+        Easy = {HealthMultiplier=0.8, DamageMultiplier=0.75, ZombieCountMultiplier=0.9, RewardMultiplier=0.8, DisplayName="Easy"},
         Normal = {HealthMultiplier=1, DamageMultiplier=1, ZombieCountMultiplier=1, RewardMultiplier=1, DisplayName="Normal"},
-        Hard = {HealthMultiplier=1.5, DamageMultiplier=1.35, ZombieCountMultiplier=1.25, RewardMultiplier=1.5, DisplayName="Hard"},
+        Hard = {HealthMultiplier=1.5, DamageMultiplier=1.35, ZombieCountMultiplier=1.1, RewardMultiplier=1.5, DisplayName="Hard"},
     },
     Classes = {
         Gunslinger={DisplayName="Gunslinger",Description="Hỏa lực nhanh",DamageMultiplier=1.08,WalkSpeed=16,Skill="Quick Draw"},
