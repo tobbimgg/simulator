@@ -12,14 +12,15 @@ Create a Baseplate experience. Add a Folder named `Modules` under ReplicatedStor
 | `src/ReplicatedStorage/Modules/WeaponConfig.lua` | ReplicatedStorage > Modules | ModuleScript |
 | `src/ReplicatedStorage/Modules/ProgressionConfig.lua` | ReplicatedStorage > Modules | ModuleScript |
 | `src/ReplicatedStorage/Modules/PlatformConfig.lua` | ReplicatedStorage > Modules | ModuleScript |
+| `src/ReplicatedStorage/Modules/CompanionConfig.lua` | ReplicatedStorage > Modules | ModuleScript |
 | `src/ServerScriptService/ZombieSurvival.server.lua` | ServerScriptService | Script |
 | `src/StarterPlayer/StarterPlayerScripts/ZombieClient.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
 | `src/StarterPlayer/StarterPlayerScripts/LobbyMenu.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
 | `src/StarterPlayer/StarterPlayerScripts/ProgressionMenu.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
 | `src/StarterPlayer/StarterPlayerScripts/PlatformClient.client.lua` | StarterPlayer > StarterPlayerScripts | LocalScript |
-| `src/ServerScriptService/Services/*.lua` | ServerScriptService > Services | 8 ModuleScripts |
+| `src/ServerScriptService/Services/*.lua` | ServerScriptService > Services | 9 ModuleScripts |
 
-Create the `Services` Folder under ServerScriptService and add all eight service ModuleScripts from the repository. Add all four LocalScripts under StarterPlayerScripts. Do not also add older experimental V1 scripts. RemoteEvents are created automatically.
+Create the `Services` Folder under ServerScriptService and add all nine service ModuleScripts from the repository. Add all four LocalScripts under StarterPlayerScripts. Do not also add older experimental V1 scripts. RemoteEvents are created automatically.
 
 ## Current co-op room setup (V29)
 - The room browser lists rooms created in the same public lobby server; it is not a global cross-server browser.
@@ -270,3 +271,9 @@ CI verifies configuration, source-level regression assertions and Rojo build onl
 - There is no lifetime zombie spawn cap and no kill quota required to win. Five-wave completion remains the match victory condition; optional challenges have their own optional objectives.
 - Low disables local particles, blood and shadows. Medium uses reduced-rate bullet effects. High enables full local effects and shadows. Mobile defaults to Low; PC defaults to Medium.
 - See [PROJECT_STATUS.md](PROJECT_STATUS.md) for implemented/deferred scope and [PC_TEST_CHECKLIST.md](PC_TEST_CHECKLIST.md) for the full Studio test plan.
+
+
+## K9 Scout companion
+- Open FIELD DESK > COMPANIONS at Headquarters.
+- Unlock K9 Scout for 500 Yellow Coins, then equip it. The K9 follows its owner and briefly highlights the nearest infected within 55 studs for the whole squad every 3 seconds.
+- Companion ownership and equipped selection are saved to the player profile. Companions can be changed at Headquarters, not during an active wave.
