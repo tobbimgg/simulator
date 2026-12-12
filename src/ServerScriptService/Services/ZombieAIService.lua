@@ -371,8 +371,14 @@ function ZombieAIService.Start(model, humanoid, root, zombieType, variant, confi
                     end
                 end
             end
+            -- Distance-based AI LOD: nearby infected keep full responsiveness;
+            -- distant infected think less often to reduce server scheduling/target work.
+            -- This changes server AI cadence only; it never hides the zombie on clients.
             local thinkInterval = config.ZombieThinkInterval or 0.8
-            if nearestDistance and nearestDistance > 110 then
+            if nearestDistance and nearestDistance > 180 then
+                thinkInterval = config.VeryFarZombieThinkInterval
+                    or config.FarZombieThinkInterval or (thinkInterval * 1.8)
+            elseif nearestDistance and nearestDistance > 110 then
                 thinkInterval = config.FarZombieThinkInterval or (thinkInterval * 1.35)
             end
             task.wait(thinkInterval)
