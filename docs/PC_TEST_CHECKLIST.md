@@ -111,3 +111,11 @@ Test at least:
 - [ ] Equip the currently selected weapon repeatedly; confirm ammo and reserve do not refill. Confirm weapon buying/equipping is blocked after deployment.
 - [ ] Leave a match while other players remain in Headquarters; confirm the old match is cleaned and a new room can start.
 - [ ] Kill and recycle the same zombie model across multiple waves; confirm every new Humanoid can die, decrements the live count once and allows the wave to finish.
+
+
+## V34 dormant ambush, explosion and effects checks
+- [ ] Kill all active zombies while one or more room ambushers remain asleep; confirm the server wakes them and shows the team a warning instead of leaving the wave stuck.
+- [ ] Verify awakened ambushers path out of their rooms and can be killed to finish the wave.
+- [ ] Stand a support bot inside an Exploder/Bomber blast radius; confirm it takes damage and can be downed.
+- [ ] Stand a player and bot behind another zombie; confirm Spitter and other visibility-dependent attacks are not blocked by the intervening zombie.
+- [ ] Enable Blood FX on High quality, hit a zombie and confirm the blood particles emit. Confirm Low/Super Low still suppress cosmetic effects.
