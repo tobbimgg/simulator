@@ -100,7 +100,7 @@ assert "BindToClose" in server
 assert '"PlatformClient"' in project
 assert "CreateRoom" in lobby and "StartRoom" in lobby
 service_dir = Path("src/ServerScriptService/Services")
-assert len(list(service_dir.glob("*.lua"))) == 9
+assert len(list(service_dir.glob("*.lua"))) == 10
 print("PASS: local co-op fallback, optional reserved Place, DataStore lifecycle and Rojo mappings")
 
 companion_config = Path("src/ReplicatedStorage/Modules/CompanionConfig.lua").read_text(encoding="utf-8")
@@ -122,7 +122,7 @@ assert "BuyCompanion" in server and "EquipCompanion" in server and "UnequipCompa
 assert 'page=="Companions"' in progression_menu and '"Companions"' in progression_menu
 assert "PCKeybindSettings" in client and "local keybinds = {" in client
 assert "waitingFor" in client and "keybinds[waitingFor]=input.KeyCode" in client
-assert len(list(Path("src/ServerScriptService/Services").glob("*.lua"))) == 9
+assert len(list(Path("src/ServerScriptService/Services").glob("*.lua"))) == 10
 print("PASS: K9 Scout, Recon Drone and Field Bot config, models, persistence and Field Desk UI")
 
 campaign_config = Path("src/ReplicatedStorage/Modules/CampaignConfig.lua").read_text(encoding="utf-8")
