@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Debris = game:GetService("Debris")
 local DataStoreService = game:GetService("DataStoreService")
+local MemoryStoreService = game:GetService("MemoryStoreService")
 local TeleportService = game:GetService("TeleportService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
@@ -86,6 +87,8 @@ local doorDamageTimes = {}
 local MAX_MATCH_WAVES = 5
 local matchActive = false
 local activeMapId = "CityRuins"
+local globalRoomMap
+pcall(function() globalRoomMap = MemoryStoreService:GetSortedMap("ZombieSurvival_GlobalRooms_v1") end)
 local lobbyRooms = {}
 local playerRoom = {}
 local roomSequence = 0
@@ -1530,6 +1533,19 @@ local function setupPlayer(player)
         if profile.equippedCompanion then task.defer(CompanionService.Equip,player,profile.equippedCompanion,zombiesFolder) end
     end
     profilePayload(player, "Welcome back")
+    local incomingRoomId = teleportData.globalRoomId
+    if type(incomingRoomId)=="string" and #incomingRoomId<=80 then
+        local targetRoom=lobbyRooms[incomingRoomId]
+        if targetRoom and #targetRoom.members<(GameConfig.MaxPlayers or 6) and not playerRoom[player] then
+            table.insert(targetRoom.members,player)
+            targetRoom.ready[player.UserId]=false
+            playerRoom[player]=targetRoom
+            MatchmakingRemote:FireClient(player,{roomJoined=targetRoom.id,notice="Đã kết nối tới phòng ở máy chủ khác. Hãy sẵn sàng."})
+            publishRooms()
+        else
+            StateRemote:FireClient(player,{notice="Phòng liên server đã đóng hoặc đầy. Hãy làm mới danh sách."})
+        end
+    end
     StateRemote:FireClient(player, {mission={type="KillZombies", progress=0, target=GameConfig.MissionKillTarget, completed=false}})
 end
 
@@ -1586,7 +1602,30 @@ local function roomSnapshot()
     return result
 end
 local function publishRooms()
-    MatchmakingRemote:FireAllClients({rooms=roomSnapshot()})
+    local snapshot=roomSnapshot()
+    MatchmakingRemote:FireAllClients({rooms=snapshot})
+    if globalRoomMap then
+        task.spawn(function()
+            for _,room in ipairs(snapshot) do
+                pcall(function()
+                    globalRoomMap:SetAsync(room.id,{id=room.id,leaderId=room.leaderId,leader=room.leader,count=room.count,max=room.max,ready=room.ready,mapId=room.mapId,members=room.members,serverId=game.JobId,placeId=game.PlaceId,platform=Workspace:GetAttribute("MatchPlatform") or "Mobile"},120,os.time())
+                end)
+            end
+        end)
+    end
+end
+local function globalRoomSnapshot()
+    if not globalRoomMap then return {} end
+    local ok,items=pcall(function() return globalRoomMap:GetRangeAsync(Enum.SortDirection.Ascending,50) end)
+    if not ok or type(items)~="table" then return {} end
+    local result={}
+    for _,item in ipairs(items) do
+        local value=item.value
+        if type(value)=="table" and value.serverId~=game.JobId then
+            table.insert(result,{id=value.id,leaderId=value.leaderId,leader=value.leader,count=value.count,max=value.max,ready=value.ready,mapId=value.mapId,members=value.members,platform=value.platform,global=true})
+        end
+    end
+    return result
 end
 removeFromRoom = function(player)
     local room=playerRoom[player]
@@ -1678,18 +1717,30 @@ end
 MatchmakingRemote.OnServerEvent:Connect(function(player,action,value,requestedPlatform)
     if not allowRemote(player,"Matchmaking",0.3) or player:GetAttribute("InLobby")~=true then return end
     if action=="Refresh" then
-        MatchmakingRemote:FireClient(player,{rooms=roomSnapshot()})
+        local rooms=roomSnapshot()
+        for _,globalRoom in ipairs(globalRoomSnapshot()) do table.insert(rooms,globalRoom) end
+        MatchmakingRemote:FireClient(player,{rooms=rooms})
     elseif action=="CreateRoom" then
         if playerRoom[player] then removeFromRoom(player) end
         roomSequence+=1
         local mapId=value=="MilitaryBase" and "MilitaryBase" or "CityRuins"
         local chapter=math.clamp(math.floor(tonumber(profiles[player] and profiles[player].activeCampaignChapter) or 1),1,4)
-        local room={id=string.format("%d-%d",player.UserId,roomSequence),leader=player,members={player},ready={[player.UserId]=true},mapId=mapId,platform=PlatformConfig.Normalize(requestedPlatform),campaignChapter=chapter}
+        local room={id=string.format("%d-%d-%s",player.UserId,roomSequence,string.sub(game.JobId,1,6)),leader=player,members={player},ready={[player.UserId]=true},mapId=mapId,platform=PlatformConfig.Normalize(requestedPlatform),campaignChapter=chapter}
         lobbyRooms[room.id]=room; playerRoom[player]=room
         MatchmakingRemote:FireClient(player,{roomJoined=room.id,notice="Đã tạo phòng. Mời đồng đội tham gia."})
         publishRooms()
     elseif action=="JoinRoom" then
-        local room=lobbyRooms[tostring(value or "")]
+        local roomId=tostring(value or "")
+        local room=lobbyRooms[roomId]
+        if not room and globalRoomMap then
+            local ok,record=pcall(function() return globalRoomMap:GetAsync(roomId) end)
+            if ok and type(record)=="table" and type(record.serverId)=="string" and record.serverId~="" then
+                local teleportData={globalRoomId=roomId,platform=record.platform or "Mobile"}
+                local sent,err=pcall(function() TeleportService:TeleportToPlaceInstance(record.placeId or game.PlaceId,record.serverId,player,nil,teleportData) end)
+                if not sent then StateRemote:FireClient(player,{notice="Không thể chuyển sang máy chủ chứa phòng: "..tostring(err)}) end
+                return
+            end
+        end
         if not room or #room.members>=(GameConfig.MaxPlayers or 6) or playerRoom[player] then
             StateRemote:FireClient(player,{notice="Phòng không tồn tại, đã đầy hoặc bạn đang ở phòng khác."}); return
         end
