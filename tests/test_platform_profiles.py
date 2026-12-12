@@ -18,12 +18,12 @@ pc = profile("PC")
 
 assert number(mobile, "MaxAliveZombies") == 60
 assert number(pc, "MaxAliveZombies") == 240
-assert number(mobile, "MaxZombiesPerWave") == 300
-assert number(pc, "MaxZombiesPerWave") == 450
-assert number(mobile, "BaseZombiesPerWave") == 100
+assert number(mobile, "MaxZombiesPerWave") == 550
+assert number(pc, "MaxZombiesPerWave") == 550
+assert number(mobile, "BaseZombiesPerWave") == 350
 assert number(mobile, "ZombiesPerWaveIncrease") == 50
-assert number(pc, "BaseZombiesPerWave") == 150
-assert number(pc, "ZombiesPerWaveIncrease") == 75
+assert number(pc, "BaseZombiesPerWave") == 350
+assert number(pc, "ZombiesPerWaveIncrease") == 50
 assert number(pc, "MaxAliveZombies") > number(mobile, "MaxAliveZombies")
 assert number(mobile, "MaxAliveZombies") < number(mobile, "MaxZombiesPerWave")
 assert "MaxZombiesPerMatch" not in config
