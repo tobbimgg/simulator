@@ -174,7 +174,7 @@ server = Path("src/ServerScriptService/ZombieSurvival.server.lua").read_text(enc
 assert "TargetZombiesPerMatch = 2250" in config
 assert "BaseZombiesPerWave = 350" in platform and "MaxZombiesPerWave = 550" in platform
 assert "MaxAliveZombies = 60" in platform and "MaxAliveZombies = 240" in platform
-assert "EvacuationPrompt" in map_service and "Rời thành phố" in map_service
+assert "EvacuationPrompt" in map_service and "EvacuationPrepPrompt" in map_service and "exitPrompt.Enabled=true" in map_service
 assert "matchEscaped" in server and "ExtractionRewardCoins" in server
 assert sum([350,400,450,500,550]) == 2250
 print("PASS: horde target and evacuation source wiring")
