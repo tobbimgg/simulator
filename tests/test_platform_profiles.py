@@ -138,3 +138,11 @@ assert "SelectCampaignChapter" in server and "Campaign=CampaignConfig.Chapters" 
 assert 'elseif page=="Campaign" then' in progression_menu
 assert 'Progression:FireServer("SelectCampaignChapter",chapter.Id)' in progression_menu
 print("PASS: four-chapter persistent campaign, kill/wave objectives, rewards, unlocks and Story tab")
+
+assert 'local SettingsRemote = getRemote("Settings")' in server
+assert "PC_KEY_ACTIONS" in server and "SavePCKeybinds" in server and "GetPCKeybinds" in server
+assert "pcKeybinds=profile.pcKeybinds or {}" in server
+assert 'SettingsRemote:FireServer("GetPCKeybinds")' in client
+assert 'SettingsRemote:FireServer("SavePCKeybinds",payload)' in client
+assert "persistKeybinds()" in client
+print("PASS: server-validated persistent PC keybind preferences")
