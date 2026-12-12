@@ -960,7 +960,8 @@ local function makeZombie(position, wave, zombieType, spawnOptions)
     local humanoid = model:FindFirstChildOfClass("Humanoid")
     if not humanoid then humanoid=Instance.new("Humanoid") end
     local difficultyData = GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
-    humanoid.MaxHealth = (GameConfig.ZombieHealth + (wave - 1) * GameConfig.ZombieHealthPerWave) * variant.HealthMultiplier * (isBoss and GameConfig.BossHealthMultiplier or 1) * difficultyData.HealthMultiplier
+    local healthWave = math.min(wave, MAX_MATCH_WAVES)
+    humanoid.MaxHealth = (GameConfig.ZombieHealth + (healthWave - 1) * GameConfig.ZombieHealthPerWave) * variant.HealthMultiplier * (isBoss and GameConfig.BossHealthMultiplier or 1) * difficultyData.HealthMultiplier
     humanoid.Health = humanoid.MaxHealth
     humanoid.WalkSpeed = variant.WalkSpeed
     if isBoss then humanoid.DisplayName = "MUTATED BRUTE" end
@@ -1239,7 +1240,7 @@ local function spawnWave(wave)
     mapSpawnFolder=mapSpawnFolder and mapSpawnFolder:FindFirstChild("ZombieSpawnPoints")
     local mapSpawnMarkers=mapSpawnFolder and mapSpawnFolder:GetChildren() or {}
     local MIN_SPAWN_DISTANCE=30
-    local MAX_SPAWN_DISTANCE=250
+    local MAX_SPAWN_DISTANCE=420
     local rayParams=RaycastParams.new()
     rayParams.FilterType=Enum.RaycastFilterType.Exclude
     rayParams.IgnoreWater=true
@@ -1279,7 +1280,7 @@ local function spawnWave(wave)
         -- Try concealed positions around the active formation; never fall back to an exposed point.
         for attempt=1,18 do
             local angle=math.atan2(fallbackSector.Y,fallbackSector.X)+math.rad(math.random(-100,100))
-            local distance=math.random(95,210)
+            local distance=math.random(150,380)
             local candidate=getOutsideSpawnPosition(fallbackCenter+Vector3.new(math.cos(angle)*distance,0,math.sin(angle)*distance))
             if isValidHiddenSpawn(candidate) then return candidate end
         end
@@ -1674,6 +1675,17 @@ local function bindExtractionPrompt()
         local promptPart=prompt.Parent
         if not promptHumanoid or promptHumanoid.Health<=0 or not promptRoot or not promptPart or not promptPart:IsA("BasePart") then return end
         if (promptRoot.Position-promptPart.Position).Magnitude>(prompt.MaxActivationDistance+5) then return end
+        local routeFolder=Workspace:FindFirstChild("CampaignChapterLandmarks",true)
+        if not routeFolder or routeFolder:GetAttribute("RouteObjectivesComplete")~=true then
+            local done=routeFolder and routeFolder:GetAttribute("ObjectivesCompleted") or 0
+            local total=routeFolder and routeFolder:GetAttribute("RouteObjectiveCount") or 3
+            StateRemote:FireClient(player,{notice="Chưa thể sơ tán! Hoàn thành các nhiệm vụ trên bản đồ trước ("..tostring(done).."/"..tostring(total)..")."})
+            return
+        end
+        if routeFolder:GetAttribute("EvacuationPrepared")~=true then
+            StateRemote:FireClient(player,{notice="Hãy chuẩn bị phương tiện sơ tán trước khi rời đi."})
+            return
+        end
         for _,member in ipairs(Players:GetPlayers()) do
             if member:GetAttribute("InLobby")~=true then
                 local character=member.Character
@@ -2467,7 +2479,7 @@ task.spawn(function()
                     end
                 end
             end
-            if currentWave >= MAX_MATCH_WAVES or matchEscaped then
+            if matchEscaped then
                 for _,player in ipairs(Players:GetPlayers()) do
                     if player:GetAttribute("InLobby") ~= true then
                         local profile, state, stats = profiles[player], combatState[player], player:FindFirstChild("leaderstats")
