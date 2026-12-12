@@ -275,3 +275,15 @@ PC ragdoll corpses, persistent blood decals, muzzle-flash lighting, and per-plat
 - Zombie AI startup is staggered across the first think interval to avoid all newly spawned zombies scanning targets on the same server frame.
 - CI regression tests now check platform profiles, the shared pool accounting, staggered AI startup and the per-zombie path-computation guard.
 - Roblox Studio runtime and device performance testing are still required before release.
+
+
+## V29 — Larger swarms, no kill quota, and graphics tiers
+
+- Removed the lifetime 800-zombie spawn cap. There is no required kill count to win; players progress by clearing the current horde and surviving the five-wave match. Optional challenges may still have their own objectives.
+- Mobile wave sizes at Normal: 100, 150, 200, 250, 300. Mobile active-at-once cap: 60.
+- PC wave sizes at Normal: 150, 225, 300, 375, 450. PC active-at-once cap: 240.
+- Spawning remains staggered and pauses at the active cap until players thin the horde; this avoids creating the entire wave in one frame.
+- Zombie base health is 90 with +6 per wave; standard zombie attack cooldown is 1.4 seconds. Common zombie damage values were reduced modestly to offset larger swarms.
+- Weapon damage has been tuned slightly: SMG 18, Auto Shotgun 56, LMG 25, DMR 80, Sniper 120, Grenade Launcher 90, Heavy MG 32, Rocket Launcher 200. Other weapon values remain unchanged.
+- Graphics presets now work distinctly: Low disables particles/blood/shadows; Medium enables reduced-rate bullet effects but keeps blood/shadows off; High enables full local effects and shadows. Mobile defaults to Low, PC defaults to Medium.
+- CI validates source/configuration and Rojo build. Actual FPS, touch performance, weapon time-to-kill, and horde pathfinding still need Roblox Studio/device playtests.
