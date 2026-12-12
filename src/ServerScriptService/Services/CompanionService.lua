@@ -147,6 +147,28 @@ function CompanionService.Unequip(player)
     end
 end
 
+local function animateCompanion(model, companionId, elapsed)
+    if not model or not model.Parent then return end
+    local bob = math.sin(elapsed * (companionId == "ReconDrone" and 3.4 or 5.2))
+    local yaw = math.sin(elapsed * 1.7) * 0.035
+    local pivot = model:GetPivot()
+    local lift = companionId == "ReconDrone" and bob * 0.34 or bob * 0.09
+    model:PivotTo(pivot * CFrame.new(0, lift, 0) * CFrame.Angles(0, yaw, 0))
+    if companionId == "ReconDrone" then
+        for _, part in ipairs(model:GetChildren()) do
+            if part:IsA("BasePart") and part.Name == "Rotor" then
+                part.CFrame = part.CFrame * CFrame.Angles(0, elapsed * 0.9, 0)
+            end
+        end
+    elseif companionId == "FieldBot" then
+        local beacon = model:FindFirstChild("Beacon")
+        if beacon then beacon.Transparency = 0.12 + (math.sin(elapsed * 5) + 1) * 0.18 end
+    elseif companionId == "K9Scout" then
+        local tail = model:FindFirstChild("Tail")
+        if tail then tail.CFrame = tail.CFrame * CFrame.Angles(math.sin(elapsed * 7) * 0.035, 0, 0) end
+    end
+end
+
 function CompanionService.Equip(player, companionId, zombiesFolder)
     local definition = CompanionConfig[companionId]
     if not definition or not player or not player.Parent then return false end
@@ -157,6 +179,7 @@ function CompanionService.Equip(player, companionId, zombiesFolder)
 
     task.spawn(function()
         local nextMark = 0
+        local startedAt = os.clock()
         while record.running and active[player] == record and model.Parent and player.Parent do
             local character = player.Character
             local ownerRoot = character and character:FindFirstChild("HumanoidRootPart")
@@ -174,6 +197,7 @@ function CompanionService.Equip(player, companionId, zombiesFolder)
                 end
 
                 local now = os.clock()
+                animateCompanion(model, companionId, now - startedAt)
                 if now >= nextMark and zombiesFolder and zombiesFolder.Parent then
                     local nearest, nearestDistance
                     for _, zombie in ipairs(zombiesFolder:GetChildren()) do
