@@ -1443,7 +1443,7 @@ local function setupPlayer(player)
                 if definition and type(saved)=="table" then
                     local kills = math.clamp(math.floor(tonumber(saved.kills) or 0), 0, definition.Kills)
                     local waves = math.clamp(math.floor(tonumber(saved.waves) or 0), 0, definition.Waves)
-                    local completed = saved.completed==true and kills>=definition.Kills and waves>=definition.Waves
+                    local completed = saved.completed==true
                     profile.campaignProgress[id] = {kills=kills, waves=waves, completed=completed}
                     if completed then profile.campaignUnlockedChapter = math.max(profile.campaignUnlockedChapter, math.min(5,id+1)) end
                 end
@@ -1666,8 +1666,10 @@ local function bindExtractionPrompt()
     if not prompt or not prompt:IsA("ProximityPrompt") then return end
     prompt.Triggered:Connect(function(player)
         if matchEscaped or not matchActive or not player or player:GetAttribute("InLobby")==true then return end
-        local promptRoot=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-        if not promptRoot then return end
+        local promptCharacter=player.Character
+        local promptHumanoid=promptCharacter and promptCharacter:FindFirstChildOfClass("Humanoid")
+        local promptRoot=promptCharacter and promptCharacter:FindFirstChild("HumanoidRootPart")
+        if not promptHumanoid or promptHumanoid.Health<=0 or not promptRoot then return end
         for _,member in ipairs(Players:GetPlayers()) do
             if member:GetAttribute("InLobby")~=true then
                 local character=member.Character
