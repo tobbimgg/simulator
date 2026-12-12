@@ -120,6 +120,9 @@ local function buildExpandedDistrict(base,chapterId)
     -- Add concealed spawn anchors in the outer districts. Existing spawn markers remain intact.
     local spawnFolder=base:FindFirstChild("ZombieSpawnPoints")
     if not spawnFolder then spawnFolder=Instance.new("Folder"); spawnFolder.Name="ZombieSpawnPoints"; spawnFolder.Parent=base end
+    for _,marker in ipairs(spawnFolder:GetChildren()) do
+        if marker.Name:match("^CampaignSpawn_") then marker:Destroy() end
+    end
     for i,position in ipairs({
         Vector3.new(-405,2,-390),Vector3.new(405,2,-390),Vector3.new(-405,2,390),Vector3.new(405,2,390),
         Vector3.new(-390,2,0),Vector3.new(390,2,0),Vector3.new(0,2,-405),Vector3.new(0,2,405),
