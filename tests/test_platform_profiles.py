@@ -164,3 +164,17 @@ assert 'SKIP' in cutscene and 'CameraType.Scriptable' in cutscene
 assert 'HealthChanged' in character_fx and 'SprintDust' in character_fx
 assert 'CampaignCutscene.client.lua' in project and 'CharacterEffects.client.lua' in project
 print("PASS: campaign scenes/landmarks, companion motion, survivor effects and cross-server room wiring")
+
+
+# Evacuation horde scale checks
+config = Path("src/ReplicatedStorage/Modules/GameConfig.lua").read_text(encoding="utf-8")
+platform = Path("src/ReplicatedStorage/Modules/PlatformConfig.lua").read_text(encoding="utf-8")
+map_service = Path("src/ServerScriptService/Services/CampaignMapService.lua").read_text(encoding="utf-8")
+server = Path("src/ServerScriptService/ZombieSurvival.server.lua").read_text(encoding="utf-8")
+assert "TargetZombiesPerMatch = 2250" in config
+assert "BaseZombiesPerWave = 350" in platform and "MaxZombiesPerWave = 550" in platform
+assert "MaxAliveZombies = 60" in platform and "MaxAliveZombies = 240" in platform
+assert "EvacuationPrompt" in map_service and "Rời thành phố" in map_service
+assert "matchEscaped" in server and "ExtractionRewardCoins" in server
+assert sum([350,400,450,500,550]) == 2250
+print("PASS: horde target and evacuation source wiring")
