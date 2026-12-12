@@ -66,3 +66,17 @@ assert "function ZombieSensesService.GetHeardNoise" in senses
 assert "local NOISE_LIFETIME = 8" in senses
 assert "chasingNoise = true" in ai
 print("PASS: V28 gunshot hearing, dormant room ambushes, breakable doors and equal 800 match budget")
+
+game_config = Path("src/ReplicatedStorage/Modules/GameConfig.lua").read_text(encoding="utf-8")
+weapon_config = Path("src/ReplicatedStorage/Modules/WeaponConfig.lua").read_text(encoding="utf-8")
+client = Path("src/StarterPlayer/StarterPlayerScripts/ZombieClient.client.lua").read_text(encoding="utf-8")
+assert "ZombieHealth = 90" in game_config
+assert "ZombieHealthPerWave = 6" in game_config
+assert "ZombieAttackCooldown = 1.4" in game_config
+assert "Damage=10" in game_config and "Damage=8" in game_config
+assert "Damage=18" in weapon_config and "Damage=200" in weapon_config
+assert 'name=="High"' in client and 'name=="Medium"' in client and 'name=="Low"' in client
+assert 'graphics.quality=="Medium" and 0.55 or 0' in client
+assert "graphicsControl.Event:Connect" in client
+assert 'mediumQuality.Activated:Connect(function() setQuality("Medium") end)' in client
+print("PASS: V29 horde scaling, weapon balance and Low/Medium/High graphics presets")
