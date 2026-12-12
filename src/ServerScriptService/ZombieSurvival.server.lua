@@ -914,14 +914,22 @@ local function getOutsideSpawnPosition(preferredPosition)
     return GameConfig.PlayerSpawn+direction.Unit*105
 end
 
+-- Coalesce bursts caused by many zombies spawning/dying in quick succession.
+-- HUD counters are cosmetic; a short delay avoids one broadcast per zombie event.
+local stateBroadcastPending = false
 local function sendState()
-    StateRemote:FireAllClients({
-        wave = currentWave,
-        alive = aliveZombies,
-        difficulty = currentDifficulty,
-        ammo = nil,
-        reserve = nil,
-    })
+    if stateBroadcastPending then return end
+    stateBroadcastPending = true
+    task.delay(0.12, function()
+        stateBroadcastPending = false
+        StateRemote:FireAllClients({
+            wave = currentWave,
+            alive = aliveZombies,
+            difficulty = currentDifficulty,
+            ammo = nil,
+            reserve = nil,
+        })
+    end)
 end
 
 -- Sleeping room ambushes remain part of the wave, but must never soft-lock it.
