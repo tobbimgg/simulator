@@ -263,7 +263,9 @@ local function drawBlood(position)
     emitter.Name="BloodEffect"; emitter.Texture="rbxasset://textures/particles/sparkles_main.dds"
     emitter.Color=ColorSequence.new(Color3.fromRGB(150,20,20))
     emitter.Lifetime=NumberRange.new(0.12,0.22); emitter.Speed=NumberRange.new(2,5)
-    emitter.SpreadAngle=Vector2.new(70,70); emitter.Rate=0; emitter:Emit(5); emitter.Parent=anchor
+    emitter.SpreadAngle=Vector2.new(70,70); emitter.Rate=0
+    emitter.Parent=anchor
+    emitter:Emit(5)
     game:GetService("Debris"):AddItem(anchor,0.35)
 end
 EffectsRemote.OnClientEvent:Connect(function(data)
