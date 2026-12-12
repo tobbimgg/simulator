@@ -1,11 +1,11 @@
 # Project status — Zombie Survival
 
-Last code pass: V29, same-server co-op fallback, Roblox-style atmospheric map pass, three companions and four-chapter campaign progression.
+Last code pass: V30, chapter intro scenes and landmarks, procedural companion idle animation, and cross-server public room directory.
 
 ## Implemented in the repository
 
 - Third-person Roblox survival foundation, procedural City Ruins and Military Base maps, safe camp, buildings, supplies, doors and hidden spawn lanes.
-- 1–6 player party rooms. When `PlatformConfig.MatchPlaceId` is 0, a room starts a co-op match in the same public server. If a dedicated Combat Place ID is configured, the room reserves a server and teleports the party there.
+- 1–6 player party rooms with a MemoryStore-backed cross-server room directory. Players joining a listed room are teleported to its public server and attached to the in-memory party. `PlatformConfig.MatchPlaceId` can still route a party to a reserved Combat Place.
 - Solo support bots (up to five), rescue/bandages, ammo and medical supplies, weapon pickups and loot caches.
 - Weapon inventory/shop, server-validated firing/reload/damage, melee shove, grenades, class abilities, drone, class perks, weapon upgrades, attachments and skins.
 - Persistent player profile through DataStore, autosave, leave-save and shutdown-save.
@@ -21,7 +21,7 @@ Last code pass: V29, same-server co-op fallback, Roblox-style atmospheric map pa
 - Review balancing values after the first real playtest; source-level numbers are only initial tuning.
 - Replace procedural blockout visuals with final authored assets when available.
 - Add real sound and animation asset IDs. Audio config intentionally contains empty placeholders; do not ship unverified asset IDs.
-- Four-chapter campaign progression is implemented in source: persistent chapter unlocks, selectable active chapter, cumulative kill + wave objectives, Yellow Coin completion rewards and a Story tab in Field Desk. Chapters are progression tracks over the existing City Ruins / Military Base maps; chapter-specific cutscenes, unique map layouts, voice acting and scripted set-pieces remain unfinished.
+- Four-chapter campaign progression is implemented in source: persistent chapter unlocks, selectable active chapter, cumulative kill + wave objectives, Yellow Coin completion rewards and a Story tab in Field Desk. Chapters are progression tracks over the existing City Ruins / Military Base maps; chapter-specific cutscenes and unique map layouts remain unfinished.
 - Three support companions are implemented through Field Desk with persistent ownership/equip: K9 Scout (nearby threat marking), Recon Drone (longer-range marking) and Field Bot (medium-range marking). They are server-controlled followers and do not deal damage. Dedicated companion animations are not yet implemented.
 - Match rooms are scoped to one public lobby server. There is no global cross-server room browser.
 
@@ -37,3 +37,13 @@ Last code pass: V29, same-server co-op fallback, Roblox-style atmospheric map pa
 ## Important distinction
 
 GitHub Actions validates repository configuration, static assertions and the Rojo build. It does not execute Roblox physics, Humanoid movement, PathfindingService, TeleportService, DataStoreService, replication or device performance.
+
+
+## New V30 pass
+
+- Campaign intro cutscenes: chapter title, subtitle, short story line, camera pan and Skip button.
+- Campaign landmark pass: emergency radio tower, military checkpoint gate, hospital wing, and extraction pad are generated for the selected chapter. These are distinct landmark sets layered onto the existing map foundation, not four fully separate authored levels yet.
+- Companion idle motion: K9 tail sway, Recon Drone hover/rotor spin, and Field Bot beacon pulse.
+- Survivor effects: local damage flash, healing pulse and sprint dust, designed as lightweight cosmetic feedback.
+- Cross-server room directory: public rooms are indexed in MemoryStore for 120 seconds; joining a global room teleports the player to its public server, where the local party record accepts them.
+- Cross-server matchmaking requires published experience servers and Studio Access to API Services enabled for testing. MemoryStore and Teleport behavior still need multi-server live validation.
