@@ -1074,6 +1074,16 @@ local function spawnWave(wave)
         Vector2.new(0, -1), Vector2.new(0, 1),
         Vector2.new(-1, 0), Vector2.new(1, 0),
     }
+    local mapRoot = Workspace:FindFirstChild("ZombieMilitaryMap") or Workspace:FindFirstChild("ZombieCityMap")
+    local ambushRooms = {}
+    if mapRoot then
+        for _, descendant in ipairs(mapRoot:GetDescendants()) do
+            if descendant:IsA("Folder") and descendant:GetAttribute("ZombieAmbushRoom") == true then
+                table.insert(ambushRooms, descendant)
+            end
+        end
+    end
+    local ambushCount = math.min(#ambushRooms, 3, math.floor(count * 0.08))
     for i = 1, count do
         local _, platformProfile = PlatformConfig.Get(Workspace:GetAttribute("MatchPlatform"))
         while aliveZombies >= (platformProfile.MaxAliveZombies or GameConfig.MaxAliveZombies or 28) do task.wait(0.5) end
@@ -1081,7 +1091,20 @@ local function spawnWave(wave)
         local root = character and character:FindFirstChild("HumanoidRootPart")
         local center = root and root.Position or GameConfig.PlayerSpawn
         local sector = spawnSectors[((i - 1) % #spawnSectors) + 1]
-        local spawnPosition = chooseSpawnPosition(center,sector)
+        local spawnPosition
+        local spawnOptions
+        if i <= ambushCount then
+            local roomIndex = math.random(1, #ambushRooms)
+            local room = table.remove(ambushRooms, roomIndex)
+            spawnPosition = room:GetAttribute("AmbushPosition")
+            if typeof(spawnPosition) == "Vector3" then
+                spawnOptions = {dormant = true, allowInterior = true}
+            else
+                spawnPosition = nil
+            end
+        else
+            spawnPosition = chooseSpawnPosition(center,sector)
+        end
         if not spawnPosition then
             -- If no concealed point satisfies safety rules, skip rather than pop a zombie into view.
             task.wait(GameConfig.ZombieSpawnInterval or 0.45)
@@ -1105,7 +1128,7 @@ local function spawnWave(wave)
         elseif wave >= 4 and i % 31 == 0 then
             zombieType = "Bomber"
         end
-        makeZombie(spawnPosition, wave, zombieType)
+        makeZombie(spawnPosition, wave, zombieType, spawnOptions)
         task.wait(platformProfile.ZombieSpawnInterval or GameConfig.ZombieSpawnInterval or 0.45)
     end
     if WaveService.IsBossWave(wave, GameConfig.BossWaveInterval) then
