@@ -40,6 +40,31 @@ function CampaignMapService.Apply(workspace,chapterId)
         end
         block(folder,"EvacuationMarker",Vector3.new(26,1,3),Vector3.new(0,1.4,195),Color3.fromRGB(220,205,150),Enum.Material.Neon)
     end
+
+    -- Every chapter gets an evacuation vehicle; the match objective is to leave the city.
+    local exitPositions = {
+        [1]=Vector3.new(-205,2,210),
+        [2]=Vector3.new(0,2,225),
+        [3]=Vector3.new(125,2,-120),
+        [4]=Vector3.new(0,2,195),
+    }
+    local vehicle=block(folder,"ExtractionVehicle",Vector3.new(18,4,8),exitPositions[chapterId],Color3.fromRGB(72,86,72),metal)
+    vehicle.CanCollide=false
+    local prompt=Instance.new("ProximityPrompt")
+    prompt.Name="EvacuationPrompt"
+    prompt.ActionText="Rời thành phố"
+    prompt.ObjectText="Xe sơ tán • Sang thành phố tiếp theo"
+    prompt.HoldDuration=2.5
+    prompt.MaxActivationDistance=12
+    prompt.RequiresLineOfSight=false
+    prompt.Parent=vehicle
+    local beacon=block(folder,"ExtractionBeacon",Vector3.new(2,9,2),exitPositions[chapterId]+Vector3.new(0,6,0),Color3.fromRGB(80,205,145),Enum.Material.Neon)
+    beacon.CanCollide=false
+    local light=Instance.new("PointLight")
+    light.Color=beacon.Color
+    light.Brightness=1.5
+    light.Range=24
+    light.Parent=beacon
     folder:SetAttribute("CampaignChapter",chapterId)
     return true
 end
