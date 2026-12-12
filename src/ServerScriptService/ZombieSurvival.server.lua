@@ -1619,6 +1619,12 @@ publishRooms = function()
         end)
     end
 end
+task.spawn(function()
+    while true do
+        task.wait(45)
+        if globalRoomMap then publishRooms() end
+    end
+end)
 local function globalRoomSnapshot()
     if not globalRoomMap then return {} end
     local ok,items=pcall(function() return globalRoomMap:GetRangeAsync(Enum.SortDirection.Ascending,50) end)
@@ -1637,7 +1643,9 @@ removeFromRoom = function(player)
     if not room then return end
     playerRoom[player]=nil; room.ready[player.UserId]=nil
     for i=#room.members,1,-1 do if room.members[i]==player then table.remove(room.members,i) end end
-    if #room.members==0 then lobbyRooms[room.id]=nil
+    if #room.members==0 then
+        lobbyRooms[room.id]=nil
+        if globalRoomMap then task.spawn(function() pcall(function() globalRoomMap:RemoveAsync(room.id) end) end) end
     elseif room.leader==player then room.leader=room.members[1]; room.ready[room.leader.UserId]=true end
     publishRooms()
 end
@@ -1682,6 +1690,7 @@ local function startRoomInCurrentServer(room, party, platform)
         StateRemote:FireClient(member,{notice="Đội đã triển khai! Wave 1 sắp bắt đầu."})
     end
     lobbyRooms[room.id] = nil
+    if globalRoomMap then task.spawn(function() pcall(function() globalRoomMap:RemoveAsync(room.id) end) end) end
     publishRooms()
     sendState()
     return true
