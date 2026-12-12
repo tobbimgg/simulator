@@ -220,6 +220,14 @@ The match server selects its limits from PlatformConfig.lua using the platform p
 The AI now blocks overlapping path calculations per zombie. GitHub Actions automatically runs the Rojo build and tests/test_platform_profiles.py on pushes to main, pull requests, and manual runs. This catches configuration regressions and build issues, but cannot simulate live Roblox physics, pathfinding, replication or FPS. Test those in Studio with separate mobile/PC devices or emulators before publishing.
 
 
+## V28 gunfire, ambush and door breach
+
+Both platforms now use the same five-wave spawn schedule (40/80/120/160/200 at Normal) and a shared hard limit of 800 zombie spawns across the entire match, including bosses and Screamer reinforcements. Active-at-once limits remain 60 on Mobile and 200 on PC for performance. Reaching either limit does not win the match; the five-wave completion rule is unchanged.
+
+Gunshots register short-lived server sound events. Zombies can divert toward nearby gunfire; dormant zombies in room interiors wake when a survivor approaches or gunfire is heard. Barricaded room doors can be opened by survivors or damaged and destroyed by zombies. The hangar and reinforced armory door also carry the breakable-door tag.
+
+CI checks source-level wiring and configuration only. Verify door collision, pathfinding around room geometry, and actual Mobile/PC performance in Roblox Studio before publishing.
+
 ## V27 target and spawn optimization
 
 The active zombie cap is 60 at once on Mobile and 200 at once on PC. These values do not end a match: the five-wave completion rule remains the victory condition. The per-wave spawn budget is separately set to 60/200. Defeated zombies free an active slot; the pool may reuse their models.
