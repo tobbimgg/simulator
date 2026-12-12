@@ -1,6 +1,6 @@
 # Project status — Zombie Survival
 
-Last code pass: V31, chapter-specific evacuation routes, transport objectives, and zombie navigation recovery.
+Last code pass: V35, zombie display distance, true Super Low rendering, pooled bullet tracers, and persistent graphics preferences.
 
 ## Implemented in the repository
 
@@ -106,3 +106,12 @@ GitHub Actions validates repository configuration, static assertions and the Roj
 - Zombie target-visibility raycasts exclude the entire Workspace.Zombies folder, preventing other zombies from blocking line of sight to players or bots.
 - Blood particle emitters are parented to their world anchor before Emit(5) is called.
 - Source regression assertions and Rojo build validate wiring; Studio combat/AI behavior still requires runtime playtesting.
+
+
+## V35 — Graphics optimization and persistent preferences
+
+- Zombie Humanoids now use Subject display distances: standard infected names appear within 45 studs and health bars within 35 studs; the Mutated Brute boss keeps both visible within 250 studs.
+- Super Low now hides Decal and Texture instances and temporarily changes BasePart materials to SmoothPlastic. Original transparency and material are stored as attributes and restored when leaving Super Low; Low retains map textures/materials.
+- Bullet tracers now use a client-side reusable pool capped at 20 Parts. When all 20 are active, additional cosmetic tracers are skipped instead of allocating more Parts.
+- Graphics preset and individual bullet/blood/shadow toggles are sanitized and saved in the existing player profile through the Settings RemoteEvent. Existing PC keybind persistence remains separate.
+- Source regression assertions and the Rojo build validate the code path. FPS, memory, rendering restoration, and device-specific impact still require Roblox Studio and real-device profiling.
