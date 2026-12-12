@@ -72,6 +72,7 @@ local MAX_POOLED_ZOMBIES = GameConfig.MaxPooledZombies or 40 -- global pool fall
 local ZOMBIE_COLLISION_GROUP = "ZombieGroup"
 pcall(function() PhysicsService:RegisterCollisionGroup(ZOMBIE_COLLISION_GROUP) end)
 pcall(function() PhysicsService:CollisionGroupSetCollidable(ZOMBIE_COLLISION_GROUP,ZOMBIE_COLLISION_GROUP,false) end)
+local remoteLimits = {}
 local function allowRemote(player,key,interval)
     if not player or not player:IsA("Player") then return false end
     local now=os.clock(); local bucket=remoteLimits[player]
@@ -81,7 +82,8 @@ local function allowRemote(player,key,interval)
 end
 
 local combatState, profiles = {}, {}
-local remoteLimits = {}
+local stopDrone
+local bindExtractionPrompt
 local currentWave, aliveZombies = 0, 0
 local doorDamageTimes = {}
 local MAX_MATCH_WAVES = 5
@@ -258,6 +260,10 @@ local function saveProfile(player)
     local profile = profiles[player]
     local stats = player:FindFirstChild("leaderstats")
     if not profile or not stats then return end
+    if profile.loadFailed then
+        warn("Zombie Survival save skipped: profile load failed for UserId "..tostring(player.UserId))
+        return false
+    end
     local data = {coins=stats.Coins.Value, blueCoins=profile.blueCoins or 0, kills=stats.Kills.Value,
         unlocked=profile.unlocked, equipped=sessionLoadouts[player] or profile.equipped, damageLevel=profile.damageLevel,
         class=profile.class or "Assault", droneRechargePerk=profile.droneRechargePerk==true,
@@ -270,10 +276,14 @@ local function saveProfile(player)
         campaignUnlockedChapter=profile.campaignUnlockedChapter or 1,
         activeCampaignChapter=profile.activeCampaignChapter or 1,
         campaignProgress=profile.campaignProgress or {}}
-    local ok, err = pcall(function()
-        PlayerStore:Save(player.UserId, data)
+    local ok, saved, err = pcall(function()
+        return PlayerStore:Save(player.UserId, data)
     end)
-    if not ok then warn("Zombie Survival save failed: " .. tostring(err)) end
+    if not ok or saved ~= true then
+        warn("Zombie Survival save failed: " .. tostring(ok and err or saved))
+        return false
+    end
+    return true
 end
 
 local function campaignPayload(profile)
@@ -958,7 +968,8 @@ local function makeZombie(position, wave, zombieType, spawnOptions)
     if not root:FindFirstChildOfClass("WeldConstraint") then weld(root,torso); weld(root,head) end
 
     local humanoid = model:FindFirstChildOfClass("Humanoid")
-    if not humanoid then humanoid=Instance.new("Humanoid") end
+    if humanoid then humanoid:Destroy() end
+    humanoid=Instance.new("Humanoid")
     local difficultyData = GameConfig.Difficulties[currentDifficulty] or GameConfig.Difficulties.Normal
     local healthWave = math.min(wave, MAX_MATCH_WAVES)
     humanoid.MaxHealth = (GameConfig.ZombieHealth + (healthWave - 1) * GameConfig.ZombieHealthPerWave) * variant.HealthMultiplier * (isBoss and GameConfig.BossHealthMultiplier or 1) * difficultyData.HealthMultiplier
@@ -1303,10 +1314,11 @@ local function spawnWave(wave)
     end
     local ambushCount = math.min(#ambushRooms, 3, math.floor(count * 0.08))
     for i = 1, count do
-        if matchEscaped then break end
+        if matchEscaped or not matchActive or not WaveService.HasActivePlayers(Players:GetPlayers()) then break end
         local _, platformProfile = PlatformConfig.Get(Workspace:GetAttribute("MatchPlatform"))
-        while aliveZombies >= (platformProfile.MaxAliveZombies or GameConfig.MaxAliveZombies or 28) and not matchEscaped do task.wait(0.5) end
-        if matchEscaped then break end
+        while aliveZombies >= (platformProfile.MaxAliveZombies or GameConfig.MaxAliveZombies or 28)
+            and not matchEscaped and matchActive and WaveService.HasActivePlayers(Players:GetPlayers()) do task.wait(0.5) end
+        if matchEscaped or not matchActive or not WaveService.HasActivePlayers(Players:GetPlayers()) then break end
         local character = spawnTargets[((i - 1) % #spawnTargets) + 1]
         local root = character and character:FindFirstChild("HumanoidRootPart")
         local center = root and root.Position or GameConfig.PlayerSpawn
@@ -1353,11 +1365,12 @@ local function spawnWave(wave)
     end
     if not matchEscaped and WaveService.IsBossWave(wave, GameConfig.BossWaveInterval) then
         local _, bossProfile = PlatformConfig.Get(Workspace:GetAttribute("MatchPlatform"))
-        while aliveZombies >= (bossProfile.MaxAliveZombies or GameConfig.MaxAliveZombies or 28) and not matchEscaped do
+        while aliveZombies >= (bossProfile.MaxAliveZombies or GameConfig.MaxAliveZombies or 28)
+            and not matchEscaped and matchActive and WaveService.HasActivePlayers(Players:GetPlayers()) do
             task.wait(0.5)
         end
         local bossPosition = chooseSpawnPosition(GameConfig.PlayerSpawn,Vector2.new(1,0))
-        if not matchEscaped and bossPosition then makeZombie(bossPosition, wave, "Boss") end
+        if not matchEscaped and matchActive and WaveService.HasActivePlayers(Players:GetPlayers()) and bossPosition then makeZombie(bossPosition, wave, "Boss") end
         StateRemote:FireAllClients({notice="BOSS WAVE! MUTATED BRUTE INCOMING"})
     end
 end
@@ -1452,10 +1465,15 @@ local function setupPlayer(player)
         end
         if profile.activeCampaignChapter > 4 then profile.activeCampaignChapter = 4 end
     elseif loadError then
-        warn("Zombie Survival load failed: " .. tostring(loadError))
+        profile.loadFailed = true
+        warn("Zombie Survival load failed; saving is disabled to protect existing data: " .. tostring(loadError))
     end
     if not player.Parent then return end
     profiles[player] = profile
+    if profile.loadFailed then
+        player:SetAttribute("ProfileLoadFailed", true)
+        StateRemote:FireClient(player,{notice="Không tải được dữ liệu đã lưu. Tạm khóa lưu hồ sơ để tránh ghi đè dữ liệu cũ. Hãy thử vào lại sau."})
+    end
     missions[player] = {type="KillZombies", progress=0, target=GameConfig.MissionKillTarget, completed=false}
     if joiningMatch then
         if not matchActive then
@@ -1543,7 +1561,9 @@ local function setupPlayer(player)
     profilePayload(player, "Welcome back")
     if joiningMatch then
         CampaignMapService.Apply(Workspace, teleportData.campaignChapter or 1)
-        bindExtractionPrompt()
+        task.defer(function()
+            if player.Parent and bindExtractionPrompt then bindExtractionPrompt() end
+        end)
         activeMatchChapter=math.clamp(math.floor(tonumber(teleportData.campaignChapter) or 1),1,4)
         task.delay(2,function() if player.Parent then CampaignSceneRemote:FireClient(player,{chapter=teleportData.campaignChapter or 1,phase="intro"}) end end)
     end
@@ -1585,6 +1605,14 @@ Players.PlayerRemoving:Connect(function(player)
     supplyCooldowns[player] = nil
     removeBots(player)
     botCountByOwner[player] = nil
+    task.defer(function()
+        if matchActive and not WaveService.HasActivePlayers(Players:GetPlayers()) then
+            matchActive=false; matchEscaped=false; currentWave=0; matchStats={}; sessionLoadouts={}
+            for _,zombie in ipairs(zombiesFolder:GetChildren()) do zombie:Destroy() end
+            aliveZombies=0
+            sendState()
+        end
+    end)
 end)
 
 task.spawn(function()
@@ -1660,7 +1688,7 @@ removeFromRoom = function(player)
 end
 
 
-local function bindExtractionPrompt()
+bindExtractionPrompt = function()
     local folder=Workspace:FindFirstChild("CampaignChapterLandmarks",true)
     local vehicle=folder and folder:FindFirstChild("ExtractionVehicle")
     local prompt=vehicle and vehicle:FindFirstChild("EvacuationPrompt")
@@ -1871,6 +1899,16 @@ LobbyRemote.OnServerEvent:Connect(function(player, action)
         player:SetAttribute("InLobby", true)
         player:SetAttribute("ChallengeMode",nil)
         stopDrone(player)
+        local anyActiveMatchPlayer=false
+        for _,member in ipairs(Players:GetPlayers()) do
+            if member:GetAttribute("InLobby") ~= true then anyActiveMatchPlayer=true; break end
+        end
+        if matchActive and not anyActiveMatchPlayer then
+            matchActive=false; matchEscaped=false; currentWave=0; matchStats={}; sessionLoadouts={}
+            for _,zombie in ipairs(zombiesFolder:GetChildren()) do zombie:Destroy() end
+            aliveZombies=0
+            sendState()
+        end
         StateRemote:FireClient(player, {notice="Returned to survivor headquarters"})
     end
 end)
@@ -1883,10 +1921,18 @@ ShopRemote.OnServerEvent:Connect(function(player, action, itemName)
     if action == "Get" then profilePayload(player, "") return end
 
     if action == "Buy" or action == "Equip" then
+        if player:GetAttribute("InLobby") ~= true then
+            profilePayload(player, "Return to headquarters before buying or changing weapons")
+            return
+        end
         if type(itemName) ~= "string" or #itemName>40 or not WeaponConfig[itemName] then return end
         local item = WeaponConfig[itemName]
         if profile.unlocked[itemName] then
             if action == "Equip" then
+                if profile.equipped == itemName and state.weapon == itemName then
+                    profilePayload(player, "This weapon is already equipped")
+                    return
+                end
                 if state.reloading then profilePayload(player, "Wait for reload to finish") return end
                 profile.equipped, state.weapon = itemName, itemName
                 updateCharacterAppearance(player)
@@ -2086,7 +2132,7 @@ local activeDrones = {}
 local function droneStatus(player,message)
     StateRemote:FireClient(player,{droneCharges=player:GetAttribute("DroneCharges") or 0,supplies=player:GetAttribute("Supplies") or 0,droneTarget=player:GetAttribute("DroneTargetUserId") or player.UserId,dronePerk=profiles[player] and profiles[player].droneRechargePerk or false,notice=message})
 end
-local function stopDrone(player)
+stopDrone = function(player)
     local record=activeDrones[player]
     if record then record.running=false; if record.model then record.model:Destroy() end; activeDrones[player]=nil end
 end
@@ -2464,9 +2510,10 @@ task.spawn(function()
             currentWave += 1
             sendState()
             spawnWave(currentWave)
-            while aliveZombies > 0 and #Players:GetPlayers() > 0 and not matchEscaped do
+            while aliveZombies > 0 and matchActive and WaveService.HasActivePlayers(Players:GetPlayers()) and not matchEscaped do
                 task.wait(1)
             end
+            if not matchActive then continue end
             for _,player in ipairs(Players:GetPlayers()) do
                 if player:GetAttribute("InLobby") ~= true and matchStats[player] then
                     local waveCleared = not matchEscaped and aliveZombies <= 0
@@ -2481,9 +2528,10 @@ task.spawn(function()
             end
             if currentWave >= MAX_MATCH_WAVES and not matchEscaped then
                 StateRemote:FireAllClients({notice="Horde đã tràn qua thành phố. Hoàn thành nhiệm vụ tuyến đường và sơ tán để kết thúc chiến dịch."})
-                while matchActive and not matchEscaped and #Players:GetPlayers()>0 do
+                while matchActive and not matchEscaped and WaveService.HasActivePlayers(Players:GetPlayers()) do
                     task.wait(1)
                 end
+                if not matchActive then continue end
             end
             if matchEscaped then
                 for _,player in ipairs(Players:GetPlayers()) do
