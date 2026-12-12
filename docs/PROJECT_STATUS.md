@@ -83,6 +83,6 @@ GitHub Actions validates repository configuration, static assertions and the Roj
 - Chapter-specific route tasks are spread across separate districts; survivors must travel around the map and complete three separate interactions before the transport preparation station unlocks.
 - Transport preparation is a fourth interaction. Only after all three route tasks and vehicle preparation can the final vehicle prompt be used.
 - Server-side extraction validates route completion, vehicle preparation, player health, proximity and team regrouping. Running directly to the vehicle no longer wins the match.
-- Wave 5 is no longer an automatic match result. Horde waves continue until the team completes the evacuation route. Zombie health scaling is capped at Wave 5 while spawn counts remain capped by the platform profile; boss waves continue on their configured interval.
+- Wave 5 is no longer an automatic match result. The planned five-wave horde remains 2,250 spawns on Normal; after Wave 5 is cleared, the match stays active while the team completes the evacuation route. No additional wave is spawned, and the team must still complete all route tasks, prepare the transport and regroup to win.
 - Spawn selection now searches farther into the expanded map. Mobile/PC active-zombie caps remain unchanged.
 - Map geometry is an original project-authored blockout. Roblox Studio playtesting is still needed for streaming, pathfinding through the outer districts, collision, prompt access and device performance.
