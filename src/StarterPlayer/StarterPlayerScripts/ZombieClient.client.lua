@@ -135,47 +135,84 @@ local shadowToggle=button(settingsPanel,"Shadows","SHADOWS: OFF",UDim2.new(1,-20
 local closeSettings=button(settingsPanel,"CloseSettings","CLOSE",UDim2.new(1,-20,0,30),UDim2.fromOffset(10,300),Color3.fromRGB(95,55,55))
 local graphics={quality="Medium",bullet=false,blood=false,shadows=false}
 local bandageLabel=label("Bandages","BANDAGES: 6",UDim2.fromOffset(130,30),UDim2.fromOffset(12,86))
+
+local graphicsControl = player:WaitForChild("PlayerGui"):FindFirstChild("ZombieGraphicsControl")
+if not graphicsControl then
+    graphicsControl = Instance.new("BindableEvent")
+    graphicsControl.Name = "ZombieGraphicsControl"
+    graphicsControl.Parent = player:WaitForChild("PlayerGui")
+end
+
+local function originalEnabled(object)
+    local saved = object:GetAttribute("ZS_OriginalEnabled")
+    if saved == nil then
+        saved = object.Enabled
+        object:SetAttribute("ZS_OriginalEnabled", saved)
+    end
+    return saved
+end
+
 local function applyVisualObject(object)
     local low=graphics.quality=="Low"
     local high=graphics.quality=="High"
     local superLow=graphics.quality=="SuperLow"
-    if object:IsA("ParticleEmitter") or object:IsA("Trail") or object:IsA("Beam") or object:IsA("Smoke") or object:IsA("Fire") or object:IsA("Sparkles") then
-        object.Enabled = not superLow and (high or (not low and graphics.bullet))
-        if object.Name:lower():find("blood") then object.Enabled = not superLow and graphics.blood and not low end
+    if object:IsA("ParticleEmitter") or object:IsA("Trail") or object:IsA("Beam")
+        or object:IsA("Smoke") or object:IsA("Fire") or object:IsA("Sparkles") then
+        local enabled = originalEnabled(object)
+        local isBlood = object.Name:lower():find("blood") ~= nil
+        object.Enabled = enabled and not low and not superLow
+            and (isBlood and graphics.blood or (not isBlood and graphics.bullet))
+        if object:IsA("ParticleEmitter") then
+            local baseRate = object:GetAttribute("ZS_OriginalRate")
+            if baseRate == nil then
+                baseRate = object.Rate
+                object:SetAttribute("ZS_OriginalRate", baseRate)
+            end
+            local rateScale = high and 1 or (graphics.quality=="Medium" and 0.55 or 0)
+            object.Rate = baseRate * rateScale
+        end
     elseif object:IsA("PointLight") or object:IsA("SpotLight") or object:IsA("SurfaceLight") then
-        object.Enabled = not superLow and high
-    elseif superLow and (object:IsA("BloomEffect") or object:IsA("BlurEffect") or object:IsA("ColorCorrectionEffect") or object:IsA("DepthOfFieldEffect") or object:IsA("SunRaysEffect")) then
-        object.Enabled = false
+        object.Enabled = originalEnabled(object) and high
+    elseif object:IsA("BloomEffect") or object:IsA("BlurEffect")
+        or object:IsA("ColorCorrectionEffect") or object:IsA("DepthOfFieldEffect")
+        or object:IsA("SunRaysEffect") then
+        object.Enabled = originalEnabled(object) and high
     elseif object:IsA("BasePart") then
-        object.CastShadow = not superLow
+        local saved = object:GetAttribute("ZS_OriginalCastShadow")
+        if saved == nil then
+            saved = object.CastShadow
+            object:SetAttribute("ZS_OriginalCastShadow", saved)
+        end
+        object.CastShadow = saved and graphics.shadows and not low and not superLow
     end
 end
+
 local function applyGraphics()
     local low=graphics.quality=="Low"
-    local high=graphics.quality=="High"
-    local lighting=game:GetService("Lighting")
     local superLow=graphics.quality=="SuperLow"
+    local lighting=game:GetService("Lighting")
     lighting.GlobalShadows=graphics.shadows and not low and not superLow
     for _,object in ipairs(workspace:GetDescendants()) do applyVisualObject(object) end
     for _,object in ipairs(lighting:GetDescendants()) do applyVisualObject(object) end
-    qualityLabel.Text="QUALITY: "..(graphics.quality=="SuperLow" and "SUPER LOW" or string.upper(graphics.quality)) .. (graphics.quality=="Medium" and " (DEFAULT)" or "")
+    qualityLabel.Text="QUALITY: "..(superLow and "SUPER LOW" or string.upper(graphics.quality))
+        .. (graphics.quality=="Medium" and " (DEFAULT)" or "")
     bulletToggle.Text="BULLET FX: "..(graphics.bullet and "ON" or "OFF")
     bloodToggle.Text="BLOOD FX: "..(graphics.blood and "ON" or "OFF")
     shadowToggle.Text="SHADOWS: "..(graphics.shadows and "ON" or "OFF")
 end
+
 local function setQuality(name)
     graphics.quality=name
-    if name=="SuperLow" or name=="Low" or name=="Medium" then graphics.bullet=false; graphics.blood=false; graphics.shadows=false
-    else graphics.bullet=true; graphics.blood=true; graphics.shadows=true end
+    if name=="High" then
+        graphics.bullet=true; graphics.blood=true; graphics.shadows=true
+    elseif name=="Medium" then
+        graphics.bullet=true; graphics.blood=false; graphics.shadows=false
+    else
+        graphics.bullet=false; graphics.blood=false; graphics.shadows=false
+    end
     applyGraphics()
 end
-settingsToggle.Activated:Connect(function() settingsPanel.Visible=not settingsPanel.Visible end)
-closeSettings.Activated:Connect(function() settingsPanel.Visible=false end)
-superLowQuality.Activated:Connect(function() setQuality("SuperLow") end)
-lowQuality.Activated:Connect(function() setQuality("Low") end)
-mediumQuality.Activated:Connect(function() local graphicsControl = player:WaitForChild("PlayerGui"):FindFirstChild("ZombieGraphicsControl") or Instance.new("BindableEvent")
-graphicsControl.Name = "ZombieGraphicsControl"
-graphicsControl.Parent = player:WaitForChild("PlayerGui")
+
 graphicsControl.Event:Connect(function(action, value)
     if action == "Quality" and (value == "SuperLow" or value == "Low" or value == "Medium" or value == "High") then
         setQuality(value)
@@ -187,7 +224,12 @@ graphicsControl.Event:Connect(function(action, value)
         graphics.shadows = value == true; applyGraphics()
     end
 end)
-setQuality("Medium") end)
+
+settingsToggle.Activated:Connect(function() settingsPanel.Visible=not settingsPanel.Visible end)
+closeSettings.Activated:Connect(function() settingsPanel.Visible=false end)
+superLowQuality.Activated:Connect(function() setQuality("SuperLow") end)
+lowQuality.Activated:Connect(function() setQuality("Low") end)
+mediumQuality.Activated:Connect(function() setQuality("Medium") end)
 highQuality.Activated:Connect(function() setQuality("High") end)
 bulletToggle.Activated:Connect(function() graphics.bullet=not graphics.bullet; applyGraphics() end)
 bloodToggle.Activated:Connect(function() graphics.blood=not graphics.blood; applyGraphics() end)
@@ -196,7 +238,6 @@ workspace.DescendantAdded:Connect(function(object) applyVisualObject(object) end
 game:GetService("Lighting").DescendantAdded:Connect(function(object) applyVisualObject(object) end)
 local mobileProfile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 setQuality(mobileProfile and "Low" or "Medium")
-if not mobileProfile then graphics.bullet=true; graphics.blood=true; graphics.shadows=true; applyGraphics() end
 
 local function drawTracer(fromPosition,toPosition)
     if not graphics.bullet then return end
