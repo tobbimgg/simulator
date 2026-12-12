@@ -102,3 +102,12 @@ Test at least:
 - [ ] Complete all tasks, then attempt extraction while a living teammate is far away; extraction must be rejected until the team regroups.
 - [ ] Verify waves continue after Wave 5 until extraction, with zombie health not scaling beyond the Wave 5 profile.
 - [ ] Test zombie pathfinding, spawn visibility and performance in the new outer districts on Mobile and PC.
+
+
+## V33 critical regression checks
+- [ ] From Headquarters, fire, reload, open Shop, buy/equip a weapon, select a class and use lobby/matchmaking actions; confirm no remote handler throws a nil-index error.
+- [ ] Join a published match through teleport; confirm the extraction prompt binds and all chapter setup continues.
+- [ ] Simulate a DataStore read failure in a test experience; confirm the profile is not written back as a blank/default record by autosave, leave or shutdown.
+- [ ] Equip the currently selected weapon repeatedly; confirm ammo and reserve do not refill. Confirm weapon buying/equipping is blocked after deployment.
+- [ ] Leave a match while other players remain in Headquarters; confirm the old match is cleaned and a new room can start.
+- [ ] Kill and recycle the same zombie model across multiple waves; confirm every new Humanoid can die, decrements the live count once and allows the wave to finish.
