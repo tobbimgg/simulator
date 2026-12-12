@@ -13,22 +13,11 @@ local platformName, profile = PlatformConfig.Get(isMobile and "Mobile" or "PC")
 player:SetAttribute("DevicePlatform", platformName)
 player:SetAttribute("PlatformGraphicsDefault", profile.Graphics)
 
--- Existing LobbyMenu and ZombieHUD UIScale controllers handle viewport resizing.\n\n-- Conservative local defaults: Mobile disables costly local lighting; PC starts at Medium.
-Lighting.GlobalShadows = platformName == "PC"
+-- ZombieClient owns graphics defaults and saved preferences. Do not reapply a delayed
+-- platform preset here: it would overwrite a player's persisted graphics choices.
 if platformName == "PC" then
     pcall(function() Lighting.Technology = Enum.Technology.ShadowMap end)
 end
-local function applyExistingSettings()
-    local pg = player:FindFirstChildOfClass("PlayerGui")
-    local control = pg and pg:FindFirstChild("ZombieGraphicsControl")
-    if control and control:IsA("BindableEvent") then
-        control:Fire("Quality", profile.Graphics)
-        control:Fire("BulletEffects", platformName == "PC")
-        control:Fire("BloodEffects", profile.BloodDecals)
-        control:Fire("Shadows", platformName == "PC")
-    end
-end
-task.delay(2, applyExistingSettings)
 
 -- PC-only weapon flashlight and local muzzle flash.
 if profile.Flashlight or profile.MuzzleFlash then
