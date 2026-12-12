@@ -2,7 +2,7 @@
 -- Shared platform presets. PC and Mobile matches use separate reserved servers.
 local PlatformConfig = {}
 
-PlatformConfig.MatchPlaceId = 0 -- Set this to the dedicated Combat Place ID in the same Roblox Experience.
+PlatformConfig.MatchPlaceId = 0 -- Optional: 0 starts room co-op in this server; set a Combat Place ID for reserved-server matchmaking.
 
 PlatformConfig.Profiles = {
     Mobile = {
