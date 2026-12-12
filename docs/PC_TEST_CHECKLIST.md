@@ -52,6 +52,7 @@ Do not publish publicly until the checks below are completed.
 - [ ] Leave and rejoin; confirm Coins, Kills, unlocks, upgrades, skins, class and XP persist.
 - [ ] Confirm autosave, PlayerRemoving save and BindToClose save do not produce errors.
 - [ ] Verify optional challenges and blue-coin rewards.
+- [ ] Unlock K9 Scout, equip/unequip it, respawn and rejoin; verify the companion follows and marks nearby infected without blocking movement.
 
 ## F. Performance matrix
 
