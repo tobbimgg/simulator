@@ -64,6 +64,8 @@ func set_touch_look(value: Vector2) -> void:
     touch_look = value
 
 func _physics_process(delta: float) -> void:
+    if Input.is_action_just_pressed("reload"):
+        reload()
     fire_timer = maxf(0.0, fire_timer - delta)
     if is_reloading:
         reload_timer -= delta
