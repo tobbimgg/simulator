@@ -1,27 +1,53 @@
-# Zombie Survival — Standalone Godot Edition
+# Zombie Survival — Rust + Godot 4
 
-This is a new standalone port of the Roblox prototype. It is intentionally isolated under `standalone-godot/`; the original Roblox Luau source remains untouched.
+Standalone migration is isolated on branch `standalone-godot`. The original Roblox Luau project on `main` is not modified.
 
-## Current prototype scope
+## Architecture
 
-- Godot 4 project using GDScript and the compatibility renderer.
-- Single-player third-person movement and camera.
-- Basic hitscan rifle and reload loop.
-- Simple zombie chase, melee damage and wave spawning.
-- Procedural low-poly blockout arena.
-- Basic HUD and touch-friendly Fire / Reload buttons.
+- **Rust / godot-rust GDExtension:** gameplay runtime, player movement input, zombie state and chase, combat damage, health, wave spawning and kill tracking.
+- **Godot 4:** rendering, scene tree, camera, UI nodes, input events, animation and platform export.
+- **Renderer:** Compatibility renderer for a balanced Android/PC baseline.
+- **Mode:** Single-player only in this milestone. No matchmaking, network sessions, cross-server rooms or multiplayer replication.
 
-## Deferred intentionally
+## Current prototype
 
-Multiplayer, matchmaking, Roblox services, DataStore, cross-server rooms, support bots, campaign chapters, advanced classes, weapon attachment trees, pets/companions and complex extraction missions are not part of the first stable standalone milestone. They can be reintroduced in later milestones after the core loop is tested.
+The Rust extension registers `GameRoot` as the scene root. It creates a low-poly blockout arena, a third-person player, a basic HUD, a zombie wave loop and a simple nearest-target firing prototype.
 
-## Controls
+This is a migration scaffold, not a feature-complete game. Collision-based navigation, proper aiming/raycast weapons, mobile virtual joystick, weapon inventory, save data, sound, animation, art assets and device profiling remain planned tasks.
 
-- PC: WASD, mouse to look, left mouse to fire, R to reload, Escape to release the mouse.
-- Touch: use the on-screen Fire and Reload buttons. Touch movement/camera controls are a follow-up task.
+## Toolchain
 
-## Build
+- Godot 4.3
+- Rust stable
+- `godot` crate 0.2.4 (GDExtension API 4.3)
+- Android NDK for Android ARM64 builds
 
-Open this folder in Godot 4. Use the Android export template and Android SDK/JDK for APK export. Use a Windows export template for a Windows build. The repository's GitHub Actions workflow will automate validation and artifact export once the required export templates/SDK configuration is available.
+## Local Rust build
 
-This prototype is an initial migration scaffold, not a feature-complete conversion and not yet validated on physical devices.
+From this directory:
+
+```sh
+cargo build --manifest-path rust/Cargo.toml
+```
+
+Windows:
+```powershell
+cargo build --manifest-path rust/Cargo.toml --release
+```
+
+Android ARM64 (with Android NDK installed):
+```sh
+cargo install cargo-ndk
+rustup target add aarch64-linux-android
+cargo ndk -t arm64-v8a -o bin/android build --manifest-path rust/Cargo.toml --release
+```
+
+Copy the generated native library into the matching path under `bin/` before launching the Godot project. The GitHub Actions workflow builds Windows and Android ARM64 GDExtension libraries and publishes them as artifacts.
+
+## Important build distinction
+
+The workflow currently builds and validates the native Rust extension libraries. It does **not yet produce a signed Android APK or a final Windows game installer**. Godot export templates, Android SDK/JDK configuration, export presets and signing secrets are required for those final packages and will be configured in a later build milestone.
+
+## Deferred until the core game is stable
+
+Multiplayer, matchmaking, cross-server rooms, companion bots, campaign chapters, advanced class trees, weapon attachment progression, pets and challenge modes. These are deferred, not permanently removed.
