@@ -229,7 +229,7 @@ impl GameRoot {
                 self.kills,
                 self.remaining_to_spawn + self.zombies.len() as i32
             );
-            label.set_text(&text);;
+            label.set_text(&text);
         }
     }
 }
