@@ -28,6 +28,12 @@ jobs:
         with:
           components: rustfmt
 
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: standalone-godot/rust -> target
+          key: linux-x86_64
+
       - name: Format Rust source
         run: cargo fmt --manifest-path standalone-godot/rust/Cargo.toml
 
@@ -69,6 +75,12 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: standalone-godot/rust -> target
+          key: windows-x86_64
+
       - name: Build Windows extension
         run: cargo build --manifest-path standalone-godot/rust/Cargo.toml --release
 
@@ -95,6 +107,12 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: standalone-godot/rust -> target
+          key: android-arm64
 
       - name: Install Android SDK and NDK
         uses: android-actions/setup-android@v4
