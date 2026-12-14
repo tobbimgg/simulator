@@ -13,10 +13,29 @@ var match_active := false
 var kills := 0
 
 func _ready() -> void:
+    _configure_input()
     _build_world()
     _spawn_player()
     _build_hud()
     _start_wave()
+
+func _configure_input() -> void:
+    var keys := {
+        "move_left": KEY_A, "move_right": KEY_D,
+        "move_forward": KEY_W, "move_back": KEY_S,
+        "reload": KEY_R
+    }
+    for action in keys:
+        if not InputMap.has_action(action):
+            InputMap.add_action(action)
+        var event := InputEventKey.new()
+        event.physical_keycode = keys[action]
+        InputMap.action_add_event(action, event)
+    if not InputMap.has_action("fire"):
+        InputMap.add_action("fire")
+    var fire_event := InputEventMouseButton.new()
+    fire_event.button_index = MOUSE_BUTTON_LEFT
+    InputMap.action_add_event("fire", fire_event)
 
 func _build_world() -> void:
     var environment := WorldEnvironment.new()
@@ -67,7 +86,6 @@ func _spawn_player() -> void:
     player = PLAYER_SCRIPT.new()
     player.name = "Survivor"
     player.position = Vector3(0, 1, 0)
-    add_child(player)
     var collision := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
     shape.radius = 0.4
@@ -87,6 +105,7 @@ func _spawn_player() -> void:
     camera.current = true
     camera.position = Vector3(0, 0.2, 0)
     spring.add_child(camera)
+    add_child(player)
     player.health_changed.connect(_on_health_changed)
     player.ammo_changed.connect(_on_ammo_changed)
     player.zombie_killed.connect(_on_player_kill)
