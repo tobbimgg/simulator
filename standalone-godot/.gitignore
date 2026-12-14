@@ -1,5 +1,8 @@
 .godot/
 .export/
+rust/target/
+bin/*
+!bin/.gitkeep
 *.apk
 *.aab
 *.exe
