@@ -119,7 +119,7 @@ func _build_hud() -> void:
     hud.add_child(panel)
     var stack := VBoxContainer.new()
     panel.add_child(stack)
-    for label_text in ["ZOMBIE SURVIVAL", "WAVE 1", "HEALTH: 100", "AMMO: 30 / 120", "KILLS: 0"]:
+    for label_text in ["ZOMBIE SURVIVAL", "WAVE: 1", "HEALTH: 100", "AMMO: 30 / 120", "KILLS: 0"]:
         var label := Label.new()
         label.name = label_text.get_slice(":", 0).replace(" ", "")
         label.text = label_text
