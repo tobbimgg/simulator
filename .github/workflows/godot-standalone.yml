@@ -1,4 +1,4 @@
-name: Godot Standalone CI
+name: Zombie Survival Rust Builds
 
 on:
   push:
@@ -12,18 +12,107 @@ on:
       - ".github/workflows/godot-standalone.yml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  validate:
+  linux-validation:
+    name: Rust checks + Linux Godot smoke test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Setup Godot
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Rust format
+        run: cargo fmt --manifest-path standalone-godot/rust/Cargo.toml -- --check
+
+      - name: Rust tests
+        run: cargo test --manifest-path standalone-godot/rust/Cargo.toml
+
+      - name: Build Linux GDExtension
+        run: cargo build --manifest-path standalone-godot/rust/Cargo.toml --release
+
+      - name: Stage Linux library
+        run: |
+          mkdir -p standalone-godot/bin/linux
+          cp standalone-godot/rust/target/release/libzombie_survival.so standalone-godot/bin/linux/
+
+      - name: Install Godot 4.3
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.3.0
           use-dotnet: false
-      - name: Import project
-        run: godot --headless --path standalone-godot --editor --quit
-      - name: Parse and load main scene
-        run: godot --headless --path standalone-godot --quit-after 5
+
+      - name: Import and smoke-test project
+        run: |
+          godot --headless --path standalone-godot --editor --quit
+          godot --headless --path standalone-godot --quit-after 5
+
+      - name: Upload Linux extension
+        uses: actions/upload-artifact@v4
+        with:
+          name: zombie-survival-linux-x86_64
+          path: standalone-godot/bin/linux/libzombie_survival.so
+
+  windows-extension:
+    name: Windows x86_64 Rust GDExtension
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Windows extension
+        run: cargo build --manifest-path standalone-godot/rust/Cargo.toml --release
+
+      - name: Stage Windows library
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force standalone-godot/bin/windows | Out-Null
+          Copy-Item standalone-godot/rust/target/release/zombie_survival.dll standalone-godot/bin/windows/
+
+      - name: Upload Windows extension
+        uses: actions/upload-artifact@v4
+        with:
+          name: zombie-survival-windows-x86_64
+          path: standalone-godot/bin/windows/zombie_survival.dll
+
+  android-arm64-extension:
+    name: Android ARM64 Rust GDExtension
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install pinned NDK
+        run: sdkmanager "ndk;27.2.12479018"
+
+      - name: Configure NDK
+        run: echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Build Android ARM64 extension
+        run: cargo ndk -t arm64-v8a -o standalone-godot/bin/android build --manifest-path standalone-godot/rust/Cargo.toml --release
+
+      - name: Upload Android extension
+        uses: actions/upload-artifact@v4
+        with:
+          name: zombie-survival-android-arm64
+          path: standalone-godot/bin/android/arm64-v8a/libzombie_survival.so
