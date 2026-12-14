@@ -109,7 +109,6 @@ impl GameRoot {
             "move_right",
             "move_forward",
             "move_back",
-            0.2,
         );
         let direction = Vector3::new(movement.x, 0.0, movement.y);
         let mut position = player.get_position();
