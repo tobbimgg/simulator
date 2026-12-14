@@ -17,10 +17,12 @@ This is a migration scaffold, not a feature-complete game. Collision-based navig
 
 ## Toolchain
 
-- Godot 4.3
+- Godot 4.8 stable
 - Rust stable
-- `godot` crate 0.2.4 (GDExtension API 4.3)
+- `godot` crate 0.5.6 (API baseline 4.7)
 - Android NDK for Android ARM64 builds
+
+The godot-rust project currently describes Android support as experimental. Android output must therefore pass CI and real-device smoke tests before being treated as production-ready.
 
 ## Local Rust build
 
