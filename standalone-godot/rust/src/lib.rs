@@ -222,11 +222,11 @@ impl GameRoot {
 
     fn refresh_hud(&mut self) {
         if let Some(label) = self.hud.as_mut() {
-            label.set_text(format!(
+            label.set_text(GString::from(format!(
                 "ZOMBIE SURVIVAL  |  WAVE {}  |  HP {}  |  KILLS {}  |  ZOMBIES {}",
                 self.wave, self.health as i32, self.kills,
                 self.remaining_to_spawn + self.zombies.len() as i32
-            ));
+            )));
         }
     }
 }
