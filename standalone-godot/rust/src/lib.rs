@@ -52,7 +52,7 @@ impl GameRoot {
         let floor_mesh = PlaneMesh::new_gd();
         floor_mesh.set_size(Vector2::new(100.0, 100.0));
         let floor = MeshInstance3D::new_alloc();
-        floor.set_mesh(&floor_mesh);
+        floor.set_mesh(&floor_mesh.clone().upcast());
         floor.set_position(Vector3::new(0.0, -0.05, 0.0));
         self.base_mut().add_child(&floor);
 
@@ -61,7 +61,7 @@ impl GameRoot {
             let block_mesh = godot::classes::BoxMesh::new_gd();
             block_mesh.set_size(Vector3::new(4.0, 2.5, 4.0));
             let block = MeshInstance3D::new_alloc();
-            block.set_mesh(&block_mesh);
+            block.set_mesh(&block_mesh.clone().upcast());
             let x = ((i % 5) as f32 - 2.0) * 15.0;
             let z = ((i / 5) as f32 - 0.5) * 24.0 - 12.0;
             block.set_position(Vector3::new(x, 1.25, z));
@@ -76,7 +76,7 @@ impl GameRoot {
         body_mesh.set_radius(0.42);
         body_mesh.set_height(1.8);
         let body = MeshInstance3D::new_alloc();
-        body.set_mesh(&body_mesh);
+        body.set_mesh(&body_mesh.clone().upcast());
         body.set_position(Vector3::new(0.0, 0.9, 0.0));
         player.add_child(&body);
 
@@ -200,7 +200,7 @@ impl GameRoot {
         mesh.set_height(1.75);
         let node = Node3D::new_alloc();
         let visual = MeshInstance3D::new_alloc();
-        visual.set_mesh(&mesh);
+        visual.set_mesh(&mesh.clone().upcast());
         visual.set_position(Vector3::new(0.0, 0.88, 0.0));
         node.add_child(&visual);
         node.set_position(spawn);
@@ -229,7 +229,7 @@ impl GameRoot {
                 self.kills,
                 self.remaining_to_spawn + self.zombies.len() as i32
             );
-            label.set_text(&text);
+            label.set_text(&GString::from(text.as_str()));
         }
     }
 }
